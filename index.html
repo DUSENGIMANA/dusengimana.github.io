@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PiCivic Legacy | Citizen Inclusion to Finance &amp; Generational Wealth</title>
-  <script src="https://minepi.com"></script>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
     :root {
       --bg-dark: #090614;
@@ -20,90 +20,89 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); line-height: 1.55; min-height: 100vh; }
+    code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 5px; font-family: Consolas, monospace; font-size: 0.92em; word-break: break-all; }
 
-    /* Header */
-    header { position: sticky; top: 0; z-index: 50; background: rgba(13, 9, 28, 0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-subtle); padding: 14px 18px; }
+    header { position: sticky; top: 0; z-index: 50; background: rgba(13, 9, 28, 0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-subtle); padding: 12px 16px; }
     .container { max-width: 1140px; margin: 0 auto; }
-    .header-flex { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--gold-primary), #d97706); color: #090614; font-weight: 900; font-size: 22px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35); }
+    .header-flex { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-icon { flex: none; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--gold-primary), #d97706); color: #090614; font-weight: 900; font-size: 22px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35); }
     .brand h1 { font-size: 19px; font-weight: 800; color: #fff; line-height: 1.15; }
     .brand p { font-size: 11px; color: var(--gold-light); font-weight: 600; }
 
     .wallet-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .mode-select { background: #1e133d; color: #fbbf24; border: 1px solid var(--gold-primary); font-weight: 700; font-size: 12px; padding: 7px 10px; border-radius: 10px; cursor: pointer; }
-    .mode-pill { font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .mode-pill { font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+    .mode-MAINNET { background: rgba(16,185,129,0.15); color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
+    .mode-TESTNET { background: rgba(245,158,11,0.15); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+    .mode-DEMO { background: rgba(139,92,246,0.22); color: #ddd6fe; border-color: rgba(139,92,246,0.45); }
+    .server-pill { background: rgba(255,255,255,0.06); color: #cbd5e1; border-color: var(--border-subtle); }
+    .server-pill.ok { color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
     .btn-gold { background: linear-gradient(135deg, var(--gold-primary), #d97706); color: #090614; font-weight: 800; font-size: 13px; padding: 9px 15px; border-radius: 10px; border: none; cursor: pointer; transition: 0.15s; }
     .btn-gold:hover { opacity: 0.92; transform: translateY(-1px); }
-    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #fff; font-weight: 600; font-size: 12px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border-subtle); cursor: pointer; }
-    .btn-secondary:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn-secondary { background: rgba(255,255,255,0.08); color: #fff; font-weight: 600; font-size: 12px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border-subtle); cursor: pointer; }
+    .btn-secondary:hover { background: rgba(255,255,255,0.16); }
+    .btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    /* Main & Toasts */
-    main { padding: 20px 18px 40px; display: flex; flex-direction: column; gap: 20px; }
+    main { padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 20px; }
     .notice-box { background: rgba(109, 40, 217, 0.18); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; padding: 12px 16px; font-size: 12.5px; color: #e9d5ff; }
     #liveToast { display: none; padding: 13px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; border: 1px solid; }
     .toast-info { background: rgba(88, 28, 135, 0.45); border-color: #a855f7; color: #f3e8ff; }
     .toast-success { background: rgba(6, 78, 59, 0.55); border-color: #10b981; color: #a7f3d0; }
     .toast-error { background: rgba(136, 19, 55, 0.55); border-color: #f43f5e; color: #fecdd3; }
 
-    /* Metrics Strip */
     .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     .metric-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px 16px; }
     .metric-label { font-size: 11px; color: #c4b5fd; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
-    .metric-value { font-size: 19px; font-weight: 800; margin-top: 4px; color: #fff; }
+    .metric-value { font-size: 19px; font-weight: 800; margin-top: 4px; color: #fff; word-break: break-word; }
     .text-gold { color: var(--gold-light); }
     .text-green { color: #34d399; }
 
-    /* Tabs */
-    .tabs-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--border-subtle); }
+    .tabs-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); }
     .tab-btn { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border-subtle); padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.15s; }
     .tab-btn.active { background: linear-gradient(135deg, #5b21b6, #3b0764); color: var(--gold-light); border-color: var(--gold-primary); }
-
     .tab-panel { display: none; flex-direction: column; gap: 18px; }
     .tab-panel.active { display: flex; }
 
-    /* Section Header */
     .panel-header { background: linear-gradient(135deg, #2e1065 0%, #170b33 100%); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 20px; }
     .eyebrow { font-size: 11px; font-weight: 800; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; display: block; }
     .panel-header h2 { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px; }
     .panel-header p { font-size: 13px; color: #ddd6fe; }
 
-    /* Filters & Inputs */
     .filter-row { display: flex; flex-wrap: wrap; gap: 10px; }
-    select, input, textarea { background: #0c081c; border: 1px solid rgba(167, 139, 250, 0.45); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 13px; }
-    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--gold-primary); }
+    select, input { background: #0c081c; border: 1px solid rgba(167,139,250,0.45); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 13px; max-width: 100%; }
+    select:focus, input:focus { outline: none; border-color: var(--gold-primary); }
 
-    /* Cards */
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 16px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr)); gap: 16px; }
     .item-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
     .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(139, 92, 246, 0.22); color: #ddd6fe; border: 1px solid rgba(139, 92, 246, 0.35); }
-    .pill-gold { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
-    .pill-green { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+    .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(139,92,246,0.22); color: #ddd6fe; border: 1px solid rgba(139,92,246,0.35); }
+    .pill-gold { background: rgba(245,158,11,0.18); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+    .pill-green { background: rgba(16,185,129,0.18); color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
     .item-card h3 { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 6px; }
     .item-card p { font-size: 12.5px; color: var(--text-muted); }
 
     .progress-wrap { margin: 8px 0; }
-    .progress-labels { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+    .progress-labels { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
     .bar-bg { width: 100%; height: 9px; background: #090614; border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold-primary), var(--gold-light)); border-radius: 999px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold-primary), var(--gold-light)); border-radius: 999px; transition: width 0.4s; }
 
-    /* Form Box */
     .form-box { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .form-box h3 { font-size: 16px; color: var(--gold-light); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 5px; }
     .field label { font-size: 12px; font-weight: 700; color: #e9d5ff; }
 
-    /* Table */
     .table-wrap { overflow-x: auto; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
-    th, td { padding: 11px 14px; border-bottom: 1px solid rgba(167, 139, 250, 0.15); }
-    th { background: rgba(88, 28, 135, 0.35); color: var(--gold-light); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; min-width: 560px; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid rgba(167,139,250,0.15); }
+    th { background: rgba(88,28,135,0.35); color: var(--gold-light); font-weight: 700; }
 
-    /* Modal */
-    .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.82); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px; }
     .modal-card { background: #191036; border: 1px solid var(--gold-primary); border-radius: 18px; max-width: 440px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.75); }
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .close-x { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; line-height: 1; }
+    .amount-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 
     footer { border-top: 1px solid var(--border-subtle); padding: 22px 18px; text-align: center; font-size: 12px; color: #c4b5fd; background: #070410; }
     footer a { color: var(--gold-light); text-decoration: none; font-weight: 700; }
@@ -120,14 +119,9 @@
           <p>Citizen Inclusion to Finance &amp; Generational Wealth</p>
         </div>
       </div>
-
       <div class="wallet-controls">
-        <select id="networkModeSelect" class="mode-select" onchange="changeNetworkMode()">
-          <option value="MAINNET">Mode: Pi Mainnet (Live)</option>
-          <option value="TESTNET">Mode: Pi Testnet (Sandbox)</option>
-          <option value="DEMO">Mode: Interactive Demo</option>
-        </select>
-        <span id="serverBadge" class="mode-pill">Server: Waking up...</span>
+        <span id="modeBadge" class="mode-pill mode-DEMO">Detecting…</span>
+        <span id="serverBadge" class="mode-pill server-pill">Server: Waking up…</span>
         <button id="connectBtn" onclick="connectPiWallet()" class="btn-gold">Connect Pi Wallet</button>
         <button id="logoutBtn" onclick="logoutPi()" class="btn-secondary" style="display:none;">Logout</button>
       </div>
@@ -135,13 +129,9 @@
   </header>
 
   <main class="container">
-    <div id="liveToast"></div>
+    <div id="liveToast" role="status" aria-live="polite"></div>
+    <div class="notice-box" id="modeNoticeBanner">Detecting your environment…</div>
 
-    <div class="notice-box" id="modeNoticeBanner">
-      <strong>Active Mode — Pi Mainnet (Live):</strong> Connects directly to your official Pi Wallet via Pi SDK and processes real on-chain Pi transactions through <code>https://onrender.com</code>. Switch to <strong>Interactive Demo</strong> anytime to test full staking &amp; yields without spending real Pi.
-    </div>
-
-    <!-- Top Pioneer Summary -->
     <div class="metrics-grid">
       <div class="metric-card">
         <div class="metric-label">Pi Ecosystem Connection</div>
@@ -161,7 +151,6 @@
       </div>
     </div>
 
-    <!-- 6-Stage Tabs -->
     <nav class="tabs-bar">
       <button class="tab-btn active" onclick="switchTab('tab1', this)">1. Budget Vote</button>
       <button class="tab-btn" onclick="switchTab('tab2', this)">2. Civic Assets</button>
@@ -171,14 +160,13 @@
       <button class="tab-btn" onclick="switchTab('tab6', this)">6. Privacy &amp; Governance</button>
     </nav>
 
-    <!-- TAB 1: BUDGET VOTE -->
+    <!-- TAB 1 -->
     <section id="tab1" class="tab-panel active">
       <div class="panel-header">
         <span class="eyebrow">Multi-Country Participatory Fiscal Governance</span>
         <h2>Registered Countries &amp; Annual Public Budget Ballot</h2>
         <p>Explore public infrastructure pipelines from Rwanda, Tanzania, and Kenya. Verified Pioneers vote to assign revenue-generating assets to Citizen Pi Micro-Investment while keeping recurrent salaries in the State Tax Budget.</p>
       </div>
-
       <div class="filter-row">
         <select id="filterCountry" onchange="renderBudgetBallot()">
           <option value="ALL">All Registered Countries (Rwanda, Tanzania, Kenya)</option>
@@ -191,58 +179,53 @@
           <option value="Energy">Energy</option>
           <option value="Agriculture">Agriculture</option>
           <option value="Mining">Mining</option>
-          <option value="Transport & Rail">Transport &amp; Rail</option>
+          <option value="Transport &amp; Rail">Transport &amp; Rail</option>
           <option value="Water">Water</option>
           <option value="Public Administration">Public Administration</option>
         </select>
       </div>
-
       <div id="ballotGrid" class="cards-grid"></div>
     </section>
 
-    <!-- TAB 2: CIVIC ASSETS -->
+    <!-- TAB 2 -->
     <section id="tab2" class="tab-panel">
       <div class="panel-header">
         <span class="eyebrow">Capped Digital Civic Asset Marketplace</span>
         <h2>Approved Civic Infrastructure Assets</h2>
         <p>Stake Pi Coin into citizen-approved revenue-generating assets. Anti-monopoly per-citizen caps apply, and pools lock automatically at 100% funding.</p>
       </div>
-
       <div id="assetsGrid" class="cards-grid"></div>
     </section>
 
-    <!-- TAB 3: DAILY AD CHECK-IN -->
+    <!-- TAB 3 -->
     <section id="tab3" class="tab-panel">
       <div class="panel-header">
         <span class="eyebrow">Citizen-Powered Daily Sponsored Broadcast</span>
         <h2>Daily Ad Check-In &amp; Dynamic Bonus Engine</h2>
         <p>Active project investors complete one 5-second sponsored broadcast check-in per day to share the project via PiNet and earn a dynamic share of the daily sponsor Pi reward pool until 100% funding is reached.</p>
       </div>
-
       <div class="notice-box">
-        <strong>Daily Bonus Formula:</strong> (Project Daily Ad Pool + Forfeited Missed Shares) &divide; Active Check-In Investors Today.
+        <strong>Daily Bonus Formula:</strong> (Project Daily Ad Pool + Forfeited Missed Shares) &divide; Active Check-In Investors Today. You must hold an active stake in a project to check in for it.
       </div>
-
       <div id="adCheckinGrid" class="cards-grid"></div>
     </section>
 
-    <!-- TAB 4: HERITAGE & JOBS -->
+    <!-- TAB 4 -->
     <section id="tab4" class="tab-panel">
       <div class="panel-header">
         <span class="eyebrow">Generational Household Heritage Vault &amp; Priority Recruitment</span>
         <h2>Register Family Beneficiaries &amp; Apply for Project Jobs</h2>
         <p>Protect your lifetime monthly infrastructure yields for your spouse, children, or next of kin, and claim priority employment or nominate a qualified family heir.</p>
       </div>
-
       <div class="form-box">
-        <h3 style="font-size:16px; color:var(--gold-light);">1. Register Household Beneficiary</h3>
+        <h3>1. Register Household Beneficiary</h3>
         <div class="form-grid">
           <div class="field">
-            <label>Beneficiary Full Name</label>
-            <input id="benName" type="text" placeholder="e.g., Aline Uwase" />
+            <label for="benName">Beneficiary Full Name</label>
+            <input id="benName" type="text" maxlength="80" placeholder="e.g., Aline Uwase" />
           </div>
           <div class="field">
-            <label>Relationship</label>
+            <label for="benRel">Relationship</label>
             <select id="benRel">
               <option value="Spouse">Spouse</option>
               <option value="Daughter">Daughter</option>
@@ -251,90 +234,82 @@
             </select>
           </div>
           <div class="field">
-            <label>Qualification / Experience</label>
-            <input id="benQual" type="text" placeholder="e.g., Civil Engineer / ICT Technician" />
+            <label for="benQual">Qualification / Experience</label>
+            <input id="benQual" type="text" maxlength="120" placeholder="e.g., Civil Engineer / ICT Technician" />
           </div>
         </div>
-        <div>
-          <button onclick="registerBeneficiary()" class="btn-gold">Register Beneficiary</button>
-        </div>
+        <div><button onclick="registerBeneficiary()" class="btn-gold">Register Beneficiary</button></div>
         <div id="beneficiariesList" style="font-size:12.5px; color:#cbd5e1;">No beneficiaries registered yet.</div>
       </div>
-
       <div class="form-box">
-        <h3 style="font-size:16px; color:var(--gold-light);">2. Priority Citizen Recruitment Board</h3>
+        <h3>2. Priority Citizen Recruitment Board</h3>
         <div id="jobsGrid" class="cards-grid"></div>
       </div>
     </section>
 
-    <!-- TAB 5: WALLET & LEDGER -->
+    <!-- TAB 5 -->
     <section id="tab5" class="tab-panel">
       <div class="panel-header">
         <span class="eyebrow">Pi Ecosystem Wallet Manager</span>
         <h2>Wallet Overview &amp; Real-Time Transaction Ledger</h2>
         <p>Track your PiCivic Legacy civic equity stakes, daily ad check-in rewards, and on-chain Pi transaction hashes (<code>txid</code>).</p>
       </div>
-
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>Time</th>
-              <th>Mode</th>
-              <th>Activity / Asset</th>
-              <th>Amount (Pi)</th>
-              <th>TxID / Status</th>
-            </tr>
+            <tr><th>Time</th><th>Mode</th><th>Activity / Asset</th><th>Amount (Pi)</th><th>TxID / Status</th></tr>
           </thead>
           <tbody id="ledgerBody">
-            <tr>
-              <td colspan="5" style="text-align:center; color:#94a3b8;">No transactions recorded in this session yet. Connect Pi Wallet (or switch to Demo Mode) and stake on a Civic Asset!</td>
-            </tr>
+            <tr><td colspan="5" style="text-align:center; color:#94a3b8;">No transactions recorded in this session yet. Connect your Pi Wallet and stake on a Civic Asset!</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- TAB 6: PRIVACY & GOVERNANCE -->
+    <!-- TAB 6 -->
     <section id="tab6" class="tab-panel">
       <div class="panel-header">
         <span class="eyebrow">Transparency, Security &amp; Mainnet Compliance</span>
         <h2>PiCivic Legacy — Governance &amp; Privacy Principles</h2>
         <p>Built in strict alignment with Pi Network Mainnet Listing Guidelines and transparent public fiscal oversight.</p>
       </div>
-
       <div class="cards-grid">
         <div class="item-card">
           <h3>1. Pi Authentication &amp; 1-Person-1-Vote</h3>
-          <p>Uses official Pi SDK authentication (<code>username</code> and <code>payments</code> scopes) to verify Pioneers and enforce anti-monopoly investment caps.</p>
+          <p>Uses official Pi SDK authentication (<code>username</code> and <code>payments</code> scopes) to verify Pioneers, enforce one vote per Pioneer per budget line, and apply anti-monopoly investment caps.</p>
         </div>
         <div class="item-card">
           <h3>2. Server-Side Payment Security</h3>
-          <p>All Pi Mainnet &amp; Testnet transactions are approved and completed server-side via our verified backend API with strict idempotency checks.</p>
+          <p>All Pi Mainnet &amp; Testnet payments are approved and completed server-side through our verified backend API with strict idempotency checks.</p>
         </div>
         <div class="item-card">
           <h3>3. Household Vault Protection</h3>
           <p>PiCivic Legacy never accesses your Pi Wallet passphrase. Beneficiary records require verified consent and legal inheritance validation in production.</p>
         </div>
+        <div class="item-card">
+          <h3>4. Privacy Policy</h3>
+          <p>Read how we handle Pioneer usernames, payment metadata and household records.</p>
+          <a href="privacy.html" class="btn-gold" style="text-decoration:none; text-align:center; display:block;">Open Full Privacy Policy</a>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- Pi Payment Modal -->
+  <!-- Stake Modal -->
   <div id="investModal" class="modal-bg">
     <div class="modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div class="modal-head">
         <div>
-          <span id="modalModeLabel" class="eyebrow">Pi Network Mainnet Payment</span>
+          <span id="modalModeLabel" class="eyebrow">Pi Network Payment</span>
           <h3 id="modalAssetTitle" style="font-size:18px; color:#fff;">Asset Title</h3>
         </div>
-        <button onclick="closeInvestModal()" style="background:none; border:none; color:#fff; font-size:22px; cursor:pointer;">&times;</button>
+        <button class="close-x" onclick="closeInvestModal()" aria-label="Close">&times;</button>
       </div>
       <p id="modalAssetMeta" style="font-size:12px; color:#ddd6fe;"></p>
       <div class="field">
-        <label>Stake Amount in Pi (π)</label>
+        <label for="stakeAmountInput">Stake Amount in Pi (π)</label>
         <input id="stakeAmountInput" type="number" step="0.1" min="0.1" value="0.5" />
-        <div style="display:flex; gap:6px; margin-top:6px;">
+        <div class="amount-row">
           <button type="button" class="btn-secondary" onclick="setAmount(0.1)">0.1 π</button>
           <button type="button" class="btn-secondary" onclick="setAmount(0.5)">0.5 π</button>
           <button type="button" class="btn-secondary" onclick="setAmount(1)">1 π</button>
@@ -348,7 +323,7 @@
     </div>
   </div>
 
-  <!-- 5-Second Ad Check-In Modal -->
+  <!-- Ad Modal -->
   <div id="adModal" class="modal-bg">
     <div class="modal-card" style="text-align:center;">
       <span class="eyebrow">Sponsored Civic Broadcast</span>
@@ -368,89 +343,116 @@
   </footer>
 
   <script>
+    // Set this to the full URL of your Render service (e.g. https://your-service.onrender.com)
     const BACKEND_URL = "https://onrender.com";
 
-    let currentMode = "MAINNET"; // MAINNET | TESTNET | DEMO
+    let currentMode = "DEMO"; // MAINNET | TESTNET | DEMO (auto-detected, no manual selector)
     let pioneerUser = null;
     let selectedAsset = null;
     let adInterval = null;
+    let paymentInFlight = false;
 
-    let walletState = {
-      equity: 0,
-      adBonuses: 0,
-      transactions: [],
-      beneficiaries: []
-    };
+    const walletState = { equity: 0, adBonuses: 0, transactions: [], beneficiaries: [] };
 
     const budgetItems = [
       { id: "b1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Mini-Hydro & Solar Grid", budget: "45,000 Pi", type: "Approved for Civic Assets", votes: 1420, voted: false },
       { id: "b2", country: "Rwanda", sector: "Water", title: "Rural Clean Water Solar Kiosks", budget: "28,000 Pi", type: "Approved for Civic Assets", votes: 980, voted: false },
       { id: "b3", country: "Tanzania", sector: "Agriculture", title: "Morogoro Agro-Processing & Cold Chain", budget: "60,000 Pi", type: "Approved for Civic Assets", votes: 1150, voted: false },
       { id: "b4", country: "Kenya", sector: "Transport & Rail", title: "Regional Commuter Rail Feeder Hub", budget: "85,000 Pi", type: "Approved for Civic Assets", votes: 1640, voted: false },
-      { id: "b5", country: "Rwanda", sector: "Public Administration", title: "Public School Teacher & Clinic Payroll", budget: "State Tax", type: "Assigned to State Tax Budget", votes: 2100, voted: false }
+      { id: "b5", country: "Kenya", sector: "Mining", title: "Community Quarry & Mineral Processing Co-op", budget: "38,000 Pi", type: "Approved for Civic Assets", votes: 760, voted: false },
+      { id: "b6", country: "Rwanda", sector: "Public Administration", title: "Public School Teacher & Clinic Payroll", budget: "State Tax", type: "Assigned to State Tax Budget", votes: 2100, voted: false },
+      { id: "b7", country: "Tanzania", sector: "Public Administration", title: "Civil Service & Public Health Salaries", budget: "State Tax", type: "Assigned to State Tax Budget", votes: 1870, voted: false }
     ];
 
     const civicAssets = [
-      { id: "asset_rw_energy", country: "Rwanda", sector: "Energy", title: "Nyamagabe Solar Mini-Grid Phase I", apy: "12.5%", minStake: 0.1, maxCap: 50, raised: 385.5, target: 500, dailyAdPool: 12.0, activeCheckins: 24, checkedInToday: false },
-      { id: "asset_rw_water", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", apy: "11.0%", minStake: 0.1, maxCap: 40, raised: 210.0, target: 300, dailyAdPool: 8.5, activeCheckins: 17, checkedInToday: false },
-      { id: "asset_tz_agro", country: "Tanzania", sector: "Agriculture", title: "Morogoro Grain & Fruit Processing Plant", apy: "14.0%", minStake: 0.1, maxCap: 60, raised: 450.0, target: 600, dailyAdPool: 15.0, activeCheckins: 30, checkedInToday: false }
+      { id: "asset_rw_energy", country: "Rwanda", sector: "Energy", title: "Nyamagabe Solar Mini-Grid Phase I", apy: "12.5%", minStake: 0.1, maxCap: 50, raised: 385.5, target: 500, dailyAdPool: 12.0, activeCheckins: 24, checkedInToday: false, myStake: 0 },
+      { id: "asset_rw_water", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", apy: "11.0%", minStake: 0.1, maxCap: 40, raised: 210.0, target: 300, dailyAdPool: 8.5, activeCheckins: 17, checkedInToday: false, myStake: 0 },
+      { id: "asset_tz_agro", country: "Tanzania", sector: "Agriculture", title: "Morogoro Grain & Fruit Processing Plant", apy: "14.0%", minStake: 0.1, maxCap: 60, raised: 450.0, target: 600, dailyAdPool: 15.0, activeCheckins: 30, checkedInToday: false, myStake: 0 }
     ];
 
     const projectJobs = [
-      { id: "j1", country: "Rwanda", project: "Nyamagabe Solar Mini-Grid", role: "Solar Electrical Technician", qual: "Diploma / TVET in Electrical Engineering", status: "Open — Priority for Investors" },
-      { id: "j2", country: "Rwanda", project: "Clean Water Kiosks", role: "Community Water Operations Officer", qual: "Secondary / Water Management Cert", status: "Open — Priority for Investors" },
-      { id: "j3", country: "Tanzania", project: "Morogoro Processing Plant", role: "Quality Control & Logistics Lead", qual: "Agribusiness / Supply Chain", status: "Open — Priority for Investors" }
+      { id: "j1", country: "Rwanda", project: "Nyamagabe Solar Mini-Grid", role: "Solar Electrical Technician", qual: "Diploma / TVET in Electrical Engineering", status: "Open — Priority for Investors", assetId: "asset_rw_energy" },
+      { id: "j2", country: "Rwanda", project: "Clean Water Kiosks", role: "Community Water Operations Officer", qual: "Secondary / Water Management Cert", status: "Open — Priority for Investors", assetId: "asset_rw_water" },
+      { id: "j3", country: "Tanzania", project: "Morogoro Processing Plant", role: "Quality Control & Logistics Lead", qual: "Agribusiness / Supply Chain", status: "Open — Priority for Investors", assetId: "asset_tz_agro" }
     ];
+    const appliedJobs = {};
 
-    function showToast(msg, type = "info") {
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function showToast(msg, type) {
       const el = document.getElementById("liveToast");
       el.style.display = "block";
-      el.className = "toast-" + type;
+      el.className = "toast-" + (type || "info");
       el.textContent = msg;
     }
 
-    function initPiSdkForMode() {
-      try {
-        if (window.Pi) {
-          const isSandbox = (currentMode === "TESTNET");
-          Pi.init({ version: "2.0", sandbox: isSandbox });
-        }
-      } catch (e) {
-        console.error("Pi SDK init error:", e);
-      }
-    }
-
-    function changeNetworkMode() {
-      currentMode = document.getElementById("networkModeSelect").value;
-      const banner = document.getElementById("modeNoticeBanner");
-
-      if (currentMode === "MAINNET") {
-        initPiSdkForMode();
-        banner.innerHTML = `<strong>Active Mode — Pi Mainnet (Live):</strong> Connects directly to your official Pi Wallet via Pi SDK and processes real on-chain Pi transactions through <code>${BACKEND_URL}</code>.`;
-        showToast("Switched to Pi Mainnet (Live) mode.", "info");
-      } else if (currentMode === "TESTNET") {
-        initPiSdkForMode();
-        banner.innerHTML = `<strong>Active Mode — Pi Testnet (Sandbox):</strong> Uses Pi Sandbox SDK so you can test Pi Wallet authentication and Test-Pi payments safely.`;
-        showToast("Switched to Pi Testnet (Sandbox) mode.", "info");
-      } else {
-        banner.innerHTML = `<strong>Active Mode — Interactive Demo:</strong> Simulates instant Pioneer wallet connection, Pi staking, monthly yield projections, and ledger entries without requiring Pi Browser.`;
-        showToast("Switched to Interactive Demo mode — click Connect Pi Wallet or Stake Pi to test immediately!", "success");
-      }
-    }
-
+    /* ---------- Backend wake-up (prevents Render free-tier "Payment Expired") ---------- */
     async function wakeBackendServer() {
       const badge = document.getElementById("serverBadge");
       try {
-        const res = await fetch(BACKEND_URL + "/", { method: "GET" });
-        if (res.ok || res.status === 404) {
-          badge.textContent = "Server: Live & Awake";
-          badge.style.color = "#6ee7b7";
-        }
+        await fetch(BACKEND_URL + "/", { method: "GET", mode: "no-cors", cache: "no-store" });
+        badge.textContent = "Server: Live & Awake";
+        badge.classList.add("ok");
+        return true;
       } catch (e) {
         badge.textContent = "Server: Standby";
+        badge.classList.remove("ok");
+        return false;
       }
     }
 
+    /* ---------- Environment auto-detection ---------- */
+    function detectEnvironment() {
+      const host = location.hostname.toLowerCase();
+      const ua = navigator.userAgent || "";
+      const hasPi = typeof window.Pi !== "undefined" && window.Pi;
+      const inPiBrowser = /PiBrowser/i.test(ua);
+
+      const isTestHost = host === "localhost" || host === "127.0.0.1" || host.endsWith("minepi.com");
+      const isProdHost = host.endsWith("pinet.com") || host === "dusengimana.github.io";
+
+      if (!hasPi) return "DEMO";
+      if (isTestHost) return "TESTNET";
+      if (isProdHost || inPiBrowser) return "MAINNET";
+      return "DEMO";
+    }
+
+    function applyMode(mode) {
+      currentMode = mode;
+      const badge = document.getElementById("modeBadge");
+      const banner = document.getElementById("modeNoticeBanner");
+      badge.className = "mode-pill mode-" + mode;
+      if (mode === "MAINNET") {
+        badge.textContent = "Pi Mainnet (Live)";
+        banner.innerHTML = "<strong>Active Mode — Pi Mainnet (Live):</strong> Connected to the Pi Browser. Real on-chain Pi payments are processed through <code>" + esc(BACKEND_URL) + "</code>.";
+      } else if (mode === "TESTNET") {
+        badge.textContent = "Pi Testnet (Sandbox)";
+        banner.innerHTML = "<strong>Active Mode — Pi Testnet (Sandbox):</strong> Uses the Pi Sandbox SDK so you can safely test wallet authentication and Test-Pi payments.";
+      } else {
+        badge.textContent = "Interactive Demo";
+        banner.innerHTML = "<strong>Active Mode — Interactive Demo:</strong> Pi Browser was not detected, so wallet sign-in, staking, 5-second ad check-ins, yield calculations and ledger entries are simulated. No real Pi is spent.";
+      }
+      const lbl = document.getElementById("modalModeLabel");
+      if (lbl) lbl.textContent = mode === "DEMO" ? "Interactive Demo Simulation" : "Pi Network " + (mode === "MAINNET" ? "Mainnet" : "Testnet") + " Payment";
+    }
+
+    function initEnvironment() {
+      let mode = detectEnvironment();
+      if (mode !== "DEMO") {
+        try {
+          Pi.init({ version: "2.0", sandbox: mode === "TESTNET" });
+        } catch (e) {
+          console.error("Pi SDK init error:", e);
+          mode = "DEMO";
+        }
+      }
+      applyMode(mode);
+      return mode;
+    }
+
+    /* ---------- Rendering ---------- */
     function switchTab(tabId, btn) {
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -460,71 +462,75 @@
 
     function updateMetrics() {
       document.getElementById("activeEquity").textContent = walletState.equity.toFixed(2) + " Pi";
-      const estMonthly = (walletState.equity * 0.12) / 12;
-      document.getElementById("monthlyYield").textContent = estMonthly.toFixed(3) + " Pi";
-      document.getElementById("adBonusTotal").textContent = walletState.adBonuses.toFixed(2) + " Pi";
+      document.getElementById("monthlyYield").textContent = ((walletState.equity * 0.12) / 12).toFixed(3) + " Pi";
+      document.getElementById("adBonusTotal").textContent = walletState.adBonuses.toFixed(3) + " Pi";
     }
 
-    function addLedgerRow(modeLabel, activity, amountStr, txStatus) {
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      walletState.transactions.unshift({ time, modeLabel, activity, amountStr, txStatus });
-      const tbody = document.getElementById("ledgerBody");
-      tbody.innerHTML = walletState.transactions.map(t => `
-        <tr>
-          <td>${t.time}</td>
-          <td><span class="pill pill-gold">${t.modeLabel}</span></td>
-          <td><strong>${t.activity}</strong></td>
-          <td class="text-gold"><strong>${t.amountStr}</strong></td>
-          <td style="font-size:11px; color:#6ee7b7;">${t.txStatus}</td>
-        </tr>
-      `).join("");
+    function modeLabel() { return currentMode === "MAINNET" ? "Mainnet" : currentMode === "TESTNET" ? "Testnet" : "Demo"; }
+
+    function addLedgerRow(activity, amountStr, txStatus) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      walletState.transactions.unshift({ time, mode: modeLabel(), activity, amountStr, txStatus });
+      document.getElementById("ledgerBody").innerHTML = walletState.transactions.map(t =>
+        "<tr><td>" + esc(t.time) + "</td>" +
+        '<td><span class="pill pill-gold">' + esc(t.mode) + "</span></td>" +
+        "<td><strong>" + esc(t.activity) + "</strong></td>" +
+        '<td class="text-gold"><strong>' + esc(t.amountStr) + "</strong></td>" +
+        '<td style="font-size:11px; color:#6ee7b7; word-break:break-all;">' + esc(t.txStatus) + "</td></tr>"
+      ).join("");
     }
 
     function renderBudgetBallot() {
       const c = document.getElementById("filterCountry").value;
       const s = document.getElementById("filterSector").value;
       const filtered = budgetItems.filter(i => (c === "ALL" || i.country === c) && (s === "ALL" || i.sector === s));
-      document.getElementById("ballotGrid").innerHTML = filtered.map(item => `
+      document.getElementById("ballotGrid").innerHTML = filtered.length ? filtered.map(item => `
         <div class="item-card">
           <div>
             <div class="badges-row">
-              <span class="pill">${item.country}</span>
-              <span class="pill">${item.sector}</span>
-              <span class="pill ${item.type.includes('Civic') ? 'pill-gold' : 'pill-green'}">${item.type}</span>
+              <span class="pill">${esc(item.country)}</span>
+              <span class="pill">${esc(item.sector)}</span>
+              <span class="pill ${item.type.includes("Civic") ? "pill-gold" : "pill-green"}">${esc(item.type)}</span>
             </div>
-            <h3>${item.title}</h3>
-            <p>Target Allocation: <strong>${item.budget}</strong> • Citizen Votes: <strong>${item.votes.toLocaleString()}</strong></p>
+            <h3>${esc(item.title)}</h3>
+            <p>Target Allocation: <strong>${esc(item.budget)}</strong> • Citizen Votes: <strong>${item.votes.toLocaleString()}</strong></p>
           </div>
-          <button onclick="castVote('${item.id}')" class="${item.voted ? 'btn-secondary' : 'btn-gold'}" ${item.voted ? 'disabled' : ''}>
-            ${item.voted ? '✓ Vote Recorded' : 'Vote on Budget Line'}
+          <button onclick="castVote('${item.id}')" class="${item.voted ? "btn-secondary" : "btn-gold"}" ${item.voted ? "disabled" : ""}>
+            ${item.voted ? "✓ Vote Recorded" : "Vote on Budget Line"}
           </button>
-        </div>
-      `).join("");
+        </div>`).join("") : '<p style="color:#94a3b8;">No budget lines match these filters.</p>';
     }
 
     function castVote(id) {
       const item = budgetItems.find(b => b.id === id);
       if (!item || item.voted) return;
+      if (!pioneerUser) {
+        showToast("Connect your Pi Wallet to vote — one Pioneer, one vote per budget line.", "error");
+        return;
+      }
       item.votes += 1;
       item.voted = true;
       renderBudgetBallot();
-      showToast(`Vote recorded for "${item.title}" (${item.country}).`, "success");
+      showToast('Vote recorded for "' + item.title + '" (' + item.country + ").", "success");
     }
 
     function renderCivicAssets() {
       document.getElementById("assetsGrid").innerHTML = civicAssets.map(a => {
-        const pct = Math.min(100, Math.round((a.raised / a.target) * 100));
-        const locked = pct >= 100;
+        const pct = Math.min(100, Math.floor((a.raised / a.target) * 100));
+        const locked = a.raised >= a.target;
+        const capped = a.myStake >= a.maxCap;
+        const disabled = locked || capped;
+        const label = locked ? "100% Funded — Locked" : capped ? "Your Citizen Cap Reached" : "Stake Pi on Asset (π)";
         return `
           <div class="item-card">
             <div>
               <div class="badges-row">
-                <span class="pill">${a.country}</span>
-                <span class="pill">${a.sector}</span>
-                <span class="pill pill-green">Est. Yield: ${a.apy} APY</span>
+                <span class="pill">${esc(a.country)}</span>
+                <span class="pill">${esc(a.sector)}</span>
+                <span class="pill pill-green">Est. Yield: ${esc(a.apy)} APY</span>
               </div>
-              <h3>${a.title}</h3>
-              <p>Min Stake: <strong>${a.minStake} π</strong> • Anti-Monopoly Cap: <strong>${a.maxCap} π</strong></p>
+              <h3>${esc(a.title)}</h3>
+              <p>Min Stake: <strong>${a.minStake} π</strong> • Anti-Monopoly Cap: <strong>${a.maxCap} π</strong> per citizen<br/>Your stake: <strong>${a.myStake.toFixed(2)} π</strong></p>
             </div>
             <div>
               <div class="progress-wrap">
@@ -534,33 +540,30 @@
                 </div>
                 <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;"></div></div>
               </div>
-              <button onclick="openInvestModal('${a.id}')" class="btn-gold" style="width:100%;" ${locked ? 'disabled' : ''}>
-                ${locked ? '100% Funded — Locked' : 'Stake Pi on Asset (π)'}
-              </button>
+              <button onclick="openInvestModal('${a.id}')" class="btn-gold" style="width:100%;" ${disabled ? "disabled" : ""}>${label}</button>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join("");
     }
 
     function renderAdCheckins() {
       document.getElementById("adCheckinGrid").innerHTML = civicAssets.map(a => {
-        const estShare = (a.dailyAdPool / a.activeCheckins).toFixed(3);
+        const funded = a.raised >= a.target;
+        const estShare = (a.dailyAdPool / Math.max(1, a.activeCheckins)).toFixed(3);
+        const disabled = a.checkedInToday || funded;
+        const label = a.checkedInToday ? "✓ Checked In Today" : funded ? "Project Funded — Ads Ended" : (a.myStake > 0 ? "Watch 5s Broadcast & Claim Share" : "Stake First to Check In");
         return `
           <div class="item-card">
             <div>
               <div class="badges-row">
-                <span class="pill">${a.country}</span>
+                <span class="pill">${esc(a.country)}</span>
                 <span class="pill pill-gold">Daily Pool: ${a.dailyAdPool.toFixed(1)} π</span>
               </div>
-              <h3>${a.title}</h3>
+              <h3>${esc(a.title)}</h3>
               <p>Active Investors Today: <strong>${a.activeCheckins}</strong> • Est. Check-In Share: <strong>~${estShare} π</strong></p>
             </div>
-            <button onclick="startAdCheckin('${a.id}')" class="${a.checkedInToday ? 'btn-secondary' : 'btn-gold'}" ${a.checkedInToday ? 'disabled' : ''}>
-              ${a.checkedInToday ? '✓ Checked In Today' : 'Watch 5s Broadcast & Claim Share'}
-            </button>
-          </div>
-        `;
+            <button onclick="startAdCheckin('${a.id}')" class="${a.checkedInToday ? "btn-secondary" : "btn-gold"}" ${disabled ? "disabled" : ""}>${label}</button>
+          </div>`;
       }).join("");
     }
 
@@ -569,15 +572,14 @@
         <div class="item-card">
           <div>
             <div class="badges-row">
-              <span class="pill">${j.country}</span>
-              <span class="pill pill-green">${j.status}</span>
+              <span class="pill">${esc(j.country)}</span>
+              <span class="pill pill-green">${esc(j.status)}</span>
             </div>
-            <h3>${j.role}</h3>
-            <p>Project: <strong>${j.project}</strong><br/>Required: ${j.qual}</p>
+            <h3>${esc(j.role)}</h3>
+            <p>Project: <strong>${esc(j.project)}</strong><br/>Required: ${esc(j.qual)}</p>
           </div>
-          <button onclick="applyForJob('${j.role}')" class="btn-secondary">Express Priority Interest</button>
-        </div>
-      `).join("");
+          <button onclick="applyForJob('${j.id}')" class="btn-secondary" ${appliedJobs[j.id] ? "disabled" : ""}>${appliedJobs[j.id] ? "✓ Interest Submitted" : "Express Priority Interest"}</button>
+        </div>`).join("");
     }
 
     function registerBeneficiary() {
@@ -592,25 +594,29 @@
       document.getElementById("benName").value = "";
       document.getElementById("benQual").value = "";
       document.getElementById("beneficiariesList").innerHTML = walletState.beneficiaries.map(b =>
-        `<div style="padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.1);">✓ <strong>${b.name}</strong> (${b.rel}) — ${b.qual}</div>`
+        '<div style="padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.1);">✓ <strong>' + esc(b.name) + "</strong> (" + esc(b.rel) + ") — " + esc(b.qual) + "</div>"
       ).join("");
-      showToast(`Beneficiary ${name} (${rel}) added to your Household Heritage Vault.`, "success");
+      showToast("Beneficiary " + name + " (" + rel + ") added to your Household Heritage Vault.", "success");
     }
 
-    function applyForJob(role) {
-      const who = pioneerUser ? "@" + pioneerUser.username : "Pioneer";
-      showToast(`Priority expression of interest submitted by ${who} for: ${role}.`, "success");
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      renderBudgetBallot();
-      renderCivicAssets();
-      renderAdCheckins();
+    function applyForJob(jobId) {
+      const job = projectJobs.find(j => j.id === jobId);
+      if (!job) return;
+      const asset = civicAssets.find(a => a.id === job.assetId);
+      if (!pioneerUser) {
+        showToast("Connect your Pi Wallet to claim priority recruitment.", "error");
+        return;
+      }
+      if (!asset || asset.myStake <= 0) {
+        showToast("Priority recruitment is for verified project investors. Stake Pi on " + job.project + " first, or nominate a registered family heir.", "error");
+        return;
+      }
+      appliedJobs[jobId] = true;
       renderJobs();
-      initPiSdkForMode();
-      wakeBackendServer();
-    });
+      showToast("Priority expression of interest submitted by @" + pioneerUser.username + " for: " + job.role + ".", "success");
+    }
 
+    /* ---------- Pi wallet ---------- */
     function onIncompletePaymentFound(payment) {
       console.log("Resolving incomplete payment:", payment);
       return fetch(BACKEND_URL + "/api/payments/incomplete", {
@@ -620,35 +626,36 @@
       }).catch(err => console.error("Incomplete sync error:", err));
     }
 
-    async function connectPiWallet() {
-      // Demo Mode Login
+    function setConnected(user, label) {
+      pioneerUser = user;
+      document.getElementById("pioneerStatus").textContent = "@" + user.username + " (" + label + ")";
+      document.getElementById("connectBtn").textContent = "@" + user.username;
+      document.getElementById("logoutBtn").style.display = "inline-block";
+    }
+
+    async function connectPiWallet(silent) {
+      wakeBackendServer();
+
       if (currentMode === "DEMO") {
-        pioneerUser = { username: "duseismael_demo", uid: "demo_pioneer_001" };
-        document.getElementById("pioneerStatus").textContent = "@duseismael_demo (Demo Wallet)";
-        document.getElementById("connectBtn").textContent = "@duseismael_demo";
-        document.getElementById("logoutBtn").style.display = "inline-block";
-        showToast("Connected in Interactive Demo Mode as @duseismael_demo!", "success");
-        return;
+        setConnected({ username: "duseismael_demo", uid: "demo_pioneer_001" }, "Demo Wallet");
+        if (!silent) showToast("Connected in Interactive Demo Mode as @duseismael_demo!", "success");
+        return true;
       }
 
-      // Real Pi Browser Mainnet / Testnet Login
-      wakeBackendServer();
       if (!window.Pi) {
-        showToast("Pi SDK not detected. Open in Pi Browser for Mainnet/Testnet, or switch top selector to 'Mode: Interactive Demo'.", "error");
-        return;
+        showToast("Pi SDK not detected. Open PiCivic Legacy inside Pi Browser.", "error");
+        return false;
       }
 
       try {
-        initPiSdkForMode();
-        showToast(`Connecting to Pi Wallet (${currentMode})...`, "info");
+        if (!silent) showToast("Connecting to Pi Wallet (" + modeLabel() + ")…", "info");
         const auth = await Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
-        pioneerUser = auth.user;
-        document.getElementById("pioneerStatus").textContent = `@${pioneerUser.username} (${currentMode})`;
-        document.getElementById("connectBtn").textContent = "@" + pioneerUser.username;
-        document.getElementById("logoutBtn").style.display = "inline-block";
-        showToast(`Connected as @${pioneerUser.username} on ${currentMode}!`, "success");
+        setConnected(auth.user, modeLabel());
+        showToast("Connected as @" + auth.user.username + " on Pi " + modeLabel() + "!", "success");
+        return true;
       } catch (err) {
-        showToast("Wallet connection error: " + (err.message || "Ensure you are in Pi Browser or switch to Demo Mode."), "error");
+        showToast("Wallet connection needs your approval: " + ((err && err.message) || "tap “Connect Pi Wallet” and choose Allow.") , "error");
+        return false;
       }
     }
 
@@ -660,133 +667,167 @@
       showToast("Disconnected wallet session.", "info");
     }
 
+    /* ---------- Staking ---------- */
     function openInvestModal(assetId) {
       selectedAsset = civicAssets.find(a => a.id === assetId);
       if (!selectedAsset) return;
-
-      if (currentMode !== "DEMO") {
-        wakeBackendServer();
-      }
-
-      document.getElementById("modalModeLabel").textContent =
-        currentMode === "DEMO" ? "Interactive Demo Simulation" : `Pi Network ${currentMode} Payment`;
+      if (currentMode !== "DEMO") wakeBackendServer();
+      const remaining = Math.min(selectedAsset.maxCap - selectedAsset.myStake, selectedAsset.target - selectedAsset.raised);
+      document.getElementById("modalModeLabel").textContent = currentMode === "DEMO" ? "Interactive Demo Simulation" : "Pi Network " + (currentMode === "MAINNET" ? "Mainnet" : "Testnet") + " Payment";
       document.getElementById("modalAssetTitle").textContent = selectedAsset.title;
-      document.getElementById("modalAssetMeta").textContent = `${selectedAsset.country} • ${selectedAsset.sector} • Target: ${selectedAsset.target} π`;
+      document.getElementById("modalAssetMeta").textContent = selectedAsset.country + " • " + selectedAsset.sector + " • Target: " + selectedAsset.target + " π • You can still stake up to " + remaining.toFixed(2) + " π";
       document.getElementById("stakeAmountInput").value = "0.5";
       document.getElementById("investModal").style.display = "flex";
     }
 
     function closeInvestModal() {
+      if (paymentInFlight) return;
       document.getElementById("investModal").style.display = "none";
     }
 
-    function setAmount(val) {
-      document.getElementById("stakeAmountInput").value = val;
+    function setAmount(v) { document.getElementById("stakeAmountInput").value = v; }
+
+    function creditStake(amount) {
+      selectedAsset.raised += amount;
+      selectedAsset.myStake += amount;
+      walletState.equity += amount;
+      updateMetrics();
+      renderCivicAssets();
+      renderAdCheckins();
     }
 
     async function executeStakeTransaction() {
+      if (paymentInFlight || !selectedAsset) return;
       const amount = parseFloat(document.getElementById("stakeAmountInput").value);
-      if (isNaN(amount) || amount <= 0) {
-        showToast("Please enter a valid Pi amount.", "error");
+      if (isNaN(amount) || amount < selectedAsset.minStake) {
+        showToast("Minimum stake is " + selectedAsset.minStake + " Pi.", "error");
+        return;
+      }
+      if (selectedAsset.raised >= selectedAsset.target) {
+        showToast("This pool is 100% funded and locked.", "error");
+        return;
+      }
+      if (selectedAsset.myStake + amount > selectedAsset.maxCap + 1e-9) {
+        showToast("Anti-monopoly cap: you can stake at most " + (selectedAsset.maxCap - selectedAsset.myStake).toFixed(2) + " Pi more here.", "error");
+        return;
+      }
+      if (selectedAsset.raised + amount > selectedAsset.target + 1e-9) {
+        showToast("Only " + (selectedAsset.target - selectedAsset.raised).toFixed(2) + " Pi remain before this pool locks.", "error");
         return;
       }
 
-      // 1. INTERACTIVE DEMO EXECUTION
+      // Demo mode
       if (currentMode === "DEMO") {
-        if (!pioneerUser) {
-          await connectPiWallet();
-        }
+        if (!pioneerUser) await connectPiWallet(true);
         const fakeTx = "demo_tx_" + Math.random().toString(36).substring(2, 10);
-        selectedAsset.raised += amount;
-        walletState.equity += amount;
-        updateMetrics();
-        renderCivicAssets();
-        addLedgerRow("DEMO", "Civic Stake: " + selectedAsset.title, "+" + amount.toFixed(2) + " Pi", "Simulated (" + fakeTx + ")");
+        creditStake(amount);
+        addLedgerRow("Civic Stake: " + selectedAsset.title, "+" + amount.toFixed(2) + " Pi", "Simulated (" + fakeTx + ")");
         closeInvestModal();
-        showToast(`[Demo Mode] Staked ${amount} Pi into "${selectedAsset.title}". Check Wallet & Ledger!`, "success");
+        showToast('[Demo Mode] Staked ' + amount + ' Pi into "' + selectedAsset.title + '". Check Wallet & Ledger!', "success");
         return;
       }
 
-      // 2. REAL MAINNET / TESTNET EXECUTION
+      // Mainnet / Testnet
       if (!window.Pi) {
-        showToast("Open PiCivic Legacy in Pi Browser for real Pi payments, or select 'Mode: Interactive Demo' at the top.", "error");
-        closeInvestModal();
+        showToast("Open PiCivic Legacy in Pi Browser for real Pi payments.", "error");
         return;
       }
-
       if (!pioneerUser) {
-        await connectPiWallet();
-        if (!pioneerUser) return;
+        const ok = await connectPiWallet();
+        if (!ok) return;
       }
 
       const btn = document.getElementById("payNowBtn");
+      const asset = selectedAsset;
+      paymentInFlight = true;
       btn.disabled = true;
-      btn.textContent = "Waking Server...";
+      btn.textContent = "Waking Server…";
 
       try {
-        // Wake Render backend before triggering Pi Wallet dialog
-        await fetch(BACKEND_URL + "/").catch(() => {});
-        btn.textContent = "Confirm in Pi Wallet...";
+        // Make sure Render is awake BEFORE the Pi Wallet dialog opens, otherwise approval can time out.
+        await wakeBackendServer();
+        btn.textContent = "Confirm in Pi Wallet…";
 
-        await Pi.createPayment(
+        Pi.createPayment(
           {
             amount: amount,
-            memo: "PiCivic Legacy Stake: " + selectedAsset.title,
-            metadata: {
-              assetId: selectedAsset.id,
-              assetTitle: selectedAsset.title,
-              username: pioneerUser.username,
-              mode: currentMode
-            }
+            memo: "PiCivic Legacy Stake: " + asset.title,
+            metadata: { assetId: asset.id, assetTitle: asset.title, username: pioneerUser.username, mode: currentMode }
           },
           {
             onReadyForServerApproval: async function (paymentId) {
-              showToast("Approving payment with backend server...", "info");
-              const res = await fetch(BACKEND_URL + "/api/payments/approve", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ paymentId })
-              });
-              if (!res.ok) throw new Error("Server approval failed (" + res.status + ")");
+              try {
+                showToast("Approving payment with backend server…", "info");
+                const res = await fetch(BACKEND_URL + "/api/payments/approve", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ paymentId })
+                });
+                if (!res.ok) throw new Error("Server approval failed (" + res.status + ")");
+              } catch (e) {
+                showToast("Approval error: " + e.message, "error");
+                resetPayBtn();
+              }
             },
             onReadyForServerCompletion: async function (paymentId, txid) {
-              showToast("Completing transaction on Pi Blockchain...", "info");
-              const res = await fetch(BACKEND_URL + "/api/payments/complete", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ paymentId, txid })
-              });
-              if (!res.ok) throw new Error("Server completion failed (" + res.status + ")");
-
-              selectedAsset.raised += amount;
-              walletState.equity += amount;
-              updateMetrics();
-              renderCivicAssets();
-              addLedgerRow(currentMode, "Civic Stake: " + selectedAsset.title, "+" + amount.toFixed(2) + " Pi", "On-Chain (" + txid.slice(0, 10) + "...)");
-              closeInvestModal();
-              showToast(`Success! @${pioneerUser.username} staked ${amount} Pi into "${selectedAsset.title}" on ${currentMode}.`, "success");
+              try {
+                showToast("Completing transaction on Pi Blockchain…", "info");
+                const res = await fetch(BACKEND_URL + "/api/payments/complete", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ paymentId, txid })
+                });
+                if (!res.ok) throw new Error("Server completion failed (" + res.status + ")");
+                selectedAsset = asset;
+                creditStake(amount);
+                addLedgerRow("Civic Stake: " + asset.title, "+" + amount.toFixed(2) + " Pi", "On-Chain (" + String(txid).slice(0, 10) + "…)");
+                paymentInFlight = false;
+                closeInvestModal();
+                resetPayBtn();
+                showToast("Success! @" + pioneerUser.username + " staked " + amount + ' Pi into "' + asset.title + '" on ' + modeLabel() + ".", "success");
+              } catch (e) {
+                showToast("Completion error: " + e.message, "error");
+                resetPayBtn();
+              }
             },
             onCancel: function () {
               showToast("Pi payment cancelled.", "info");
+              resetPayBtn();
             },
             onError: function (error) {
-              showToast("Pi Payment error: " + (error.message || "Retry or check backend logs."), "error");
+              showToast("Pi Payment error: " + ((error && error.message) || "Retry or check backend logs."), "error");
+              resetPayBtn();
             }
           }
         );
       } catch (err) {
-        showToast("Transaction error: " + (err.message || "Please try again."), "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Confirm & Stake Pi";
+        showToast("Transaction error: " + ((err && err.message) || "Please try again."), "error");
+        resetPayBtn();
       }
     }
 
+    function resetPayBtn() {
+      paymentInFlight = false;
+      const btn = document.getElementById("payNowBtn");
+      btn.disabled = false;
+      btn.textContent = "Confirm & Stake Pi";
+    }
+
+    /* ---------- Daily ad check-in ---------- */
     function startAdCheckin(assetId) {
       const asset = civicAssets.find(a => a.id === assetId);
       if (!asset || asset.checkedInToday) return;
+      if (!pioneerUser) {
+        showToast("Connect your Pi Wallet to check in.", "error");
+        return;
+      }
+      if (asset.myStake <= 0) {
+        showToast("Only active project investors can check in. Stake Pi on this asset first.", "error");
+        return;
+      }
+      clearInterval(adInterval);
       document.getElementById("adModalTitle").textContent = asset.title;
-      document.getElementById("adModalMsg").textContent = `Official PiNet Civic Broadcast (${asset.country} • ${asset.sector}). Stay for 5 seconds to claim your daily reward share.`;
+      document.getElementById("adModalMsg").textContent = "Official PiNet Civic Broadcast (" + asset.country + " • " + asset.sector + "). Stay for 5 seconds to claim your daily reward share.";
       document.getElementById("adModal").style.display = "flex";
 
       let sec = 5;
@@ -798,13 +839,13 @@
         } else {
           clearInterval(adInterval);
           document.getElementById("adModal").style.display = "none";
-          const share = parseFloat((asset.dailyAdPool / asset.activeCheckins).toFixed(3));
+          const share = parseFloat((asset.dailyAdPool / Math.max(1, asset.activeCheckins)).toFixed(3));
           asset.checkedInToday = true;
           walletState.adBonuses += share;
           updateMetrics();
           renderAdCheckins();
-          addLedgerRow(currentMode, "Daily Ad Bonus: " + asset.title, "+" + share.toFixed(3) + " Pi", "Credited");
-          showToast(`5s Check-In Complete! Earned +${share.toFixed(3)} Pi daily ad reward.`, "success");
+          addLedgerRow("Daily Ad Bonus: " + asset.title, "+" + share.toFixed(3) + " Pi", currentMode === "DEMO" ? "Simulated credit" : "Credited (pending payout)");
+          showToast("5s Check-In Complete! Shared via PiNet. Earned +" + share.toFixed(3) + " Pi daily ad reward.", "success");
         }
       }, 1000);
     }
@@ -813,6 +854,25 @@
       clearInterval(adInterval);
       document.getElementById("adModal").style.display = "none";
     }
+
+    /* ---------- Boot ---------- */
+    window.addEventListener("DOMContentLoaded", async () => {
+      renderBudgetBallot();
+      renderCivicAssets();
+      renderAdCheckins();
+      renderJobs();
+      updateMetrics();
+
+      wakeBackendServer(); // wake Render immediately
+      const mode = initEnvironment();
+
+      if (mode === "DEMO") {
+        showToast("Interactive Demo Mode active — tap “Connect Pi Wallet” to try sign-in, staking and check-ins.", "info");
+        await connectPiWallet(true); // auto sign-in so judges can test immediately
+      } else {
+        await connectPiWallet(true); // automatic Pi.authenticate; button still works if user must tap Allow
+      }
+    });
   </script>
 </body>
 </html>
