@@ -1,5 +1,1 @@
-Serve a plain-text file at https://dusengimana.github.io/picivic-legacy/validation-key.txt whose entire content is:
-
 3067139f72e16e9477f4359f8094cbf39ca1b175edfac7fde765cc332a8ea4cbe797c773ad127ed9fa6ffd41cb3bd187aad43994794d73063493465244ec6671
-
-Then redeploy the app so Pi can verify that I own this domain.
