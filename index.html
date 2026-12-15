@@ -9,23 +9,21 @@
     :root {
       --bg-dark: #090614;
       --bg-card: #150e2b;
-      --bg-card-soft: #1d143b;
       --purple-primary: #6d28d9;
-      --purple-glow: #8b5cf6;
       --gold-primary: #f59e0b;
       --gold-light: #fbbf24;
       --emerald: #10b981;
       --rose: #f43f5e;
       --text-main: #f8fafc;
       --text-muted: #cbd5e1;
-      --border-subtle: rgba(167, 139, 250, 0.24);
+      --border-subtle: rgba(167, 139, 250, 0.26);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); line-height: 1.55; min-height: 100vh; }
 
-    /* Top Header */
-    header { position: sticky; top: 0; z-index: 50; background: rgba(13, 9, 28, 0.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-subtle); padding: 14px 18px; }
-    .container { max-width: 1120px; margin: 0 auto; }
+    /* Header */
+    header { position: sticky; top: 0; z-index: 50; background: rgba(13, 9, 28, 0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-subtle); padding: 14px 18px; }
+    .container { max-width: 1140px; margin: 0 auto; }
     .header-flex { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--gold-primary), #d97706); color: #090614; font-weight: 900; font-size: 22px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35); }
@@ -33,53 +31,54 @@
     .brand p { font-size: 11px; color: var(--gold-light); font-weight: 600; }
 
     .wallet-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .mode-pill { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .mode-select { background: #1e133d; color: #fbbf24; border: 1px solid var(--gold-primary); font-weight: 700; font-size: 12px; padding: 7px 10px; border-radius: 10px; cursor: pointer; }
+    .mode-pill { font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
     .btn-gold { background: linear-gradient(135deg, var(--gold-primary), #d97706); color: #090614; font-weight: 800; font-size: 13px; padding: 9px 15px; border-radius: 10px; border: none; cursor: pointer; transition: 0.15s; }
     .btn-gold:hover { opacity: 0.92; transform: translateY(-1px); }
     .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #fff; font-weight: 600; font-size: 12px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border-subtle); cursor: pointer; }
-    .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.16); }
 
-    /* Status & Server Banner */
+    /* Main & Toasts */
     main { padding: 20px 18px 40px; display: flex; flex-direction: column; gap: 20px; }
-    .notice-box { background: rgba(109, 40, 217, 0.18); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; padding: 12px 16px; font-size: 12px; color: #e9d5ff; }
+    .notice-box { background: rgba(109, 40, 217, 0.18); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; padding: 12px 16px; font-size: 12.5px; color: #e9d5ff; }
     #liveToast { display: none; padding: 13px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; border: 1px solid; }
-    .toast-info { background: rgba(88, 28, 135, 0.4); border-color: #a855f7; color: #f3e8ff; }
-    .toast-success { background: rgba(6, 78, 59, 0.5); border-color: #10b981; color: #a7f3d0; }
-    .toast-error { background: rgba(136, 19, 55, 0.5); border-color: #f43f5e; color: #fecdd3; }
+    .toast-info { background: rgba(88, 28, 135, 0.45); border-color: #a855f7; color: #f3e8ff; }
+    .toast-success { background: rgba(6, 78, 59, 0.55); border-color: #10b981; color: #a7f3d0; }
+    .toast-error { background: rgba(136, 19, 55, 0.55); border-color: #f43f5e; color: #fecdd3; }
 
-    /* Dashboard Metrics Strip */
-    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    /* Metrics Strip */
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     .metric-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px 16px; }
-    .metric-label { font-size: 11px; color: #c4b5fd; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .metric-label { font-size: 11px; color: #c4b5fd; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
     .metric-value { font-size: 19px; font-weight: 800; margin-top: 4px; color: #fff; }
     .text-gold { color: var(--gold-light); }
     .text-green { color: #34d399; }
 
-    /* 6-Stage Navigation Tabs */
-    .tabs-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle); }
+    /* Tabs */
+    .tabs-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--border-subtle); }
     .tab-btn { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border-subtle); padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.15s; }
     .tab-btn.active { background: linear-gradient(135deg, #5b21b6, #3b0764); color: var(--gold-light); border-color: var(--gold-primary); }
 
     .tab-panel { display: none; flex-direction: column; gap: 18px; }
     .tab-panel.active { display: flex; }
 
-    /* Section Cards */
+    /* Section Header */
     .panel-header { background: linear-gradient(135deg, #2e1065 0%, #170b33 100%); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 20px; }
     .eyebrow { font-size: 11px; font-weight: 800; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; display: block; }
     .panel-header h2 { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px; }
     .panel-header p { font-size: 13px; color: #ddd6fe; }
 
-    /* Filters */
+    /* Filters & Inputs */
     .filter-row { display: flex; flex-wrap: wrap; gap: 10px; }
-    select, input, textarea { background: #0c081c; border: 1px solid rgba(167, 139, 250, 0.4); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 13px; }
+    select, input, textarea { background: #0c081c; border: 1px solid rgba(167, 139, 250, 0.45); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 13px; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--gold-primary); }
 
-    /* Cards Grid */
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    /* Cards */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 16px; }
     .item-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
     .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(139, 92, 246, 0.2); color: #ddd6fe; border: 1px solid rgba(139, 92, 246, 0.35); }
+    .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(139, 92, 246, 0.22); color: #ddd6fe; border: 1px solid rgba(139, 92, 246, 0.35); }
     .pill-gold { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
     .pill-green { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
     .item-card h3 { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 6px; }
@@ -103,8 +102,8 @@
     th { background: rgba(88, 28, 135, 0.35); color: var(--gold-light); font-weight: 700; }
 
     /* Modal */
-    .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px; }
-    .modal-card { background: #191036; border: 1px solid var(--gold-primary); border-radius: 18px; max-width: 430px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.7); }
+    .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px; }
+    .modal-card { background: #191036; border: 1px solid var(--gold-primary); border-radius: 18px; max-width: 440px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.75); }
 
     footer { border-top: 1px solid var(--border-subtle); padding: 22px 18px; text-align: center; font-size: 12px; color: #c4b5fd; background: #070410; }
     footer a { color: var(--gold-light); text-decoration: none; font-weight: 700; }
@@ -123,8 +122,13 @@
       </div>
 
       <div class="wallet-controls">
+        <select id="networkModeSelect" class="mode-select" onchange="changeNetworkMode()">
+          <option value="MAINNET">Mode: Pi Mainnet (Live)</option>
+          <option value="TESTNET">Mode: Pi Testnet (Sandbox)</option>
+          <option value="DEMO">Mode: Interactive Demo</option>
+        </select>
         <span id="serverBadge" class="mode-pill">Server: Waking up...</span>
-        <button id="connectBtn" onclick="connectPiWallet()" class="btn-gold">Connect with Pi Wallet</button>
+        <button id="connectBtn" onclick="connectPiWallet()" class="btn-gold">Connect Pi Wallet</button>
         <button id="logoutBtn" onclick="logoutPi()" class="btn-secondary" style="display:none;">Logout</button>
       </div>
     </div>
@@ -133,8 +137,8 @@
   <main class="container">
     <div id="liveToast"></div>
 
-    <div class="notice-box">
-      <strong>Pi Network Mainnet &amp; Demo Integration:</strong> Live Pi contributions process via our verified backend (<code>https://onrender.com</code>). Sample country pipelines, budget votes, daily ad pools, and projected yields illustrate the 6-stage PiCivic Legacy lifecycle.
+    <div class="notice-box" id="modeNoticeBanner">
+      <strong>Active Mode — Pi Mainnet (Live):</strong> Connects directly to your official Pi Wallet via Pi SDK and processes real on-chain Pi transactions through <code>https://onrender.com</code>. Switch to <strong>Interactive Demo</strong> anytime to test full staking &amp; yields without spending real Pi.
     </div>
 
     <!-- Top Pioneer Summary -->
@@ -201,7 +205,7 @@
       <div class="panel-header">
         <span class="eyebrow">Capped Digital Civic Asset Marketplace</span>
         <h2>Approved Civic Infrastructure Assets</h2>
-        <p>Stake real Pi Coin via Pi Wallet into citizen-approved revenue-generating assets. Anti-monopoly per-citizen caps apply, and pools lock automatically at 100% funding.</p>
+        <p>Stake Pi Coin into citizen-approved revenue-generating assets. Anti-monopoly per-citizen caps apply, and pools lock automatically at 100% funding.</p>
       </div>
 
       <div id="assetsGrid" class="cards-grid"></div>
@@ -276,6 +280,7 @@
           <thead>
             <tr>
               <th>Time</th>
+              <th>Mode</th>
               <th>Activity / Asset</th>
               <th>Amount (Pi)</th>
               <th>TxID / Status</th>
@@ -283,7 +288,7 @@
           </thead>
           <tbody id="ledgerBody">
             <tr>
-              <td colspan="4" style="text-align:center; color:#94a3b8;">No transactions recorded in this session yet. Connect Pi Wallet and stake on a Civic Asset!</td>
+              <td colspan="5" style="text-align:center; color:#94a3b8;">No transactions recorded in this session yet. Connect Pi Wallet (or switch to Demo Mode) and stake on a Civic Asset!</td>
             </tr>
           </tbody>
         </table>
@@ -305,7 +310,7 @@
         </div>
         <div class="item-card">
           <h3>2. Server-Side Payment Security</h3>
-          <p>All Pi Mainnet transactions are approved and completed server-side via our verified backend API with strict idempotency checks.</p>
+          <p>All Pi Mainnet &amp; Testnet transactions are approved and completed server-side via our verified backend API with strict idempotency checks.</p>
         </div>
         <div class="item-card">
           <h3>3. Household Vault Protection</h3>
@@ -320,7 +325,7 @@
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:flex-start;">
         <div>
-          <span class="eyebrow">Pi Network Mainnet Payment</span>
+          <span id="modalModeLabel" class="eyebrow">Pi Network Mainnet Payment</span>
           <h3 id="modalAssetTitle" style="font-size:18px; color:#fff;">Asset Title</h3>
         </div>
         <button onclick="closeInvestModal()" style="background:none; border:none; color:#fff; font-size:22px; cursor:pointer;">&times;</button>
@@ -338,7 +343,7 @@
       </div>
       <div style="display:flex; gap:10px; margin-top:6px;">
         <button onclick="closeInvestModal()" class="btn-secondary" style="width:35%;">Cancel</button>
-        <button id="payNowBtn" onclick="submitRealPiPayment()" class="btn-gold" style="width:65%;">Stake with Pi Wallet</button>
+        <button id="payNowBtn" onclick="executeStakeTransaction()" class="btn-gold" style="width:65%;">Confirm &amp; Stake Pi</button>
       </div>
     </div>
   </div>
@@ -364,10 +369,9 @@
 
   <script>
     const BACKEND_URL = "https://onrender.com";
-    const IS_SANDBOX = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
 
+    let currentMode = "MAINNET"; // MAINNET | TESTNET | DEMO
     let pioneerUser = null;
-    let backendAwake = false;
     let selectedAsset = null;
     let adInterval = null;
 
@@ -405,18 +409,45 @@
       el.textContent = msg;
     }
 
-    // Wake up Render Backend immediately so payments never expire
+    function initPiSdkForMode() {
+      try {
+        if (window.Pi) {
+          const isSandbox = (currentMode === "TESTNET");
+          Pi.init({ version: "2.0", sandbox: isSandbox });
+        }
+      } catch (e) {
+        console.error("Pi SDK init error:", e);
+      }
+    }
+
+    function changeNetworkMode() {
+      currentMode = document.getElementById("networkModeSelect").value;
+      const banner = document.getElementById("modeNoticeBanner");
+
+      if (currentMode === "MAINNET") {
+        initPiSdkForMode();
+        banner.innerHTML = `<strong>Active Mode — Pi Mainnet (Live):</strong> Connects directly to your official Pi Wallet via Pi SDK and processes real on-chain Pi transactions through <code>${BACKEND_URL}</code>.`;
+        showToast("Switched to Pi Mainnet (Live) mode.", "info");
+      } else if (currentMode === "TESTNET") {
+        initPiSdkForMode();
+        banner.innerHTML = `<strong>Active Mode — Pi Testnet (Sandbox):</strong> Uses Pi Sandbox SDK so you can test Pi Wallet authentication and Test-Pi payments safely.`;
+        showToast("Switched to Pi Testnet (Sandbox) mode.", "info");
+      } else {
+        banner.innerHTML = `<strong>Active Mode — Interactive Demo:</strong> Simulates instant Pioneer wallet connection, Pi staking, monthly yield projections, and ledger entries without requiring Pi Browser.`;
+        showToast("Switched to Interactive Demo mode — click Connect Pi Wallet or Stake Pi to test immediately!", "success");
+      }
+    }
+
     async function wakeBackendServer() {
       const badge = document.getElementById("serverBadge");
       try {
         const res = await fetch(BACKEND_URL + "/", { method: "GET" });
         if (res.ok || res.status === 404) {
-          backendAwake = true;
-          badge.textContent = "Server: Ready & Awake";
+          badge.textContent = "Server: Live & Awake";
           badge.style.color = "#6ee7b7";
         }
       } catch (e) {
-        badge.textContent = "Server: Waking up...";
+        badge.textContent = "Server: Standby";
       }
     }
 
@@ -434,13 +465,14 @@
       document.getElementById("adBonusTotal").textContent = walletState.adBonuses.toFixed(2) + " Pi";
     }
 
-    function addLedgerRow(activity, amountStr, txStatus) {
+    function addLedgerRow(modeLabel, activity, amountStr, txStatus) {
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      walletState.transactions.unshift({ time, activity, amountStr, txStatus });
+      walletState.transactions.unshift({ time, modeLabel, activity, amountStr, txStatus });
       const tbody = document.getElementById("ledgerBody");
       tbody.innerHTML = walletState.transactions.map(t => `
         <tr>
           <td>${t.time}</td>
+          <td><span class="pill pill-gold">${t.modeLabel}</span></td>
           <td><strong>${t.activity}</strong></td>
           <td class="text-gold"><strong>${t.amountStr}</strong></td>
           <td style="font-size:11px; color:#6ee7b7;">${t.txStatus}</td>
@@ -570,21 +602,13 @@
       showToast(`Priority expression of interest submitted by ${who} for: ${role}.`, "success");
     }
 
-    // Pi SDK Initialization & Incomplete Payment Recovery
     window.addEventListener("DOMContentLoaded", () => {
       renderBudgetBallot();
       renderCivicAssets();
       renderAdCheckins();
       renderJobs();
+      initPiSdkForMode();
       wakeBackendServer();
-
-      try {
-        if (window.Pi) {
-          Pi.init({ version: "2.0", sandbox: IS_SANDBOX });
-        }
-      } catch (e) {
-        console.error("Pi init error:", e);
-      }
     });
 
     function onIncompletePaymentFound(payment) {
@@ -597,36 +621,55 @@
     }
 
     async function connectPiWallet() {
-      wakeBackendServer();
-      if (!window.Pi) {
-        showToast("Please open PiCivic Legacy inside Pi Browser to connect your Pi Wallet.", "error");
+      // Demo Mode Login
+      if (currentMode === "DEMO") {
+        pioneerUser = { username: "duseismael_demo", uid: "demo_pioneer_001" };
+        document.getElementById("pioneerStatus").textContent = "@duseismael_demo (Demo Wallet)";
+        document.getElementById("connectBtn").textContent = "@duseismael_demo";
+        document.getElementById("logoutBtn").style.display = "inline-block";
+        showToast("Connected in Interactive Demo Mode as @duseismael_demo!", "success");
         return;
       }
+
+      // Real Pi Browser Mainnet / Testnet Login
+      wakeBackendServer();
+      if (!window.Pi) {
+        showToast("Pi SDK not detected. Open in Pi Browser for Mainnet/Testnet, or switch top selector to 'Mode: Interactive Demo'.", "error");
+        return;
+      }
+
       try {
-        showToast("Connecting to Pi Wallet...", "info");
+        initPiSdkForMode();
+        showToast(`Connecting to Pi Wallet (${currentMode})...`, "info");
         const auth = await Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
         pioneerUser = auth.user;
-        document.getElementById("pioneerStatus").textContent = "@" + pioneerUser.username + " (Verified)";
+        document.getElementById("pioneerStatus").textContent = `@${pioneerUser.username} (${currentMode})`;
         document.getElementById("connectBtn").textContent = "@" + pioneerUser.username;
         document.getElementById("logoutBtn").style.display = "inline-block";
-        showToast("Connected as @" + pioneerUser.username + ". Backend is awake and ready for Pi payments!", "success");
+        showToast(`Connected as @${pioneerUser.username} on ${currentMode}!`, "success");
       } catch (err) {
-        showToast("Authentication failed or cancelled: " + (err.message || "Try again in Pi Browser"), "error");
+        showToast("Wallet connection error: " + (err.message || "Ensure you are in Pi Browser or switch to Demo Mode."), "error");
       }
     }
 
     function logoutPi() {
       pioneerUser = null;
       document.getElementById("pioneerStatus").textContent = "Guest / Not Connected";
-      document.getElementById("connectBtn").textContent = "Connect with Pi Wallet";
+      document.getElementById("connectBtn").textContent = "Connect Pi Wallet";
       document.getElementById("logoutBtn").style.display = "none";
-      showToast("Disconnected Pi Wallet session.", "info");
+      showToast("Disconnected wallet session.", "info");
     }
 
     function openInvestModal(assetId) {
-      wakeBackendServer(); // Ping server immediately when modal opens
       selectedAsset = civicAssets.find(a => a.id === assetId);
       if (!selectedAsset) return;
+
+      if (currentMode !== "DEMO") {
+        wakeBackendServer();
+      }
+
+      document.getElementById("modalModeLabel").textContent =
+        currentMode === "DEMO" ? "Interactive Demo Simulation" : `Pi Network ${currentMode} Payment`;
       document.getElementById("modalAssetTitle").textContent = selectedAsset.title;
       document.getElementById("modalAssetMeta").textContent = `${selectedAsset.country} • ${selectedAsset.sector} • Target: ${selectedAsset.target} π`;
       document.getElementById("stakeAmountInput").value = "0.5";
@@ -641,29 +684,47 @@
       document.getElementById("stakeAmountInput").value = val;
     }
 
-    async function submitRealPiPayment() {
-      if (!window.Pi) {
-        showToast("Open PiCivic Legacy inside Pi Browser to stake real Pi Coin.", "error");
-        closeInvestModal();
-        return;
-      }
-      if (!pioneerUser) {
-        await connectPiWallet();
-        if (!pioneerUser) return;
-      }
-
+    async function executeStakeTransaction() {
       const amount = parseFloat(document.getElementById("stakeAmountInput").value);
       if (isNaN(amount) || amount <= 0) {
         showToast("Please enter a valid Pi amount.", "error");
         return;
       }
 
+      // 1. INTERACTIVE DEMO EXECUTION
+      if (currentMode === "DEMO") {
+        if (!pioneerUser) {
+          await connectPiWallet();
+        }
+        const fakeTx = "demo_tx_" + Math.random().toString(36).substring(2, 10);
+        selectedAsset.raised += amount;
+        walletState.equity += amount;
+        updateMetrics();
+        renderCivicAssets();
+        addLedgerRow("DEMO", "Civic Stake: " + selectedAsset.title, "+" + amount.toFixed(2) + " Pi", "Simulated (" + fakeTx + ")");
+        closeInvestModal();
+        showToast(`[Demo Mode] Staked ${amount} Pi into "${selectedAsset.title}". Check Wallet & Ledger!`, "success");
+        return;
+      }
+
+      // 2. REAL MAINNET / TESTNET EXECUTION
+      if (!window.Pi) {
+        showToast("Open PiCivic Legacy in Pi Browser for real Pi payments, or select 'Mode: Interactive Demo' at the top.", "error");
+        closeInvestModal();
+        return;
+      }
+
+      if (!pioneerUser) {
+        await connectPiWallet();
+        if (!pioneerUser) return;
+      }
+
       const btn = document.getElementById("payNowBtn");
       btn.disabled = true;
-      btn.textContent = "Waking Server & Preparing...";
+      btn.textContent = "Waking Server...";
 
       try {
-        // Ensure backend is awake before opening Pi Wallet prompt to avoid Payment Expired
+        // Wake Render backend before triggering Pi Wallet dialog
         await fetch(BACKEND_URL + "/").catch(() => {});
         btn.textContent = "Confirm in Pi Wallet...";
 
@@ -674,12 +735,13 @@
             metadata: {
               assetId: selectedAsset.id,
               assetTitle: selectedAsset.title,
-              username: pioneerUser.username
+              username: pioneerUser.username,
+              mode: currentMode
             }
           },
           {
             onReadyForServerApproval: async function (paymentId) {
-              showToast("Approving payment on PiCivic Legacy server...", "info");
+              showToast("Approving payment with backend server...", "info");
               const res = await fetch(BACKEND_URL + "/api/payments/approve", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -688,7 +750,7 @@
               if (!res.ok) throw new Error("Server approval failed (" + res.status + ")");
             },
             onReadyForServerCompletion: async function (paymentId, txid) {
-              showToast("Finalizing transaction on Pi Blockchain...", "info");
+              showToast("Completing transaction on Pi Blockchain...", "info");
               const res = await fetch(BACKEND_URL + "/api/payments/complete", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -700,15 +762,15 @@
               walletState.equity += amount;
               updateMetrics();
               renderCivicAssets();
-              addLedgerRow("Civic Stake: " + selectedAsset.title, "+" + amount.toFixed(2) + " Pi", "Confirmed (" + txid.slice(0, 10) + "...)");
+              addLedgerRow(currentMode, "Civic Stake: " + selectedAsset.title, "+" + amount.toFixed(2) + " Pi", "On-Chain (" + txid.slice(0, 10) + "...)");
               closeInvestModal();
-              showToast(`Success! @${pioneerUser.username} staked ${amount} Pi into "${selectedAsset.title}".`, "success");
+              showToast(`Success! @${pioneerUser.username} staked ${amount} Pi into "${selectedAsset.title}" on ${currentMode}.`, "success");
             },
             onCancel: function () {
               showToast("Pi payment cancelled.", "info");
             },
             onError: function (error) {
-              showToast("Pi Payment error: " + (error.message || "Check connection and retry."), "error");
+              showToast("Pi Payment error: " + (error.message || "Retry or check backend logs."), "error");
             }
           }
         );
@@ -716,7 +778,7 @@
         showToast("Transaction error: " + (err.message || "Please try again."), "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Stake with Pi Wallet";
+        btn.textContent = "Confirm & Stake Pi";
       }
     }
 
@@ -741,7 +803,7 @@
           walletState.adBonuses += share;
           updateMetrics();
           renderAdCheckins();
-          addLedgerRow("Daily Ad Bonus: " + asset.title, "+" + share.toFixed(3) + " Pi", "Credited");
+          addLedgerRow(currentMode, "Daily Ad Bonus: " + asset.title, "+" + share.toFixed(3) + " Pi", "Credited");
           showToast(`5s Check-In Complete! Earned +${share.toFixed(3)} Pi daily ad reward.`, "success");
         }
       }, 1000);
