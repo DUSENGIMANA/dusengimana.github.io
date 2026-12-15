@@ -219,6 +219,17 @@
       document.getElementById("txBody").innerHTML = stats.txs.map(x => `<tr><td>${x.t}</td><td>${x.act}</td><td>${x.amt}</td><td>${x.st}</td></tr>`).join("");
     }
 
+    function applyVerifiedSession(token, user) {
+      sessionToken = token;
+      verifiedUser = user;
+      try {
+        sessionStorage.setItem("picivic_session", JSON.stringify({ sessionToken: token, user }));
+      } catch (e) {}
+      document.getElementById("userDisplay").textContent = `@${user.username} (Verified)`;
+      document.getElementById("authBtn").textContent = `@${user.username}`;
+      document.getElementById("envBadge").textContent = "App Studio Verified";
+    }
+
     function onIncompletePaymentFound(payment) {
       return fetch(PAYMENT_BACKEND_URL + "/api/payments/incomplete", {
         method: "POST",
@@ -250,12 +261,8 @@
         if (!res.ok) throw new Error("App Studio verification failed (" + res.status + ")");
         const data = await res.json();
 
-        sessionToken = data.sessionToken;
-        verifiedUser = data.user;
-        document.getElementById("userDisplay").textContent = `@${verifiedUser.username} (Verified)`;
-        document.getElementById("authBtn").textContent = `@${verifiedUser.username}`;
-        document.getElementById("envBadge").textContent = "App Studio Verified";
-        notify(`Signed in & verified via App Studio as @${verifiedUser.username}!`, "t-ok");
+        applyVerifiedSession(data.sessionToken, data.user);
+        notify(`Signed in & verified via App Studio as @${data.user.username}!`, "t-ok");
       } catch (err) {
         notify("Sign-in notice: " + (err.message || "Retry in Pi Browser"), "t-err");
       }
@@ -316,11 +323,19 @@
     window.addEventListener("DOMContentLoaded", async () => {
       renderAll();
       fetch(PAYMENT_BACKEND_URL + "/").catch(() => {});
+
+      try {
+        const saved = JSON.parse(sessionStorage.getItem("picivic_session") || "null");
+        if (saved && saved.sessionToken && saved.user) {
+          applyVerifiedSession(saved.sessionToken, saved.user);
+        }
+      } catch (e) {}
+
       if (window.Pi) {
         try {
           await window.Pi.init({ version: "2.0" });
-          document.getElementById("envBadge").textContent = "Pi SDK v2.0 Ready";
-          signInWithPi();
+          document.getElementById("envBadge").textContent = verifiedUser ? "App Studio Verified" : "Pi SDK v2.0 Ready";
+          if (!verifiedUser) signInWithPi();
         } catch (e) {
           document.getElementById("envBadge").textContent = "Pi SDK Standby";
         }
