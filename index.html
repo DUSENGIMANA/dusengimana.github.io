@@ -344,7 +344,7 @@
 
   <script>
     // Set this to the full URL of your Render service (e.g. https://your-service.onrender.com)
-    const BACKEND_URL = "https://onrender.com";
+    const BACKEND_URL = "https://dusengimana-github-io.onrender.com";
 
     let currentMode = "DEMO"; // MAINNET | TESTNET | DEMO (auto-detected, no manual selector)
     let pioneerUser = null;
@@ -442,7 +442,8 @@
       let mode = detectEnvironment();
       if (mode !== "DEMO") {
         try {
-          Pi.init({ version: "2.0", sandbox: mode === "TESTNET" });
+          const isSandboxEnv = window.location.hostname.includes("sandbox") || window.location.hostname === "localhost");
+Pi.init({ version: "2.0", sandbox: isSandboxEnv });
         } catch (e) {
           console.error("Pi SDK init error:", e);
           mode = "DEMO";
