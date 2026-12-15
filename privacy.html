@@ -1,78 +1,129 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — PiCivic Legacy</title>
-  <script src="https://tailwindcss.com"></script>
-  <link href="https://googleapis.com" rel="stylesheet" />
+  <title>Privacy Policy &amp; Terms of Service — PiCivic Legacy</title>
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0b0719; color: #f8fafc; }
-    .glass-card { background: rgba(30, 20, 52, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(168, 85, 247, 0.22); }
+    :root {
+      --bg: #080512;
+      --card: #140d29;
+      --gold: #f59e0b;
+      --gold2: #fbbf24;
+      --green: #10b981;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --bdr: rgba(167, 139, 250, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.65; min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; }
+    header { position: sticky; top: 0; z-index: 40; background: rgba(11, 7, 24, 0.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--bdr); padding: 14px 18px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 800; font-size: 18px; }
+    .logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--gold), #d97706); color: #080512; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 19px; }
+    .btn-back { background: rgba(255,255,255,.08); color: var(--gold2); border: 1px solid var(--bdr); padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 12.5px; font-weight: 700; }
+    .btn-back:hover { background: rgba(255,255,255,.15); }
+
+    main { padding: 28px 18px 48px; display: flex; flex-direction: column; gap: 22px; }
+    .doc-card { background: var(--card); border: 1px solid var(--bdr); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 18px; }
+    .doc-header { border-bottom: 1px solid var(--bdr); padding-bottom: 14px; }
+    .eyebrow { font-size: 11px; font-weight: 800; color: var(--gold2); text-transform: uppercase; letter-spacing: .8px; display: block; margin-bottom: 4px; }
+    h1 { font-size: 24px; font-weight: 800; color: #fff; }
+    .meta { font-size: 12px; color: #c4b5fd; margin-top: 4px; }
+    h2 { font-size: 17px; font-weight: 800; color: var(--gold2); margin-top: 6px; }
+    p, li { font-size: 13.5px; color: var(--muted); }
+    ul { padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
+    strong { color: #fff; }
+    .highlight-box { background: rgba(109, 40, 217, 0.18); border: 1px solid rgba(167, 139, 250, 0.35); border-radius: 12px; padding: 14px 16px; font-size: 13px; color: #e9d5ff; }
+
+    footer { border-top: 1px solid var(--bdr); padding: 20px 18px; text-align: center; font-size: 12px; color: #c4b5fd; background: #06040e; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between">
+<body>
 
-  <header class="glass-card border-b border-purple-800/40">
-    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-      <a href="index.html" class="flex items-center gap-2 text-white font-bold text-base hover:text-amber-400 transition">
-        <span class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold">π</span>
+  <header>
+    <div class="wrap top">
+      <a href="index.html" class="brand">
+        <span class="logo">π</span>
         <span>PiCivic Legacy</span>
       </a>
-      <a href="index.html" class="text-xs sm:text-sm text-amber-400 hover:underline font-semibold">
-        &larr; Back to App
-      </a>
+      <a href="index.html" class="btn-back">&larr; Back to Platform</a>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto w-full px-4 py-8">
-    <div class="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
-      <div class="border-b border-purple-800/50 pb-4">
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Privacy Policy</h1>
-        <p class="text-xs text-purple-300 mt-1">Effective Date: December 15, 2026 • App: PiCivic Legacy</p>
+  <main class="wrap">
+    <!-- PART I: PRIVACY POLICY -->
+    <article class="doc-card">
+      <div class="doc-header">
+        <span class="eyebrow">Part I • Data Protection &amp; Pioneer Privacy</span>
+        <h1>Privacy Policy</h1>
+        <p class="meta">Effective Date: December 16, 2026 • Platform: PiCivic Legacy • Founder: Ismaël Dusengimana (@duseismael)</p>
       </div>
 
-      <section class="space-y-2 text-sm text-purple-100 leading-relaxed">
-        <h2 class="text-lg font-bold text-amber-400">1. Overview</h2>
-        <p>
-          PiCivic Legacy ("we", "our", or "the App") respects your privacy and is committed to protecting the personal data of Pioneers using our decentralized civic and cultural heritage platform on the Pi Network.
-        </p>
-      </section>
+      <div class="highlight-box">
+        <strong>Core Privacy Commitment:</strong> PiCivic Legacy never requests, accesses, or stores your 24-word Pi Wallet passphrase or private keys. All authentication and Pi Coin transfers occur securely inside the official Pi Network SDK and Pi Browser environment.
+      </div>
 
-      <section class="space-y-2 text-sm text-purple-100 leading-relaxed">
-        <h2 class="text-lg font-bold text-amber-400">2. Information We Collect via Pi SDK</h2>
-        <p>When you connect your Pi Wallet inside Pi Browser, we only request the minimum permissions required to operate the platform:</p>
-        <ul class="list-disc pl-5 space-y-1 text-purple-200">
-          <li><strong>Pi Username &amp; UID:</strong> Used solely to identify your profile, display your contributions, and attribute community project proposals.</li>
-          <li><strong>Payment Metadata &amp; Transaction IDs (txid):</strong> Used to verify, approve, and complete Pi blockchain contributions on-chain via Pi Network servers.</li>
-        </ul>
-      </section>
+      <h2>1. Information We Collect</h2>
+      <p>To operate participatory public budget voting, capped civic infrastructure co-investment, and household inheritance protection, PiCivic Legacy collects only essential data:</p>
+      <ul>
+        <li><strong>Pi Network Identity (via Pi SDK &amp; App Studio Login):</strong> Your verified Pi <code>uid</code> and <code>username</code>, used to enforce 1-Pioneer-1-Vote governance and per-citizen investment caps.</li>
+        <li><strong>On-Chain Transaction Records:</strong> Payment identifiers (<code>paymentId</code>), blockchain transaction hashes (<code>txid</code>), staked Pi amounts, operational dividend payouts, and withdrawal timestamps.</li>
+        <li><strong>Household Heritage &amp; Recruitment Records:</strong> Names, relationships, inheritance allocation percentages, and professional qualifications voluntarily submitted for your designated family beneficiaries (heirs) and project job placement matching.</li>
+        <li><strong>Daily Broadcast Participation:</strong> Timestamps of your 5-second sponsored broadcast check-ins used to calculate fair daily sponsor Pi bonus distributions.</li>
+      </ul>
 
-      <section class="space-y-2 text-sm text-purple-100 leading-relaxed">
-        <h2 class="text-lg font-bold text-amber-400">3. How We Use Information</h2>
-        <p>
-          We never sell, rent, or trade your Pi Network credentials or transaction history to third parties. Data is strictly used to process verified Pi payments, prevent duplicate or incomplete transactions, and display transparent funding progress for community projects.
-        </p>
-      </section>
+      <h2>2. How We Use Your Data</h2>
+      <ul>
+        <li><strong>Fiscal Governance &amp; Anti-Monopoly Enforcement:</strong> Verifying unique Pioneer votes on national/municipal budget pipelines and ensuring no individual exceeds maximum per-citizen equity caps.</li>
+        <li><strong>Dividend Accounting &amp; Pi Wallet Withdrawals:</strong> Calculating yields generated by 100% full-funded operational projects and routing your requested Pi withdrawals back to your personal Pi Wallet.</li>
+        <li><strong>Merit-Based Recruitment Shortlisting:</strong> Matching verified co-investors and registered heirs with project operational roles based on declared skills and qualifications.</li>
+        <li><strong>Zero Commercial Data Selling:</strong> We never sell, rent, or monetize Pioneer personal data or beneficiary records to third-party advertisers.</li>
+      </ul>
 
-      <section class="space-y-2 text-sm text-purple-100 leading-relaxed">
-        <h2 class="text-lg font-bold text-amber-400">4. Blockchain Transparency &amp; Security</h2>
-        <p>
-          All Pi contributions are executed directly through the official Pi Wallet. PiCivic Legacy never accesses, stores, or requests your Pi Wallet passphrase or private keys. On-chain transactions are publicly verifiable on the Pi Blockchain Explorer.
-        </p>
-      </section>
+      <h2>3. Blockchain Transparency &amp; Security</h2>
+      <p>
+        All Pi Mainnet and Testnet transactions are validated server-side via Pi Network Platform APIs and recorded immutably on the Pi Blockchain Explorer. Session tokens are stored strictly in temporary browser memory/session storage and cleared upon sign-out.
+      </p>
+    </article>
 
-      <section class="space-y-2 text-sm text-purple-100 leading-relaxed">
-        <h2 class="text-lg font-bold text-amber-400">5. Your Rights &amp; Contact</h2>
-        <p>
-          You may disconnect your Pi Wallet session at any time. For questions regarding data privacy or project verification, please reach out through our official Pi Developer Portal support channel.
-        </p>
-      </section>
-    </div>
+    <!-- PART II: TERMS OF SERVICE & GOVERNANCE CHARTER -->
+    <article class="doc-card">
+      <div class="doc-header">
+        <span class="eyebrow">Part II • Platform Rules &amp; Pioneer Terms of Use</span>
+        <h1>Terms of Service &amp; Governance Charter</h1>
+        <p class="meta">Applies to Sovereign Partners, Verified Pioneers, Co-Investors &amp; Household Beneficiaries</p>
+      </div>
+
+      <h2>1. Participatory Budget Routing Rules</h2>
+      <ul>
+        <li><strong>Citizen-Funded Revenue Assets:</strong> Only verified, revenue-generating public infrastructure projects approved by Pioneer ballot are listed in the Civic Asset Marketplace.</li>
+        <li><strong>State Tax Budget Routing:</strong> Non-revenue recurrent public expenditures (such as civil servant salaries and routine administration) are automatically routed back to the sovereign State Tax Budget.</li>
+      </ul>
+
+      <h2>2. Civic Co-Investment, Pool Locking &amp; Yield Withdrawals</h2>
+      <ul>
+        <li><strong>Hard-Capped Pools:</strong> Each infrastructure pool enforces a strict target funding goal and an anti-monopoly per-Pioneer stake cap. Once a project reaches 100% funding, further staking locks automatically.</li>
+        <li><strong>Operational Yields &amp; Withdrawals:</strong> Dividends are generated from real infrastructure operations (energy tariffs, water kiosks, agro-processing, digital fiber) and credited to your Withdrawable Yield Balance. Pioneers may withdraw available Pi yields to their personal Pi Network Wallet at any time.</li>
+        <li><strong>Sandbox / Demo vs. Mainnet Disclosure:</strong> Transactions executed in Web Demo Mode or Pi Testnet Sandbox use simulated or test balances for evaluation. Real Pi Coin transfers occur exclusively on Pi Mainnet inside Pi Browser.</li>
+      </ul>
+
+      <h2>3. Household Heritage Vault &amp; Recruitment Integrity</h2>
+      <ul>
+        <li><strong>Beneficiary Designation:</strong> Co-investors may designate legal heirs (spouse, children, next of kin) to inherit ongoing project yields. Production inheritance transfers require standard legal verification and beneficiary Pi KYC confirmation.</li>
+        <li><strong>Truthful Qualification Reporting:</strong> Pioneers and beneficiaries submitting skills for priority project employment on the Official Shortlist Noticeboard must provide accurate academic or technical credentials.</li>
+      </ul>
+
+      <h2>4. Contact &amp; Governance Support</h2>
+      <p>
+        For inquiries regarding sovereign onboarding, project auditing, or account support, contact the PiCivic Legacy team through our official Pi Developer Portal channel (<strong>@duseismael</strong>).
+      </p>
+    </article>
   </main>
 
-  <footer class="border-t border-purple-900/50 py-5 text-center text-xs text-purple-300">
-    <p>&copy; 2026 PiCivic Legacy. Built for the Pi Network Ecosystem.</p>
+  <footer>
+    <p>&copy; 2026 <strong>PiCivic Legacy</strong> — Citizen Inclusion to Finance &amp; Generational Wealth. Powered by Pi Network.</p>
   </footer>
 
 </body>
