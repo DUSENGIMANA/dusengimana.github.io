@@ -3,67 +3,138 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://onrender.com;" />
-  <title>PiCivic Legacy | Citizen Inclusion &amp; Civic Equity</title>
-  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://minepi.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://socialchain.app https://piappengine.com https://onrender.com;" />
+  <title>PiCivic Legacy | Citizen Inclusion to Finance &amp; Generational Wealth</title>
+  <script src="https://minepi.com"></script>
   <style>
-    :root { --bg: #090614; --card: #150e2b; --gold: #f59e0b; --gold2: #fbbf24; --green: #10b981; --text: #f8fafc; --muted: #cbd5e1; --bdr: rgba(167,139,250,.26); }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    :root {
+      --bg: #080512;
+      --card: #140d29;
+      --card2: #1c1338;
+      --purple: #6d28d9;
+      --gold: #f59e0b;
+      --gold2: #fbbf24;
+      --green: #10b981;
+      --blue: #38bdf8;
+      --rose: #f43f5e;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --bdr: rgba(167, 139, 250, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.55; min-height: 100vh; }
-    header { position: sticky; top: 0; z-index: 50; background: rgba(13,9,28,.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--bdr); padding: 14px 18px; }
-    .wrap { max-width: 1120px; margin: 0 auto; }
-    .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+    /* Header */
+    header { position: sticky; top: 0; z-index: 50; background: rgba(11, 7, 24, 0.96); backdrop-filter: blur(12px); border-bottom: 1px solid var(--bdr); padding: 13px 18px; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 12px; }
-    .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--gold), #d97706); color: #090614; font-weight: 900; font-size: 22px; display: flex; align-items: center; justify-content: center; }
-    .brand h1 { font-size: 19px; font-weight: 800; }
+    .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--gold), #d97706); color: #080512; font-weight: 900; font-size: 22px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(245,158,11,.35); }
+    .brand h1 { font-size: 19px; font-weight: 800; line-height: 1.15; }
     .brand p { font-size: 11px; color: var(--gold2); font-weight: 600; }
-    .ctrls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pill-net { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(16,185,129,.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,.35); }
-    .btn-g { background: linear-gradient(135deg, var(--gold), #d97706); color: #090614; font-weight: 800; font-size: 13px; padding: 9px 15px; border-radius: 10px; border: none; cursor: pointer; }
-    .btn-g:disabled { opacity: .55; cursor: not-allowed; }
-    .btn-s { background: rgba(255,255,255,.08); color: #fff; font-weight: 600; font-size: 12px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--bdr); cursor: pointer; }
-    main { padding: 20px 18px 40px; display: flex; flex-direction: column; gap: 20px; }
+
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .env-badge { font-size: 11px; font-weight: 800; padding: 5px 11px; border-radius: 999px; border: 1px solid; }
+    .env-mainnet { background: rgba(16,185,129,.18); color: #6ee7b7; border-color: rgba(16,185,129,.45); }
+    .env-testnet { background: rgba(56,189,248,.18); color: #7dd3fc; border-color: rgba(56,189,248,.45); }
+    .env-demo { background: rgba(245,158,11,.18); color: #fcd34d; border-color: rgba(245,158,11,.45); }
+
+    .btn-gold { background: linear-gradient(135deg, var(--gold), #d97706); color: #080512; font-weight: 800; font-size: 12.5px; padding: 9px 15px; border-radius: 10px; border: none; cursor: pointer; transition: .15s; }
+    .btn-gold:hover { opacity: .92; transform: translateY(-1px); }
+    .btn-gold:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-sec { background: rgba(255,255,255,.08); color: #fff; font-weight: 600; font-size: 12px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--bdr); cursor: pointer; text-decoration: none; display: inline-block; }
+    .btn-sec:hover { background: rgba(255,255,255,.15); }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #04130d; font-weight: 800; font-size: 12.5px; padding: 9px 15px; border-radius: 10px; border: none; cursor: pointer; }
+
+    /* Main */
+    main { padding: 20px 18px 44px; display: flex; flex-direction: column; gap: 20px; }
     #toast { display: none; padding: 13px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; border: 1px solid; }
     .t-info { background: rgba(88,28,135,.45); border-color: #a855f7; color: #f3e8ff; }
     .t-ok { background: rgba(6,78,59,.55); border-color: #10b981; color: #a7f3d0; }
     .t-err { background: rgba(136,19,55,.55); border-color: #f43f5e; color: #fecdd3; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+
+    /* Metrics Strip */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
     .m-card { background: var(--card); border: 1px solid var(--bdr); border-radius: 14px; padding: 14px 16px; }
-    .m-lbl { font-size: 11px; color: #c4b5fd; font-weight: 700; text-transform: uppercase; }
+    .m-lbl { font-size: 11px; color: #c4b5fd; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
     .m-val { font-size: 18px; font-weight: 800; margin-top: 4px; }
-    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--bdr); }
-    .tab { background: var(--card); color: var(--muted); border: 1px solid var(--bdr); padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .c-gold { color: var(--gold2); }
+    .c-green { color: #34d399; }
+    .c-blue { color: #38bdf8; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--bdr); }
+    .tab { background: var(--card); color: var(--muted); border: 1px solid var(--bdr); padding: 10px 13px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: .15s; }
     .tab.active { background: linear-gradient(135deg, #5b21b6, #3b0764); color: var(--gold2); border-color: var(--gold); }
+
     .panel { display: none; flex-direction: column; gap: 18px; }
     .panel.active { display: flex; }
-    .hero { background: linear-gradient(135deg, #2e1065, #170b33); border: 1px solid var(--bdr); border-radius: 16px; padding: 20px; }
-    .eye { font-size: 11px; font-weight: 800; color: var(--gold2); text-transform: uppercase; letter-spacing: .7px; display: block; margin-bottom: 5px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+
+    /* Hero / Banner */
+    .hero { background: linear-gradient(135deg, #2e1065 0%, #170b33 100%); border: 1px solid var(--bdr); border-radius: 16px; padding: 20px; }
+    .eye { font-size: 11px; font-weight: 800; color: var(--gold2); text-transform: uppercase; letter-spacing: .8px; display: block; margin-bottom: 6px; }
+    .hero h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .hero p { font-size: 13px; color: #ddd6fe; }
+
+    /* Grid & Cards */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
     .card { background: var(--card); border: 1px solid var(--bdr); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
-    .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(139,92,246,.22); color: #ddd6fe; border: 1px solid rgba(139,92,246,.35); display: inline-block; margin-right: 5px; }
-    .bar-bg { width: 100%; height: 9px; background: #090614; border-radius: 999px; overflow: hidden; margin: 6px 0 12px; }
+    .card h3 { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 6px; }
+    .card p { font-size: 12.5px; color: var(--muted); }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(139,92,246,.22); color: #ddd6fe; border: 1px solid rgba(139,92,246,.35); }
+    .tag-gold { background: rgba(245,158,11,.18); color: #fcd34d; border-color: rgba(245,158,11,.4); }
+    .tag-green { background: rgba(16,185,129,.18); color: #6ee7b7; border-color: rgba(16,185,129,.4); }
+    .tag-blue { background: rgba(56,189,248,.18); color: #7dd3fc; border-color: rgba(56,189,248,.4); }
+    .tag-rose { background: rgba(244,63,94,.18); color: #fda4af; border-color: rgba(244,63,94,.4); }
+
+    .bar-bg { width: 100%; height: 9px; background: #080512; border-radius: 999px; overflow: hidden; margin: 6px 0 12px; }
     .bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); }
-    select, input { background: #0c081c; border: 1px solid rgba(167,139,250,.45); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 13px; }
+    .bar-full { background: linear-gradient(90deg, #10b981, #34d399); }
+
+    /* Forms & Tables */
+    .box { background: var(--card); border: 1px solid var(--bdr); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .f-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 700; color: #e9d5ff; }
+    select, input, textarea { background: #0c081c; border: 1px solid rgba(167,139,250,.45); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 13px; width: 100%; }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--gold); }
+
     .tbl-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--bdr); border-radius: 14px; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
     th, td { padding: 11px 14px; border-bottom: 1px solid rgba(167,139,250,.15); }
-    th { background: rgba(88,28,135,.35); color: var(--gold2); }
-    .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.82); align-items: center; justify-content: center; padding: 16px; }
-    .modal-box { background: #191036; border: 1px solid var(--gold); border-radius: 18px; max-width: 420px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
-    footer { border-top: 1px solid var(--bdr); padding: 20px; text-align: center; font-size: 12px; color: #c4b5fd; }
+    th { background: rgba(88,28,135,.35); color: var(--gold2); font-weight: 700; }
+
+    /* Whitepaper Concept Wall */
+    .wp-article { background: var(--card); border: 1px solid var(--bdr); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+    .wp-article h3 { color: var(--gold2); font-size: 17px; }
+    .wp-article p, .wp-article li { font-size: 13.5px; color: #e2e8f0; }
+    .wp-article ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+    /* Modals */
+    .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.84); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: #191036; border: 1px solid var(--gold); border-radius: 18px; max-width: 440px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.75); }
+
+    footer { border-top: 1px solid var(--bdr); padding: 22px 18px; text-align: center; font-size: 12px; color: #c4b5fd; background: #06040e; }
     footer a { color: var(--gold2); text-decoration: none; font-weight: 700; }
   </style>
 </head>
 <body>
+
   <header>
-    <div class="wrap top">
+    <div class="wrap top-bar">
       <div class="brand">
         <div class="logo">π</div>
-        <div><h1>PiCivic Legacy</h1><p>Citizen Inclusion to Finance &amp; Generational Wealth</p></div>
+        <div>
+          <h1>PiCivic Legacy</h1>
+          <p>Citizen Inclusion to Finance &amp; Generational Wealth</p>
+        </div>
       </div>
-      <div class="ctrls">
-        <span id="envBadge" class="pill-net">Initializing Pi SDK...</span>
-        <button id="authBtn" onclick="signInWithPi()" class="btn-g">Sign In with Pi</button>
+
+      <div class="controls">
+        <span id="envBadge" class="env-badge env-demo">Detecting Environment...</span>
+        <button id="authBtn" onclick="signInWithPi()" class="btn-gold">Sign In with Pi</button>
       </div>
     </div>
   </header>
@@ -71,90 +142,349 @@
   <main class="wrap">
     <div id="toast"></div>
 
+    <!-- Top Pioneer Summary Strip -->
     <div class="metrics">
-      <div class="m-card"><div class="m-lbl">Verified Pioneer</div><div id="userDisplay" class="m-val">Guest / Not Signed In</div></div>
-      <div class="m-card"><div class="m-lbl">Civic Equity Staked</div><div id="equityVal" class="m-val" style="color:var(--gold2);">0.00 Pi</div></div>
-      <div class="m-card"><div class="m-lbl">Est. Monthly Yield (12%)</div><div id="yieldVal" class="m-val" style="color:#34d399;">0.000 Pi</div></div>
-      <div class="m-card"><div class="m-lbl">Daily Ad Bonuses</div><div id="adVal" class="m-val" style="color:var(--gold2);">0.000 Pi</div></div>
+      <div class="m-card">
+        <div class="m-lbl">Pioneer Identity &amp; Session</div>
+        <div id="userDisplay" class="m-val">Guest / Initializing...</div>
+      </div>
+      <div class="m-card">
+        <div class="m-lbl">Civic Equity Invested</div>
+        <div id="equityVal" class="m-val c-gold">0.00 Pi</div>
+      </div>
+      <div class="m-card">
+        <div class="m-lbl">Withdrawable Project Yields</div>
+        <div id="yieldVal" class="m-val c-green">0.000 Pi</div>
+      </div>
+      <div class="m-card">
+        <div class="m-lbl">Daily Broadcast Bonuses</div>
+        <div id="adVal" class="m-val c-blue">0.000 Pi</div>
+      </div>
     </div>
 
+    <!-- 7 Complete Platform Modules -->
     <nav class="tabs">
-      <button class="tab active" onclick="openTab('t1',this)">1. Budget Vote</button>
-      <button class="tab" onclick="openTab('t2',this)">2. Civic Assets</button>
-      <button class="tab" onclick="openTab('t3',this)">3. Daily Ad Check-In</button>
-      <button class="tab" onclick="openTab('t4',this)">4. Heritage &amp; Jobs</button>
-      <button class="tab" onclick="openTab('t5',this)">5. Wallet &amp; Ledger</button>
-      <button class="tab" onclick="openTab('t6',this)">6. Governance</button>
+      <button class="tab active" onclick="openTab('t1',this)">1. Registered Countries</button>
+      <button class="tab" onclick="openTab('t2',this)">2. Budget Vote &amp; Routing</button>
+      <button class="tab" onclick="openTab('t3',this)">3. Civic Assets &amp; Status</button>
+      <button class="tab" onclick="openTab('t4',this)">4. Daily Ad Check-In</button>
+      <button class="tab" onclick="openTab('t5',this)">5. My Investments &amp; Withdraw</button>
+      <button class="tab" onclick="openTab('t6',this)">6. Heritage &amp; Shortlist Board</button>
+      <button class="tab" onclick="openTab('t7',this)">7. Whitepaper &amp; Rules</button>
     </nav>
 
+    <!-- TAB 1: REGISTERED COUNTRIES & REGISTRATION PORTAL -->
     <section id="t1" class="panel active">
-      <div class="hero"><span class="eye">Participatory Fiscal Governance</span><h2>Public Budget Ballot (Rwanda, Tanzania, Kenya)</h2><p>Verified Pioneers vote on revenue-generating infrastructure pipelines.</p></div>
-      <div id="ballotList" class="grid"></div>
-    </section>
+      <div class="hero">
+        <span class="eye">Sovereign &amp; Municipal Onboarding Registry</span>
+        <h2>Registered Countries &amp; Public Infrastructure Pipelines</h2>
+        <p>View participating governments registered on PiCivic Legacy, inspect the public projects they have published, or submit a new sovereign/municipal infrastructure pipeline for citizen verification.</p>
+      </div>
 
-    <section id="t2" class="panel">
-      <div class="hero"><span class="eye">Digital Civic Asset Marketplace</span><h2>Approved Civic Infrastructure Assets</h2><p>Stake Pi Coin into verified public infrastructure projects with anti-monopoly caps.</p></div>
-      <div id="assetList" class="grid"></div>
-    </section>
+      <div id="countriesGrid" class="grid"></div>
 
-    <section id="t3" class="panel">
-      <div class="hero"><span class="eye">Daily Sponsored Broadcast</span><h2>Daily Ad Check-In Rewards</h2><p>Complete a 5-second civic broadcast check-in to earn your daily sponsor Pi reward share.</p></div>
-      <div id="adList" class="grid"></div>
-    </section>
-
-    <section id="t4" class="panel">
-      <div class="hero"><span class="eye">Household Heritage Vault</span><h2>Beneficiaries &amp; Priority Recruitment</h2><p>Register family heirs and claim priority project jobs.</p></div>
-      <div class="card">
-        <div style="display:flex; flex-wrap:wrap; gap:10px;">
-          <input id="bName" placeholder="Beneficiary Full Name" />
-          <select id="bRel"><option>Spouse</option><option>Daughter</option><option>Son</option><option>Next of Kin</option></select>
-          <input id="bQual" placeholder="Qualification" />
-          <button onclick="addBen()" class="btn-g">Register Beneficiary</button>
+      <div class="box">
+        <h3 style="color:var(--gold2); font-size:16px;">Register New Country / Ministry Infrastructure Pipeline</h3>
+        <div class="f-grid">
+          <div class="field">
+            <label>Country / Sovereign Entity</label>
+            <input id="regCountry" placeholder="e.g., Uganda, Ghana, Rwanda" />
+          </div>
+          <div class="field">
+            <label>Ministry / Implementing Agency</label>
+            <input id="regMinistry" placeholder="e.g., Ministry of Infrastructure" />
+          </div>
+          <div class="field">
+            <label>Announced Project Title</label>
+            <input id="regProjTitle" placeholder="e.g., District Solar Cold-Storage Hub" />
+          </div>
+          <div class="field">
+            <label>Target Capital (Pi)</label>
+            <input id="regTargetPi" type="number" min="10" value="400" />
+          </div>
         </div>
-        <div id="bList" style="font-size:13px; color:#cbd5e1;">No beneficiaries registered yet.</div>
+        <div>
+          <button onclick="registerCountryPipeline()" class="btn-gold">Publish Country &amp; Project to Ballot</button>
+        </div>
       </div>
     </section>
 
-    <section id="t5" class="panel">
-      <div class="hero"><span class="eye">Real-Time Audit Ledger</span><h2>Wallet &amp; Transaction History</h2></div>
-      <div class="tbl-wrap"><table><thead><tr><th>Time</th><th>Activity</th><th>Amount</th><th>Status / TxID</th></tr></thead><tbody id="txBody"><tr><td colspan="4" style="text-align:center;color:#94a3b8;">No transactions yet.</td></tr></tbody></table></div>
+    <!-- TAB 2: BUDGET VOTE & ROUTING (IN VOTING / APPROVED FOR CITIZENS / RETURNED TO STATE) -->
+    <section id="t2" class="panel">
+      <div class="hero">
+        <span class="eye">Participatory Fiscal Governance &amp; Budget Routing</span>
+        <h2>Public Budget Ballot: Citizen Investment vs. State Tax Budget</h2>
+        <p>Verified Pioneers vote on national budget lines. Revenue-generating assets approved by citizens move into <strong>Citizen Pi Funding</strong>, while non-revenue recurrent expenses (salaries, administration) are routed back to the <strong>State Tax Budget</strong>.</p>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <select id="filterBallotStatus" style="max-width:290px;" onchange="renderAll()">
+          <option value="ALL">Filter: All Budget Lines</option>
+          <option value="VOTING">1. Currently In Voting (Mu Matora)</option>
+          <option value="CITIZEN_APPROVED">2. Approved for Citizen Pi Funding</option>
+          <option value="RETURNED_STATE">3. Returned to State Tax Budget</option>
+        </select>
+      </div>
+
+      <div id="ballotList" class="grid"></div>
     </section>
 
+    <!-- TAB 3: CIVIC ASSETS (ACTIVE FUNDING VS FULL FUNDED & OPERATIONAL) -->
+    <section id="t3" class="panel">
+      <div class="hero">
+        <span class="eye">Capped Digital Civic Asset Marketplace</span>
+        <h2>Active Funding Pools &amp; Full-Funded Operational Projects</h2>
+        <p>Co-invest Pi Coin into verified infrastructure projects. Once a project reaches <strong>100% Full Funded</strong>, staking locks automatically and construction/operations begin generating monthly Pi dividends.</p>
+      </div>
+
+      <div id="assetList" class="grid"></div>
+    </section>
+
+    <!-- TAB 4: DAILY AD CHECK-IN -->
+    <section id="t4" class="panel">
+      <div class="hero">
+        <span class="eye">Citizen-Powered Daily Sponsored Broadcast</span>
+        <h2>Daily 5-Second Ad Check-In &amp; Dynamic Bonus Engine</h2>
+        <p>Complete one 5-second civic broadcast check-in per day to share active infrastructure campaigns via PiNet and claim your dynamic share of the daily sponsor Pi reward pool.</p>
+      </div>
+
+      <div id="adList" class="grid"></div>
+    </section>
+
+    <!-- TAB 5: MY INVESTMENTS, YIELDS & WITHDRAW TO PI WALLET -->
+    <section id="t5" class="panel">
+      <div class="hero">
+        <span class="eye">Investor Portfolio, Dividend Accounting &amp; Pi Wallet Payouts</span>
+        <h2>Manage Your Stakes &amp; Withdraw Project Yields to Your Pi Wallet</h2>
+        <p>Monitor your active equity across projects, track real-time dividends earned from <strong>100% Full-Funded Operational Projects</strong>, and withdraw your available Pi yields directly back to your personal Pi Network Wallet.</p>
+      </div>
+
+      <!-- Withdraw Yield Box -->
+      <div class="box" style="border-color: var(--green);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <span class="eye" style="color:#34d399;">Instant Pi Dividend Payout</span>
+            <h3 style="font-size:17px;">Available Yield Balance: <span id="withdrawAvailText" class="c-green">0.000 Pi</span></h3>
+            <p style="font-size:12px; color:#cbd5e1;">Earnings generated from completed infrastructure operations &amp; daily broadcast rewards can be withdrawn anytime to your Pi Wallet.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button onclick="simulateYieldHarvest()" class="btn-sec">+ Simulate Operational Dividend (+0.25 Pi)</button>
+            <button onclick="withdrawYieldToWallet()" class="btn-green">Withdraw Pi to My Wallet</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Investor Positions -->
+      <div class="box">
+        <h3 style="font-size:16px; color:var(--gold2);">Your Active Infrastructure Investments</h3>
+        <div id="myPositionsList" class="grid">
+          <p style="font-size:13px; color:#94a3b8;">You have not staked Pi into an asset yet. Go to <strong>3. Civic Assets</strong> to invest!</p>
+        </div>
+      </div>
+
+      <!-- Full Ledger -->
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Network</th>
+              <th>Activity / Description</th>
+              <th>Amount (Pi)</th>
+              <th>TxID / Status</th>
+            </tr>
+          </thead>
+          <tbody id="txBody">
+            <tr><td colspan="5" style="text-align:center;color:#94a3b8;">No transactions recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 6: HERITAGE VAULT & RECRUITMENT NOTICEBOARD -->
     <section id="t6" class="panel">
-      <div class="hero"><span class="eye">App Studio &amp; Mainnet Compliance</span><h2>Security &amp; Privacy Governance</h2><p>Authenticated via Pi SDK &amp; verified through Pi App Studio Login API.</p></div>
+      <div class="hero">
+        <span class="eye">Generational Family Inheritance &amp; Merit-Based Shortlist Wall</span>
+        <h2>Household Heritage Vault &amp; Official Recruitment Noticeboard</h2>
+        <p>Designate your legal spouse, children, or next of kin to inherit your lifetime infrastructure yields, and check the official automated shortlist assigning qualified investors &amp; heirs to project roles.</p>
+      </div>
+
+      <!-- Beneficiary Form -->
+      <div class="box">
+        <h3 style="font-size:16px; color:var(--gold2);">1. Register Household Beneficiary (Umuzungura / Heirs)</h3>
+        <div class="f-grid">
+          <div class="field">
+            <label>Beneficiary Full Name</label>
+            <input id="bName" placeholder="e.g., Keza Ketty Mireille" />
+          </div>
+          <div class="field">
+            <label>Relationship</label>
+            <select id="bRel">
+              <option value="Spouse">Spouse</option>
+              <option value="Daughter">Daughter</option>
+              <option value="Son">Son</option>
+              <option value="Next of Kin">Next of Kin</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Skills / Academic Qualification</label>
+            <input id="bQual" placeholder="e.g., Electrical Technician / ICT / Civil Eng" />
+          </div>
+          <div class="field">
+            <label>Inheritance Share (%)</label>
+            <input id="bShare" type="number" min="1" max="100" value="50" />
+          </div>
+        </div>
+        <div>
+          <button onclick="addBeneficiary()" class="btn-gold">Register Heir &amp; Run Skill Match</button>
+        </div>
+        <div id="bList" style="font-size:13px; color:#cbd5e1;">No beneficiaries registered yet.</div>
+      </div>
+
+      <!-- Official Shortlist & Job Placement Noticeboard -->
+      <div class="box" style="border-color: var(--blue);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <span class="eye" style="color:var(--blue);">Automated Merit &amp; Equity Placement Wall</span>
+            <h3 style="font-size:17px;">Official Noticeboard: Shortlisted Candidates &amp; Assigned Project Roles</h3>
+          </div>
+          <span class="tag tag-blue">Live Recruitment Wall</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Candidate / Pioneer</th>
+                <th>Country &amp; Project</th>
+                <th>Verified Skill / Qualification</th>
+                <th>System-Assigned Role</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="shortlistBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: WHITEPAPER / CONCEPT NOTE & GOVERNANCE WALL -->
+    <section id="t7" class="panel">
+      <div class="hero">
+        <span class="eye">Concept Note, Fiscal Architecture &amp; Legal Transparency</span>
+        <h2>PiCivic Legacy Whitepaper &amp; Governance Charter</h2>
+        <p>Understand the economic vision, debt-reduction model, anti-monopoly rules, and legal protections governing every Pioneer on PiCivic Legacy.</p>
+      </div>
+
+      <div class="wp-article">
+        <h3>1. Concept Note &amp; Vision (Nsobanurampamvu y'Umushinga)</h3>
+        <p>
+          Developing nations often rely on high-interest foreign loans to build essential public infrastructure, passing long-term debt burdens onto citizens. <strong>PiCivic Legacy</strong> transforms citizens from passive taxpayers into direct co-owners of national development using the Pi Network blockchain.
+        </p>
+        <ul>
+          <li><strong>Zero-Debt Public Infrastructure:</strong> Governments publish verified, revenue-generating projects (solar grids, clean water kiosks, agro-processing hubs). Citizens co-fund them directly in Pi Coin.</li>
+          <li><strong>Participatory Budget Routing:</strong> Pioneers vote to separate profitable public assets (funded by citizens) from non-profit recurrent costs like salaries (kept in the State Tax Budget).</li>
+          <li><strong>Lifetime Generational Household Wealth:</strong> Once an asset reaches 100% funding and begins operating, generated revenues are distributed in Pi Coin to co-investors and legally protected for their registered family beneficiaries.</li>
+        </ul>
+
+        <h3>2. Core Governance &amp; Anti-Monopoly Rules</h3>
+        <ul>
+          <li><strong>1-Pioneer-1-Vote Integrity:</strong> Only authenticated Pi Network accounts verified via Pi SDK &amp; App Studio can vote on public budgets.</li>
+          <li><strong>Per-Citizen Equity Caps:</strong> Every project enforces a maximum Pi contribution cap per Pioneer so wealthy individuals cannot monopolize community infrastructure.</li>
+          <li><strong>Merit-Based Priority Employment:</strong> Co-investors and their registered household heirs receive priority placement in project construction and operations based on verified skills.</li>
+        </ul>
+
+        <div style="padding-top:8px;">
+          <a href="privacy.html" class="btn-gold">Read Full Privacy Policy &amp; Terms of Service &rarr;</a>
+        </div>
+      </div>
     </section>
   </main>
 
+  <!-- Stake Payment Modal -->
   <div id="payModal" class="modal-bg">
     <div class="modal-box">
-      <h3 id="mTitle">Stake Pi</h3>
-      <input id="piAmt" type="number" step="0.1" min="0.1" value="0.5" />
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <span id="modalModeTag" class="eye">Pi Network Payment</span>
+          <h3 id="mTitle" style="font-size:18px;">Stake Pi</h3>
+        </div>
+        <button onclick="document.getElementById('payModal').style.display='none'" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">&times;</button>
+      </div>
+      <p id="mSub" style="font-size:12px; color:#cbd5e1;"></p>
+      <div class="field">
+        <label>Contribution Amount (Pi)</label>
+        <input id="piAmt" type="number" step="0.1" min="0.1" value="0.5" />
+      </div>
       <div style="display:flex; gap:10px;">
-        <button onclick="document.getElementById('payModal').style.display='none'" class="btn-s" style="width:40%;">Cancel</button>
-        <button id="stakeBtn" onclick="confirmStake()" class="btn-g" style="width:60%;">Confirm &amp; Pay Pi</button>
+        <button onclick="document.getElementById('payModal').style.display='none'" class="btn-sec" style="width:38%;">Cancel</button>
+        <button id="stakeBtn" onclick="confirmStake()" class="btn-gold" style="width:62%;">Confirm &amp; Pay Pi</button>
       </div>
     </div>
   </div>
 
-  <footer><p>&copy; 2026 PiCivic Legacy • <a href="privacy.html">Privacy Policy</a> • @duseismael</p></footer>
+  <!-- 5-Second Broadcast Modal -->
+  <div id="adModal" class="modal-bg">
+    <div class="modal-box" style="text-align:center;">
+      <span class="eye">Sponsored PiNet Civic Broadcast</span>
+      <h3 id="adTitle">Project Broadcast</h3>
+      <p id="adDesc" style="font-size:13px; color:#e2e8f0;"></p>
+      <div id="adCountdown" style="font-size:22px; font-weight:900; color:var(--gold2); padding:8px 0;">5s remaining...</div>
+      <button onclick="clearInterval(adTimer);document.getElementById('adModal').style.display='none'" class="btn-sec">Cancel</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 <strong>PiCivic Legacy</strong> — Citizen Inclusion to Finance &amp; Generational Wealth. Powered by Pi Network.</p>
+    <p style="margin-top:6px;">
+      <a href="privacy.html">Privacy Policy &amp; Terms of Service</a> &nbsp;•&nbsp;
+      <span>Founder: Ismaël Dusengimana (@duseismael)</span>
+    </p>
+  </footer>
 
   <script>
-    const APP_STUDIO_AUTH_URL = "https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login";
+    const APP_STUDIO_AUTH_URL = "https://piappengine.com";
     const PAYMENT_BACKEND_URL = "https://onrender.com";
 
+    let runtimeEnv = "DEMO"; // MAINNET | TESTNET | DEMO
     let sessionToken = null;
     let verifiedUser = null;
     let currentAsset = null;
-    let stats = { equity: 0, ad: 0, txs: [] };
+    let adTimer = null;
+
+    let portfolio = {
+      equity: 0,
+      withdrawableYield: 0.450, // Initial sample earned dividend from operational asset so user can test withdrawal immediately
+      adBonuses: 0,
+      positions: [
+        { title: "Kigali Innovation District Fiber Ring (Operational)", staked: 15.0, status: "Full Funded & Generating Yield", earned: 0.450 }
+      ],
+      txs: []
+    };
+
+    const registeredCountries = [
+      { country: "Rwanda", ministry: "Ministry of Infrastructure (MININFRA)", status: "Verified Sovereign Partner", announcedCount: 3, projects: ["Nyamagabe Solar Mini-Grid", "Southern Province Clean Water Kiosks", "Kigali Innovation Fiber Ring"] },
+      { country: "Tanzania", ministry: "Ministry of Agriculture & Energy", status: "Verified Sovereign Partner", announcedCount: 2, projects: ["Morogoro Agro-Processing Hub", "Dodoma Solar Irrigation Grid"] },
+      { country: "Kenya", ministry: "State Department for Transport", status: "Verified Sovereign Partner", announcedCount: 2, projects: ["Regional Commuter Rail Feeder Hub", "Naivasha Geothermal Cold Chain"] }
+    ];
 
     const ballots = [
-      { id: "b1", country: "Rwanda", title: "Nyamagabe Solar Mini-Grid", votes: 1420, done: false },
-      { id: "b2", country: "Tanzania", title: "Morogoro Agro-Processing Hub", votes: 1150, done: false },
-      { id: "b3", country: "Kenya", title: "Regional Commuter Rail Hub", votes: 1640, done: false }
+      { id: "b1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Mini-Hydro & Solar Grid", budget: "45,000 Pi", status: "VOTING", votes: 1420, voted: false },
+      { id: "b2", country: "Tanzania", sector: "Agriculture", title: "Morogoro Agro-Processing Hub", budget: "60,000 Pi", status: "VOTING", votes: 1150, voted: false },
+      { id: "b3", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", budget: "28,000 Pi", status: "CITIZEN_APPROVED", votes: 2340, voted: true },
+      { id: "b4", country: "Kenya", sector: "Transport", title: "Regional Commuter Rail Feeder Hub", budget: "85,000 Pi", status: "CITIZEN_APPROVED", votes: 3110, voted: true },
+      { id: "b5", country: "Rwanda", sector: "Public Payroll", title: "Civil Servant & School Recurrent Salaries", budget: "State Tax", status: "RETURNED_STATE", votes: 2890, voted: true }
     ];
+
     const assets = [
-      { id: "a1", country: "Rwanda", title: "Nyamagabe Solar Mini-Grid", apy: "12.5%", raised: 385.5, target: 500, pool: 12, users: 24, checked: false },
-      { id: "a2", country: "Rwanda", title: "Rural Clean Water Kiosks", apy: "11.0%", raised: 210.0, target: 300, pool: 8.5, users: 17, checked: false }
+      { id: "a1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Solar Mini-Grid Phase I", apy: "12.5%", cap: 50, raised: 385.5, target: 500, status: "FUNDING", pool: 12.0, users: 24, checked: false },
+      { id: "a2", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", apy: "11.0%", cap: 40, raised: 210.0, target: 300, status: "FUNDING", pool: 8.5, users: 17, checked: false },
+      { id: "a3", country: "Rwanda", sector: "Digital Infra", title: "Kigali Innovation District Fiber Ring", apy: "14.2%", cap: 30, raised: 400.0, target: 400, status: "OPERATIONAL", pool: 0, users: 42, checked: true }
+    ];
+
+    const shortlistRecords = [
+      { name: "@duseismael (Ismaël D.)", project: "Rwanda • Nyamagabe Solar Mini-Grid", skill: "ICT & Systems Engineering", role: "Lead Smart-Grid Telemetry Officer", status: "Shortlisted — Active Investor" },
+      { name: "Aline Uwase (Heir)", project: "Rwanda • Clean Water Kiosks", skill: "Water & Environmental Tech", role: "Regional Quality & Operations Supervisor", status: "Shortlisted — Family Heir" },
+      { name: "Juma Mwakyusa", project: "Tanzania • Morogoro Agro Hub", skill: "Agribusiness & Cold Logistics", role: "Facility Supply Chain Coordinator", status: "Shortlisted — Active Investor" }
     ];
 
     function notify(msg, cls = "t-info") {
@@ -165,94 +495,301 @@
     function openTab(id, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-      document.getElementById(id).classList.add("active"); btn.classList.add("active");
+      document.getElementById(id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function detectEnvironment() {
+      const host = window.location.hostname;
+      const badge = document.getElementById("envBadge");
+      if (host.includes("sandbox") || host === "localhost" || host === "127.0.0.1") {
+        runtimeEnv = "TESTNET";
+        badge.className = "env-badge env-testnet";
+        badge.textContent = "Environment: Pi Testnet (Sandbox)";
+      } else if (window.Pi) {
+        runtimeEnv = "MAINNET";
+        badge.className = "env-badge env-mainnet";
+        badge.textContent = "Environment: Pi Mainnet (Live)";
+      } else {
+        runtimeEnv = "DEMO";
+        badge.className = "env-badge env-demo";
+        badge.textContent = "Environment: Web Demo Mode";
+      }
+    }
+
+    function updateDashboardNumbers() {
+      document.getElementById("equityVal").textContent = portfolio.equity.toFixed(2) + " Pi";
+      document.getElementById("yieldVal").textContent = portfolio.withdrawableYield.toFixed(3) + " Pi";
+      document.getElementById("withdrawAvailText").textContent = portfolio.withdrawableYield.toFixed(3) + " Pi";
+      document.getElementById("adVal").textContent = portfolio.adBonuses.toFixed(3) + " Pi";
+
+      document.getElementById("myPositionsList").innerHTML = portfolio.positions.map(pos => `
+        <div class="card">
+          <div>
+            <div class="tags"><span class="tag ${pos.status.includes('Operational') ? 'tag-green' : 'tag-gold'}">${pos.status}</span></div>
+            <h3>${pos.title}</h3>
+            <p>Principal Staked: <strong>${pos.staked.toFixed(2)} Pi</strong> • Dividends Earned: <strong class="c-green">${pos.earned.toFixed(3)} Pi</strong></p>
+          </div>
+        </div>
+      `).join("");
+
+      if (portfolio.txs.length > 0) {
+        document.getElementById("txBody").innerHTML = portfolio.txs.map(t => `
+          <tr>
+            <td>${t.time}</td>
+            <td><span class="tag tag-gold">${t.env}</span></td>
+            <td><strong>${t.act}</strong></td>
+            <td class="c-gold"><strong>${t.amt}</strong></td>
+            <td style="font-size:11px; color:#6ee7b7;">${t.st}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function recordTx(act, amt, st) {
+      portfolio.txs.unshift({
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        env: runtimeEnv,
+        act,
+        amt,
+        st
+      });
+      updateDashboardNumbers();
     }
 
     function renderAll() {
-      document.getElementById("ballotList").innerHTML = ballots.map(b => `
-        <div class="card"><div><span class="tag">${b.country}</span><h3>${b.title}</h3><p>Votes: <strong>${b.votes}</strong></p></div>
-        <button class="${b.done ? 'btn-s' : 'btn-g'}" onclick="vote('${b.id}')" ${b.done ? 'disabled' : ''}>${b.done ? '✓ Voted' : 'Vote Now'}</button></div>`).join("");
+      // 1. Registered Countries
+      document.getElementById("countriesGrid").innerHTML = registeredCountries.map(c => `
+        <div class="card">
+          <div>
+            <div class="tags">
+              <span class="tag tag-green">${c.status}</span>
+              <span class="tag">${c.projects.length} Announced Projects</span>
+            </div>
+            <h3>${c.country}</h3>
+            <p style="margin-bottom:8px;">Implementing Authority: <strong>${c.ministry}</strong></p>
+            <ul style="padding-left:18px; font-size:12px; color:#e2e8f0;">
+              ${c.projects.map(p => `<li>${p}</li>`).join("")}
+            </ul>
+          </div>
+        </div>
+      `).join("");
 
-      document.getElementById("assetList").innerHTML = assets.map(a => {
-        const pct = Math.min(100, Math.round((a.raised / a.target) * 100));
-        return `<div class="card"><div><span class="tag">${a.country}</span><span class="tag">${a.apy} APY</span><h3>${a.title}</h3>
-          <p>${a.raised.toFixed(1)} / ${a.target} Pi (${pct}%)</p><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>
-          <button class="btn-g" onclick="openPay('${a.id}')">Stake Pi (π)</button></div>`;
+      // 2. Budget Ballot & Routing
+      const fStatus = document.getElementById("filterBallotStatus").value;
+      const shownBallots = ballots.filter(b => fStatus === "ALL" || b.status === fStatus);
+      document.getElementById("ballotList").innerHTML = shownBallots.map(b => {
+        let badgeHtml = `<span class="tag tag-gold">In Voting (Mu Matora)</span>`;
+        if (b.status === "CITIZEN_APPROVED") badgeHtml = `<span class="tag tag-green">Moved to Citizen Pi Funding</span>`;
+        if (b.status === "RETURNED_STATE") badgeHtml = `<span class="tag tag-rose">Returned to State Tax Budget</span>`;
+
+        return `
+          <div class="card">
+            <div>
+              <div class="tags"><span class="tag">${b.country}</span><span class="tag">${b.sector}</span>${badgeHtml}</div>
+              <h3>${b.title}</h3>
+              <p>Allocation: <strong>${b.budget}</strong> • Verified Votes: <strong>${b.votes.toLocaleString()}</strong></p>
+            </div>
+            ${b.status === "VOTING"
+              ? `<button class="${b.voted ? 'btn-sec' : 'btn-gold'}" onclick="castVote('${b.id}')" ${b.voted ? 'disabled' : ''}>${b.voted ? '✓ Voted (Moved to Citizen Queue)' : 'Vote to Approve for Citizen Pi Funding'}</button>`
+              : `<button class="btn-sec" disabled>${b.status === 'CITIZEN_APPROVED' ? 'Active in Tab 3: Civic Assets' : 'Managed by State Treasury'}</button>`
+            }
+          </div>
+        `;
       }).join("");
 
-      document.getElementById("adList").innerHTML = assets.map(a => `
-        <div class="card"><div><span class="tag">${a.country}</span><h3>${a.title}</h3><p>Est. Share: ${(a.pool / a.users).toFixed(3)} Pi</p></div>
-        <button class="${a.checked ? 'btn-s' : 'btn-g'}" onclick="claimAd('${a.id}')" ${a.checked ? 'disabled' : ''}>${a.checked ? '✓ Claimed' : '5s Check-In'}</button></div>`).join("");
+      // 3. Civic Assets
+      document.getElementById("assetList").innerHTML = assets.map(a => {
+        const pct = Math.min(100, Math.round((a.raised / a.target) * 100));
+        const isFull = pct >= 100 || a.status === "OPERATIONAL";
+        return `
+          <div class="card">
+            <div>
+              <div class="tags">
+                <span class="tag">${a.country}</span>
+                <span class="tag tag-green">${a.apy} Yield</span>
+                ${isFull ? `<span class="tag tag-blue">100% Full Funded • Operational</span>` : `<span class="tag tag-gold">Open Citizen Funding</span>`}
+              </div>
+              <h3>${a.title}</h3>
+              <p>Citizen Cap: <strong>${a.cap} Pi/user</strong> • Raised: <strong>${a.raised.toFixed(1)} / ${a.target} Pi (${pct}%)</strong></p>
+              <div class="bar-bg"><div class="bar-fill ${isFull ? 'bar-full' : ''}" style="width:${pct}%"></div></div>
+            </div>
+            ${isFull
+              ? `<button class="btn-sec" disabled>100% Funded — Generating Monthly Yields</button>`
+              : `<button class="btn-gold" onclick="openPayModal('${a.id}')">Invest / Stake Pi (π)</button>`
+            }
+          </div>
+        `;
+      }).join("");
+
+      // 4. Daily Ad Check-In
+      document.getElementById("adList").innerHTML = assets.filter(a => a.status === "FUNDING").map(a => {
+        const est = (a.pool / a.users).toFixed(3);
+        return `
+          <div class="card">
+            <div>
+              <div class="tags"><span class="tag">${a.country}</span><span class="tag tag-gold">Daily Pool: ${a.pool.toFixed(1)} Pi</span></div>
+              <h3>${a.title}</h3>
+              <p>Active Check-Ins: <strong>${a.users} Pioneers</strong> • Today's Est. Reward: <strong>+${est} Pi</strong></p>
+            </div>
+            <button class="${a.checked ? 'btn-sec' : 'btn-gold'}" onclick="startBroadcast('${a.id}')" ${a.checked ? 'disabled' : ''}>
+              ${a.checked ? '✓ Broadcast Completed Today' : 'Watch 5s Broadcast & Earn Pi'}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      // 6. Shortlist Noticeboard
+      document.getElementById("shortlistBody").innerHTML = shortlistRecords.map(r => `
+        <tr>
+          <td><strong>${r.name}</strong></td>
+          <td>${r.project}</td>
+          <td>${r.skill}</td>
+          <td class="c-gold"><strong>${r.role}</strong></td>
+          <td><span class="tag tag-green">${r.status}</span></td>
+        </tr>
+      `).join("");
+
+      updateDashboardNumbers();
     }
 
-    function vote(id) {
+    function registerCountryPipeline() {
+      const country = document.getElementById("regCountry").value.trim();
+      const ministry = document.getElementById("regMinistry").value.trim();
+      const title = document.getElementById("regProjTitle").value.trim();
+      const target = parseFloat(document.getElementById("regTargetPi").value) || 300;
+      if (!country || !ministry || !title) {
+        notify("Please enter Country, Ministry, and Project Title.", "t-err");
+        return;
+      }
+      registeredCountries.unshift({ country, ministry, status: "Newly Registered", announcedCount: 1, projects: [title] });
+      ballots.unshift({ id: "b_" + Date.now(), country, sector: "Infrastructure", title, budget: target + " Pi", status: "VOTING", votes: 1, voted: false });
+      document.getElementById("regCountry").value = "";
+      document.getElementById("regMinistry").value = "";
+      document.getElementById("regProjTitle").value = "";
+      renderAll();
+      notify(`${country} (${ministry}) registered! Project "${title}" is now live in Tab 2: Budget Vote.`, "t-ok");
+    }
+
+    function castVote(id) {
       const b = ballots.find(x => x.id === id);
-      if (b && !b.done) { b.votes++; b.done = true; renderAll(); notify("Vote recorded!", "t-ok"); }
+      if (!b || b.voted) return;
+      b.votes += 1;
+      b.voted = true;
+      b.status = "CITIZEN_APPROVED";
+      assets.unshift({
+        id: "a_" + Date.now(),
+        country: b.country,
+        sector: b.sector,
+        title: b.title,
+        apy: "12.0%",
+        cap: 50,
+        raised: 0,
+        target: parseFloat(b.budget) || 300,
+        status: "FUNDING",
+        pool: 10,
+        users: 10,
+        checked: false
+      });
+      renderAll();
+      notify(`Vote confirmed! "${b.title}" moved to Tab 3: Civic Assets for Citizen Pi Funding.`, "t-ok");
     }
 
-    function claimAd(id) {
+    function startBroadcast(id) {
       const a = assets.find(x => x.id === id);
       if (!a || a.checked) return;
-      a.checked = true;
-      const reward = +(a.pool / a.users).toFixed(3);
-      stats.ad += reward;
-      updateStats("Daily Ad Check-In", "+" + reward + " Pi", "Credited");
+      document.getElementById("adTitle").textContent = a.title;
+      document.getElementById("adDesc").textContent = `Official PiNet Broadcast for ${a.country}. Stay 5 seconds to earn your daily sponsor Pi share.`;
+      document.getElementById("adModal").style.display = "flex";
+
+      let s = 5;
+      document.getElementById("adCountdown").textContent = s + "s remaining...";
+      adTimer = setInterval(() => {
+        s--;
+        if (s > 0) {
+          document.getElementById("adCountdown").textContent = s + "s remaining...";
+        } else {
+          clearInterval(adTimer);
+          document.getElementById("adModal").style.display = "none";
+          a.checked = true;
+          const reward = +(a.pool / a.users).toFixed(3);
+          portfolio.adBonuses += reward;
+          portfolio.withdrawableYield += reward;
+          recordTx("Daily Broadcast Reward: " + a.title, "+" + reward + " Pi", "Added to Withdrawable Yield");
+          renderAll();
+          notify(`5s Broadcast Complete! +${reward} Pi added to your Withdrawable Balance in Tab 5.`, "t-ok");
+        }
+      }, 1000);
+    }
+
+    function simulateYieldHarvest() {
+      portfolio.withdrawableYield += 0.250;
+      portfolio.positions[0].earned += 0.250;
+      recordTx("Operational Dividend: Kigali Fiber Ring", "+0.250 Pi", "Ready for Wallet Withdrawal");
+      notify("Operational project dividend (+0.250 Pi) credited! Click 'Withdraw Pi to My Wallet' to transfer it.", "t-ok");
+    }
+
+    function withdrawYieldToWallet() {
+      if (portfolio.withdrawableYield <= 0) {
+        notify("No available yield balance to withdraw right now.", "t-err");
+        return;
+      }
+      const amt = portfolio.withdrawableYield.toFixed(3);
+      const user = verifiedUser ? "@" + verifiedUser.username : "@pioneer";
+      portfolio.withdrawableYield = 0;
+      recordTx("Yield Payout to Personal Pi Wallet (" + user + ")", "-" + amt + " Pi", runtimeEnv === "DEMO" ? "Demo Payout Sent" : "Queued for Pi Wallet Payout");
+      notify(`Success! ${amt} Pi yield payout initiated to ${user}'s Pi Network Wallet.`, "t-ok");
+    }
+
+    function addBeneficiary() {
+      const name = document.getElementById("bName").value.trim();
+      const rel = document.getElementById("bRel").value;
+      const qual = document.getElementById("bQual").value.trim();
+      const share = document.getElementById("bShare").value;
+      if (!name || !qual) {
+        notify("Enter beneficiary name and skills/qualification.", "t-err");
+        return;
+      }
+      document.getElementById("bList").innerHTML += `<div style="padding:6px 0; border-bottom:1px solid rgba(255,255,255,.1);">✓ <strong>${name}</strong> (${rel} • ${share}% Share) — Skill: ${qual}</div>`;
+      shortlistRecords.unshift({
+        name: `${name} (${rel})`,
+        project: "Rwanda • Nyamagabe Solar Mini-Grid",
+        skill: qual,
+        role: "Priority Project Specialist (" + qual + ")",
+        status: "Shortlisted — Auto-Matched"
+      });
+      document.getElementById("bName").value = "";
+      document.getElementById("bQual").value = "";
       renderAll();
-      notify(`Claimed +${reward} Pi daily broadcast bonus!`, "t-ok");
-    }
-
-    function addBen() {
-      const n = document.getElementById("bName").value.trim();
-      const r = document.getElementById("bRel").value;
-      const q = document.getElementById("bQual").value.trim();
-      if (!n) return;
-      document.getElementById("bList").innerHTML += `<div>✓ <strong>${n}</strong> (${r}) — ${q}</div>`;
-      document.getElementById("bName").value = ""; document.getElementById("bQual").value = "";
-      notify("Beneficiary registered in Household Vault.", "t-ok");
-    }
-
-    function updateStats(act, amt, st) {
-      document.getElementById("equityVal").textContent = stats.equity.toFixed(2) + " Pi";
-      document.getElementById("yieldVal").textContent = ((stats.equity * 0.12) / 12).toFixed(3) + " Pi";
-      document.getElementById("adVal").textContent = stats.ad.toFixed(3) + " Pi";
-      stats.txs.unshift({ t: new Date().toLocaleTimeString(), act, amt, st });
-      document.getElementById("txBody").innerHTML = stats.txs.map(x => `<tr><td>${x.t}</td><td>${x.act}</td><td>${x.amt}</td><td>${x.st}</td></tr>`).join("");
+      notify(`${name} registered as Heir (${share}%) and matched onto the Official Shortlist Noticeboard!`, "t-ok");
     }
 
     function applyVerifiedSession(token, user) {
       sessionToken = token;
       verifiedUser = user;
-      try {
-        sessionStorage.setItem("picivic_session", JSON.stringify({ sessionToken: token, user }));
-      } catch (e) {}
-      document.getElementById("userDisplay").textContent = `@${user.username} (Verified)`;
+      try { sessionStorage.setItem("picivic_session", JSON.stringify({ sessionToken: token, user })); } catch (e) {}
+      document.getElementById("userDisplay").textContent = `@${user.username} (${runtimeEnv})`;
       document.getElementById("authBtn").textContent = `@${user.username}`;
-      document.getElementById("envBadge").textContent = "App Studio Verified";
     }
 
     function onIncompletePaymentFound(payment) {
       return fetch(PAYMENT_BACKEND_URL + "/api/payments/incomplete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payment })
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payment })
       }).catch(() => {});
     }
 
-    // STEP 1 & STEP 2: Official Pi SDK + App Studio Token Exchange
     async function signInWithPi() {
       if (!window.Pi) {
         verifiedUser = { username: "duseismael_demo", uid: "demo" };
-        document.getElementById("userDisplay").textContent = "@duseismael_demo (Demo)";
+        document.getElementById("userDisplay").textContent = "@duseismael_demo (Web Demo)";
         document.getElementById("authBtn").textContent = "@duseismael_demo";
-        notify("Demo mode active (open in Pi Browser for live Pi sign-in).", "t-info");
+        notify("Signed in via Web Demo Mode (open in Pi Browser for Mainnet/Testnet).", "t-info");
         return;
       }
       try {
         notify("Authenticating with Pi Network...", "t-info");
         await window.Pi.init({ version: "2.0" });
         const auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
-
-        // Exchange accessToken with App Studio backend (STEP 2)
         const res = await fetch(APP_STUDIO_AUTH_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -260,17 +797,18 @@
         });
         if (!res.ok) throw new Error("App Studio verification failed (" + res.status + ")");
         const data = await res.json();
-
         applyVerifiedSession(data.sessionToken, data.user);
-        notify(`Signed in & verified via App Studio as @${data.user.username}!`, "t-ok");
+        notify(`Verified on ${runtimeEnv} as @${data.user.username}!`, "t-ok");
       } catch (err) {
         notify("Sign-in notice: " + (err.message || "Retry in Pi Browser"), "t-err");
       }
     }
 
-    function openPay(id) {
+    function openPayModal(id) {
       currentAsset = assets.find(a => a.id === id);
-      document.getElementById("mTitle").textContent = "Stake on " + currentAsset.title;
+      document.getElementById("modalModeTag").textContent = `Pi Network ${runtimeEnv} Stake`;
+      document.getElementById("mTitle").textContent = currentAsset.title;
+      document.getElementById("mSub").textContent = `${currentAsset.country} • Est. Yield: ${currentAsset.apy} • Cap: ${currentAsset.cap} Pi`;
       document.getElementById("payModal").style.display = "flex";
     }
 
@@ -278,11 +816,15 @@
       const amount = parseFloat(document.getElementById("piAmt").value);
       if (isNaN(amount) || amount <= 0) return;
 
-      if (!window.Pi) {
-        currentAsset.raised += amount; stats.equity += amount;
-        updateStats("Demo Stake: " + currentAsset.title, amount + " Pi", "Simulated");
-        renderAll(); document.getElementById("payModal").style.display = "none";
-        notify(`Demo staked ${amount} Pi!`, "t-ok");
+      if (!window.Pi || runtimeEnv === "DEMO") {
+        currentAsset.raised += amount;
+        if (currentAsset.raised >= currentAsset.target) currentAsset.status = "OPERATIONAL";
+        portfolio.equity += amount;
+        portfolio.positions.unshift({ title: currentAsset.title, staked: amount, status: currentAsset.status === "OPERATIONAL" ? "Full Funded & Generating Yield" : "Active Co-Investor", earned: 0 });
+        recordTx("Stake: " + currentAsset.title, "+" + amount.toFixed(2) + " Pi", "Demo Confirmed");
+        renderAll();
+        document.getElementById("payModal").style.display = "none";
+        notify(`[Web Demo] Staked ${amount} Pi into "${currentAsset.title}"! View in Tab 5.`, "t-ok");
         return;
       }
 
@@ -304,10 +846,14 @@
                 method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, txid })
               });
               if (!r.ok) throw new Error("Completion failed");
-              currentAsset.raised += amount; stats.equity += amount;
-              updateStats("Civic Stake: " + currentAsset.title, amount + " Pi", "Confirmed (" + txid.slice(0, 8) + ")");
-              renderAll(); document.getElementById("payModal").style.display = "none";
-              notify(`Confirmed ${amount} Pi stake on-chain!`, "t-ok");
+              currentAsset.raised += amount;
+              if (currentAsset.raised >= currentAsset.target) currentAsset.status = "OPERATIONAL";
+              portfolio.equity += amount;
+              portfolio.positions.unshift({ title: currentAsset.title, staked: amount, status: "On-Chain Co-Investor", earned: 0 });
+              recordTx("Stake: " + currentAsset.title, "+" + amount.toFixed(2) + " Pi", "TxID: " + txid.slice(0, 10) + "...");
+              renderAll();
+              document.getElementById("payModal").style.display = "none";
+              notify(`Confirmed ${amount} Pi stake on ${runtimeEnv}!`, "t-ok");
             },
             onCancel: () => notify("Payment cancelled.", "t-info"),
             onError: (e) => notify("Payment error: " + e.message, "t-err")
@@ -321,6 +867,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
+      detectEnvironment();
       renderAll();
       fetch(PAYMENT_BACKEND_URL + "/").catch(() => {});
 
@@ -334,13 +881,10 @@
       if (window.Pi) {
         try {
           await window.Pi.init({ version: "2.0" });
-          document.getElementById("envBadge").textContent = verifiedUser ? "App Studio Verified" : "Pi SDK v2.0 Ready";
           if (!verifiedUser) signInWithPi();
-        } catch (e) {
-          document.getElementById("envBadge").textContent = "Pi SDK Standby";
-        }
+        } catch (e) {}
       } else {
-        document.getElementById("envBadge").textContent = "Web Preview Mode";
+        document.getElementById("userDisplay").textContent = "Web Visitor (Demo Ready)";
       }
     });
   </script>
