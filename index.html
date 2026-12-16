@@ -632,21 +632,34 @@ const PAYMENT_BACKEND_URL = "https://picivic-backend-1.onrender.com";
     }
 
     /* ---------- Demo identity (used for sign-in AND for staking in Demo mode) ---------- */
-    function buildDemoIdentity() {
-      let email = "duseismael_demo@picivic.demo";
-      let isDefault = true;
-      try {
-        const q = new URLSearchParams(window.location.search).get("demo_email");
-        if (q && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q.trim())) { email = q.trim(); isDefault = false; }
-      } catch (e) {}
-      return {
-        username: email.split("@")[0],
-        email,
-        uid: "demo",
-        country: countryFromEmail(email) || (isDefault ? "Rwanda" : null),
-        demo: true
-      };
+   
+function buildDemoIdentity() {
+  let email = "duseismael_demo@picivic.demo";
+  let isDefault = true;
+
+  try {
+    const q = new URLSearchParams(window.location.search)
+      .get("demo_email");
+
+    if (
+      q &&
+      /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q.trim())
+    ) {
+      email = q.trim().toLowerCase();
+      isDefault = false;
     }
+  } catch (e) {
+    console.warn("[DEMO IDENTITY]", e);
+  }
+
+  return {
+    username: email.split("@")[0],
+    email: email,
+    uid: "demo",
+    country: countryFromEmail(email) || (isDefault ? "Rwanda" : null),
+    demo: true
+  };
+}
 
     function applyDemoSession() {
       const user = buildDemoIdentity();
@@ -774,47 +787,31 @@ const PAYMENT_BACKEND_URL = "https://picivic-backend-1.onrender.com";
     }
 
     
+
+
 function detectEnvironment() {
   const host = (window.location.hostname || "").toLowerCase();
   const path = (window.location.pathname || "/").toLowerCase();
-
-  const inPiBrowser = /PiBrowser/i.test(navigator.userAgent || "");
-
-  let inSandboxFrame = false;
-
-  try {
-    inSandboxFrame = !!(
-      window.location.ancestorOrigins &&
-      Array.from(window.location.ancestorOrigins).some(
-        o => /minepi\.com/i.test(o)
-      )
-    );
-  } catch (e) {}
-
   const badge = document.getElementById("envBadge");
 
-  // TESTNET detection must come before MAINNET detection.
-  if (
+  // Block the former Testnet application.
+  const isTestnetURL =
     host === "incomparable-cucurucho-fcbcb1.netlify.app" ||
-    (host === "dusengimana.github.io" &&
-      path.startsWith("/picivic_heritage")) ||
-    host.includes("sandbox") ||
-    host.endsWith("minepi.com") ||
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    inSandboxFrame
-  ) {
-    runtimeEnv = "TESTNET";
+    (
+      host === "dusengimana.github.io" &&
+      path.startsWith("/picivic_heritage")
+    );
 
-  } else if (
+  // Approved Mainnet application origins.
+  const isMainnetURL =
     host === "dusengimana.github.io" ||
-    host === "apppiciviclegacy0618.pinet.com" ||
-    host.endsWith(".pinet.com")
-  ) {
-    runtimeEnv = "MAINNET";
+    host === "apppiciviclegacy0618.pinet.com";
 
+  if (isTestnetURL) {
+    runtimeEnv = "DISABLED";
+  } else if (isMainnetURL) {
+    runtimeEnv = "MAINNET";
   } else {
-    // Unknown environments must not be assumed to be Mainnet.
     runtimeEnv = "DEMO";
   }
 
@@ -822,9 +819,9 @@ function detectEnvironment() {
     if (runtimeEnv === "MAINNET") {
       badge.className = "env-badge env-mainnet";
       badge.textContent = "Environment: Pi Mainnet (Live)";
-    } else if (runtimeEnv === "TESTNET") {
+    } else if (runtimeEnv === "DISABLED") {
       badge.className = "env-badge env-testnet";
-      badge.textContent = "Environment: Pi Testnet (Sandbox)";
+      badge.textContent = "Environment: Testnet Disabled";
     } else {
       badge.className = "env-badge env-demo";
       badge.textContent = "Environment: Web Demo Mode";
@@ -834,23 +831,73 @@ function detectEnvironment() {
   console.log("[PiCivic Environment]", {
     host,
     path,
-    inPiBrowser,
     runtimeEnv
   });
+
+  if (runtimeEnv === "DISABLED") {
+    document.body.innerHTML = `
+      <div style="
+        min-height:100vh;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:24px;
+        background:#101827;
+        color:white;
+        font-family:Arial,sans-serif;
+        text-align:center;
+      ">
+        <div>
+          <h1>PiCivic Heritage</h1>
+          <h2>Testnet Disabled</h2>
+          <p>This application is no longer available on Testnet.</p>
+          <p>Please use the official Mainnet application.</p>
+        </div>
+      </div>
+    `;
+    return false;
+  }
+
+  return true;
+}
+
+// Only Mainnet can access real Pi authentication and payments.
+function effectiveEnv() {
+  if (runtimeEnv === "DISABLED") {
+    return "DISABLED";
+  }
+
+  if (runtimeEnv !== "MAINNET") {
+    return "DEMO";
+  }
+
+  if (!window.Pi) {
+    return "MAINNET_UNAVAILABLE";
+  }
+
+  return "MAINNET";
 }
 
     // Real Pi flows are only possible when the SDK is present AND we are not in Web Demo Mode
    
+
 function effectiveEnv() {
-  if (!window.Pi) {
-    return "DEMO";
+  // Explicitly block Testnet and disabled environments.
+  if (runtimeEnv === "TESTNET" || runtimeEnv === "DISABLED") {
+    return "DISABLED";
   }
 
-  if (runtimeEnv !== "MAINNET" && runtimeEnv !== "TESTNET") {
-    return "DEMO";
+  // Only the official Mainnet environment can use Pi.
+  if (runtimeEnv === "MAINNET") {
+    if (!window.Pi) {
+      return "MAINNET_UNAVAILABLE";
+    }
+
+    return "MAINNET";
   }
 
-  return runtimeEnv;
+  // All other environments use browser Demo Mode.
+  return "DEMO";
 }
 
     // If the <head> SDK tag was blocked or failed, try once more dynamically (only outside Web Demo Mode)
@@ -868,27 +915,56 @@ function effectiveEnv() {
 
     // Verify that the real Render API is reachable before opening the Pi payment flow.
     // Unlike no-cors, this checks the HTTP status and reports backend/CORS failures.
-    async function wakeBackend() {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 60000);
-      try {
-        const response = await fetch(PAYMENT_BACKEND_URL + "/", {
-          method: "GET",
-          mode: "cors",
-          cache: "no-store",
-          signal: controller.signal
-        });
-        if (!response.ok) throw new Error("Payment server returned HTTP " + response.status);
-        const health = await response.json().catch(() => ({}));
-        if (health.status !== "online") throw new Error("Payment server health check did not return online status");
-        return health;
-      } catch (error) {
-        if (error.name === "AbortError") throw new Error("Payment server did not respond within 60 seconds. Check Render deployment and service status.");
-        throw new Error(netErr(error));
-      } finally {
-        clearTimeout(timer);
-      }
+    
+async function wakeBackend() {
+  // Backend health checks are reserved for the official Mainnet app.
+  if (runtimeEnv !== "MAINNET" || effectiveEnv() !== "MAINNET") {
+    console.log("[BACKEND] Health check skipped outside Mainnet.");
+    return null;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60000);
+
+  try {
+    const response = await fetch(PAYMENT_BACKEND_URL + "/", {
+      method: "GET",
+      mode: "cors",
+      cache: "no-store",
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        "Payment server returned HTTP " + response.status
+      );
     }
+
+    const health = await response.json().catch(() => ({}));
+
+    if (health.status !== "online") {
+      throw new Error(
+        "Payment server health check did not return online status."
+      );
+    }
+
+    console.log("[BACKEND] Mainnet backend is online.", health);
+
+    return health;
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error(
+        "Payment server did not respond within 60 seconds. Check Render deployment and service status."
+      );
+    }
+
+    throw new Error(netErr(error));
+
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
     // Turns the browser's "Failed to fetch" into something a Pioneer/developer can act on
     function netErr(e) {
@@ -1192,17 +1268,77 @@ function effectiveEnv() {
       notify(`${name} registered as Heir (${share}%) and matched onto the Official Shortlist Noticeboard!`, "t-ok");
     }
 
-    function applyVerifiedSession(token, user) {
-      sessionToken = token;
-      verifiedUser = user;
-      // Do not persist a Pi access token or a client-only sign-in as a trusted session.
-      document.getElementById("userDisplay").textContent = `@${user.username} (${runtimeEnv})`;
-      document.getElementById("authBtn").textContent = `@${user.username}`;
-      homeCountry = resolveUserCountry(user);
-      document.getElementById("userSub").textContent = `Country (auto): ${homeCountry}` + (user.serverVerified === false ? " • Pi sign-in OK (server verification pending)" : "");
-      document.getElementById("logoutBtn").style.display = "inline-block";
-      setActiveCountry(homeCountry);
+    
+
+function applyVerifiedSession(token, user) {
+  if (!user || !user.username) {
+    throw new Error("Invalid user session.");
+  }
+
+  // MAINNET: Only a server-verified Pi identity is accepted.
+  if (runtimeEnv === "MAINNET") {
+    if (
+      token !== "pi-server-verified" ||
+      user.serverVerified !== true ||
+      !user.uid
+    ) {
+      throw new Error("Unverified Mainnet session rejected.");
     }
+  }
+
+  // DEMO: Only the application's demo session is accepted.
+  if (runtimeEnv === "DEMO") {
+    if (token !== "demo") {
+      throw new Error("Invalid Web Demo session.");
+    }
+  }
+
+  // Testnet and disabled environments cannot create sessions.
+  if (runtimeEnv === "DISABLED") {
+    throw new Error("This environment is disabled.");
+  }
+
+  if (runtimeEnv !== "MAINNET" && runtimeEnv !== "DEMO") {
+    throw new Error("Unsupported application environment.");
+  }
+
+  sessionToken = token;
+  verifiedUser = user;
+
+  const userDisplay = document.getElementById("userDisplay");
+  const authBtn = document.getElementById("authBtn");
+  const userSub = document.getElementById("userSub");
+  const logoutBtn = document.getElementById("logoutBtn");
+
+  if (userDisplay) {
+    userDisplay.textContent =
+      `@${user.username} (${runtimeEnv === "MAINNET" ? "MAINNET" : "Web Demo"})`;
+  }
+
+  if (authBtn) {
+    authBtn.textContent = `@${user.username}`;
+  }
+
+  homeCountry = resolveUserCountry(user);
+
+  if (userSub) {
+    userSub.textContent = runtimeEnv === "DEMO"
+      ? `${user.email || ""} • Country (from email): ${homeCountry}`
+      : `Country (auto): ${homeCountry}`;
+  }
+
+  if (logoutBtn) {
+    logoutBtn.style.display = "inline-block";
+  }
+
+  setActiveCountry(homeCountry);
+
+  console.log("[SESSION ACTIVE]", {
+    username: user.username,
+    environment: runtimeEnv,
+    serverVerified: user.serverVerified === true
+  });
+}
 
     function onIncompletePaymentFound(payment) {
       // Always tell the backend which Pi network owns this payment.
@@ -1225,90 +1361,146 @@ function effectiveEnv() {
       });
     }
 
-    async function signInWithPi() {
-      if (verifiedUser) {
-        notify(`Already connected as @${verifiedUser.username}. Use Logout to sign out.`, "t-info");
-        return;
-      }
-      try { sessionStorage.removeItem("picivic_logged_out"); } catch (e) {}
-      if (effectiveEnv() === "DEMO") {
-        const du = applyDemoSession();
-        notify(`Signed in via Web Demo Mode as @${du.username} • showing ${activeCountry} (open in Pi Browser for Mainnet/Testnet).`, "t-info");
-        return;
-      }
-      try {
-        notify("Authenticating with Pi Network... tap Allow when Pi asks.", "t-info");
-        initPiSdk();
-        let auth;
-        try {
-          auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
-        } catch (e) {
-          throw new Error("Pi sign-in was not completed (" + ((e && e.message) || "tap Allow in the Pi permission screen") + ")");
-        }
-        let user = auth && auth.user ? { ...auth.user } : null;
-        let verified = false;
-        if (!user || !user.username || !auth.accessToken) {
-          throw new Error("Pi did not return the username and access token required for sign-in.");
-        }
-        try {
-          const ctl = new AbortController();
-          const tm = setTimeout(() => ctl.abort(), 20000);
-          
-const network = effectiveEnv();
-
-if (network !== "MAINNET") {
-  throw new Error("Mainnet authentication blocked: incorrect network.");
-}
-
-const res = await fetch(
-  PAYMENT_BACKEND_URL + "/api/verify",
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer " + auth.accessToken
-    },
-    body: JSON.stringify({ network }),
-    signal: ctl.signal
+   
+async function signInWithPi() {
+  if (verifiedUser) {
+    notify(
+      `Already connected as @${verifiedUser.username}. Use Logout to sign out.`,
+      "t-info"
+    );
+    return;
   }
-);
 
-const data = await res.json().catch(() => ({}));
+  try {
+    sessionStorage.removeItem("picivic_logged_out");
+  } catch (e) {}
 
-if (!res.ok || data.verified !== true || !data.uid) {
-  throw new Error(
-    data.error || "Mainnet Pioneer verification failed."
-  );
-}
+  // DEMO MODE: No Pi authentication or real payments.
+  if (effectiveEnv() === "DEMO") {
+    const du = applyDemoSession();
 
-verifiedUser = {
-  uid: data.uid,
-  username: data.username
-};
+    notify(
+      `Signed in via Web Demo Mode as @${du.username}.`,
+      "t-info"
+    );
+    return;
+  }
 
-console.log("[MAINNET VERIFIED]", verifiedUser);
-      
-          clearTimeout(tm);
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.verified !== true || !data.username) {
-            throw new Error(data.error ? JSON.stringify(data.error) : "Backend identity verification failed (HTTP " + res.status + ")");
-          }
-          // Use the identity confirmed by Pi Platform API, not only the browser response.
-          user.username = data.username;
-          if (data.uid) user.uid = data.uid;
-          verified = true;
-        } catch (e) {
-          console.warn("Pi backend identity verification unavailable:", e);
-        }
-        user.serverVerified = verified;
-        applyVerifiedSession(verified ? "pi-server-verified" : "pi-client-session", user);
-        notify(verified
-          ? `Pi identity verified by your ${runtimeEnv} backend as @${user.username}!`
-          : `Pi sign-in succeeded as @${user.username}, but your backend could not verify the session. Payment must still pass server approval and completion.`, "t-ok");
-      } catch (err) {
-        notify("Sign-in notice: " + netErr(err), "t-err");
-      }
+  try {
+    const network = effectiveEnv();
+
+    if (network !== "MAINNET") {
+      throw new Error("Only Pi Mainnet authentication is permitted.");
     }
+
+    if (!window.Pi) {
+      throw new Error("Pi SDK is unavailable. Open the official app in Pi Browser.");
+    }
+
+    notify(
+      "Authenticating with Pi Network... tap Allow when Pi asks.",
+      "t-info"
+    );
+
+    initPiSdk();
+
+    let auth;
+
+    try {
+      auth = await window.Pi.authenticate(
+        ["username", "payments"],
+        onIncompletePaymentFound
+      );
+    } catch (e) {
+      throw new Error(
+        "Pi sign-in was not completed: " +
+        ((e && e.message) || "Please tap Allow in the Pi permission screen.")
+      );
+    }
+
+    if (
+      !auth ||
+      !auth.user ||
+      !auth.user.username ||
+      !auth.accessToken
+    ) {
+      throw new Error(
+        "Pi did not return the username and access token required for sign-in."
+      );
+    }
+
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), 20000);
+
+    let res;
+    let data;
+
+    try {
+      res = await fetch(
+        PAYMENT_BACKEND_URL + "/api/verify",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + auth.accessToken
+          },
+          body: JSON.stringify({ network }),
+          signal: ctl.signal
+        }
+      );
+
+      data = await res.json().catch(() => ({}));
+
+    } finally {
+      clearTimeout(tm);
+    }
+
+    if (
+      !res.ok ||
+      data.verified !== true ||
+      !data.uid ||
+      !data.username
+    ) {
+      throw new Error(
+        data.error
+          ? JSON.stringify(data.error)
+          : "Mainnet backend identity verification failed (HTTP " + res.status + ")."
+      );
+    }
+
+    // Accept only the identity verified by the Pi Platform API.
+    const user = {
+      uid: data.uid,
+      username: data.username,
+      serverVerified: true
+    };
+
+    verifiedUser = {
+      uid: data.uid,
+      username: data.username
+    };
+
+    applyVerifiedSession("pi-server-verified", user);
+
+    console.log("[MAINNET VERIFIED]", verifiedUser);
+
+    notify(
+      `Pi identity successfully verified by Mainnet backend as @${user.username}!`,
+      "t-ok"
+    );
+
+  } catch (err) {
+    console.error("[PI SIGN-IN ERROR]", err);
+
+    // Fail closed: do not create a client-only Mainnet session.
+    verifiedUser = null;
+
+    notify(
+      "Mainnet sign-in failed: " + netErr(err),
+      "t-err"
+    );
+  }
+}
 
     function logoutPi() {
       sessionToken = null;
@@ -1394,20 +1586,48 @@ console.log("[MAINNET VERIFIED]", verifiedUser);
     }
 
     // Opened from a "Switch to ..." redirect: reopen the same asset's stake modal after sign-in
-    function handleResume() {
-      try {
-        const p = new URLSearchParams(window.location.search);
-        const id = p.get("resume");
-        if (!id) return;
-        const asset = assets.find(a => a.id === id);
-        if (!asset) return;
-        setActiveCountry(asset.country);
-        openPayModal(asset.id);
-        const amt = parseFloat(p.get("amt"));
-        if (!isNaN(amt) && amt > 0) document.getElementById("piAmt").value = amt;
-        if (window.history && history.replaceState) history.replaceState(null, "", window.location.pathname);
-      } catch (e) {}
+    
+function handleResume() {
+  try {
+    // Resume payment sessions only on the official Mainnet application.
+    if (runtimeEnv !== "MAINNET" || effectiveEnv() !== "MAINNET") {
+      console.log("[RESUME] Payment resume blocked outside Mainnet.");
+      return;
     }
+
+    const p = new URLSearchParams(window.location.search);
+    const id = p.get("resume");
+
+    if (!id) return;
+
+    const asset = assets.find(a => a.id === id);
+
+    if (!asset) {
+      console.warn("[RESUME] Requested project was not found.");
+      return;
+    }
+
+    setActiveCountry(asset.country);
+    openPayModal(asset.id);
+
+    const amt = parseFloat(p.get("amt"));
+    const piAmt = document.getElementById("piAmt");
+
+    if (!isNaN(amt) && amt > 0 && piAmt) {
+      piAmt.value = amt;
+    }
+
+    // Remove resume parameters after successful processing.
+    if (window.history && history.replaceState) {
+      history.replaceState(null, "", window.location.pathname);
+    }
+
+    console.log("[RESUME] Mainnet payment modal restored:", asset.id);
+
+  } catch (e) {
+    console.error("[RESUME ERROR]", e);
+  }
+}
 
     async function openPayModal(id) {
       currentAsset = assets.find(a => a.id === id);
@@ -1633,33 +1853,102 @@ console.log("[MAINNET VERIFIED]", verifiedUser);
       }
     }
 
-    window.addEventListener("DOMContentLoaded", async () => {
-      detectEnvironment();
-      activeCountry = resolveUserCountry(null); // default view before sign-in: device region, else first registered country
-      renderAll();
-      renderDocsLibrary();
-      document.getElementById("countryChips").addEventListener("click", (e) => {
-        const chip = e.target.closest(".chip");
-        if (chip) setActiveCountry(chip.getAttribute("data-country"));
-      });
-      document.getElementById("userSub").textContent = `Default country view (device): ${activeCountry}`;
-      wakeBackend().catch(error => console.warn("Payment backend is not ready yet:", error));
+    
+window.addEventListener("DOMContentLoaded", async () => {
 
-      // Clear legacy cached sign-in records; a Pi session must be freshly authenticated
-      // and checked by this app's backend on Connect/Invest.
-      try { sessionStorage.removeItem("picivic_session"); } catch (e) {}
+  // 1. Detect the application environment first.
+  const environmentAllowed = detectEnvironment();
 
-      if (runtimeEnv !== "DEMO" && !window.Pi) await loadPiSdk();
-      if (effectiveEnv() !== "DEMO") {
-        initPiSdk();
-        // Authentication is started by an explicit Connect or Invest action,
-        // so Pi Browser presents its permission/payment flow in the right context.
-      } else if (!verifiedUser) {
-        document.getElementById("userDisplay").textContent = "Web Visitor (Demo Ready)";
-        if (runtimeEnv !== "DEMO") notify("Pi SDK was not detected here, so wallet actions run in demo fallback. Check the Pi SDK <script> tag in <head>.", "t-err");
+  // Completely stop initialization on the disabled Testnet application.
+  if (environmentAllowed === false || runtimeEnv === "DISABLED") {
+    console.warn("[PiCivic] Initialization stopped: Testnet is disabled.");
+    return;
+  }
+
+  // 2. Prepare the default country view.
+  activeCountry = resolveUserCountry(null);
+
+  // 3. Render the application interface.
+  renderAll();
+  renderDocsLibrary();
+
+  const countryChips = document.getElementById("countryChips");
+
+  if (countryChips) {
+    countryChips.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+
+      if (chip) {
+        setActiveCountry(chip.getAttribute("data-country"));
       }
-      handleResume();
     });
+  }
+
+  const userSub = document.getElementById("userSub");
+
+  if (userSub) {
+    userSub.textContent =
+      `Default country view (device): ${activeCountry}`;
+  }
+
+  // 4. Clear legacy cached sign-in records.
+  try {
+    sessionStorage.removeItem("picivic_session");
+  } catch (e) {
+    console.warn("[SESSION CLEANUP]", e);
+  }
+
+  // 5. DEMO MODE: No Pi SDK and no payment backend connection.
+  if (runtimeEnv === "DEMO") {
+    if (!verifiedUser) {
+      const userDisplay = document.getElementById("userDisplay");
+
+      if (userDisplay) {
+        userDisplay.textContent = "Web Visitor (Demo Ready)";
+      }
+    }
+
+    console.log("[PiCivic] Web Demo Mode ready.");
+    handleResume();
+    return;
+  }
+
+  // 6. MAINNET ONLY: Connect to the Pi SDK.
+  if (runtimeEnv === "MAINNET") {
+    try {
+      if (!window.Pi) {
+        await loadPiSdk();
+      }
+
+      if (!window.Pi) {
+        throw new Error("Pi SDK could not be loaded.");
+      }
+
+      initPiSdk();
+
+      console.log("[PiCivic] Mainnet Pi SDK initialized.");
+
+    } catch (error) {
+      console.error("[MAINNET SDK ERROR]", error);
+
+      notify(
+        "Pi Mainnet SDK is unavailable. Please open the official application in Pi Browser and try again.",
+        "t-err"
+      );
+    }
+
+    // Only Mainnet contacts the payment backend.
+    wakeBackend().catch(error => {
+      console.warn("[MAINNET BACKEND]", error);
+    });
+
+    handleResume();
+    return;
+  }
+
+  console.error("[PiCivic] Unknown environment. Initialization stopped.");
+
+});
   </script>
 </body>
 </html>
