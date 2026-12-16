@@ -1253,15 +1253,41 @@ function effectiveEnv() {
         try {
           const ctl = new AbortController();
           const tm = setTimeout(() => ctl.abort(), 20000);
-          const res = await fetch(PAYMENT_BACKEND_URL + "/api/verify", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": "Bearer " + auth.accessToken
-            },
-            body: JSON.stringify({ network: runtimeEnv }),
-            signal: ctl.signal
-          });
+          
+const network = effectiveEnv();
+
+if (network !== "MAINNET") {
+  throw new Error("Mainnet authentication blocked: incorrect network.");
+}
+
+const res = await fetch(
+  PAYMENT_BACKEND_URL + "/api/verify",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + auth.accessToken
+    },
+    body: JSON.stringify({ network }),
+    signal: ctl.signal
+  }
+);
+
+const data = await res.json().catch(() => ({}));
+
+if (!res.ok || data.verified !== true || !data.uid) {
+  throw new Error(
+    data.error || "Mainnet Pioneer verification failed."
+  );
+}
+
+verifiedUser = {
+  uid: data.uid,
+  username: data.username
+};
+
+console.log("[MAINNET VERIFIED]", verifiedUser);
+      
           clearTimeout(tm);
           const data = await res.json().catch(() => ({}));
           if (!res.ok || data.verified !== true || !data.username) {
