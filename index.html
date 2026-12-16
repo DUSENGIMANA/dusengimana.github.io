@@ -112,6 +112,51 @@
     .wp-article p, .wp-article li { font-size: 13.5px; color: #e2e8f0; }
     .wp-article ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 
+    /* Country switcher */
+    .country-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--bdr); border-radius: 14px; padding: 10px 14px; }
+    .cb-label { font-size: 11px; font-weight: 800; color: var(--gold2); text-transform: uppercase; letter-spacing: .6px; }
+    .cb-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+    .chip { background: rgba(255,255,255,.07); color: var(--muted); border: 1px solid var(--bdr); padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; transition: .15s; }
+    .chip:hover { background: rgba(255,255,255,.14); }
+    .chip.active { background: linear-gradient(135deg, var(--gold), #d97706); color: #080512; border-color: var(--gold); }
+    .cb-hint { font-size: 11.5px; color: #a5b4fc; margin-left: auto; }
+    .m-sub { font-size: 11px; color: #a5b4fc; margin-top: 2px; word-break: break-all; }
+    .stat-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mini-list { padding-left: 18px; font-size: 12px; color: #e2e8f0; display: flex; flex-direction: column; gap: 4px; }
+    .empty-note { font-size: 13px; color: #94a3b8; }
+
+    /* Documents library & paper reader */
+    #docReader { display: none; flex-direction: column; gap: 14px; }
+    .doc-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 840px; width: 100%; margin: 0 auto; }
+    .doc-nav .spacer { flex: 1; }
+    .doc-nav .btn-sec:disabled { opacity: .45; cursor: not-allowed; }
+    .doc-paper, .doc-paper * { font-family: Georgia, 'Times New Roman', serif; }
+    .doc-paper { background: #fbf8f1; color: #1b1530; border-radius: 6px; border-top: 6px solid var(--gold); padding: 46px 52px; width: 100%; max-width: 840px; margin: 0 auto; box-shadow: 0 18px 50px rgba(0,0,0,.55); line-height: 1.72; font-size: 15.5px; }
+    .doc-paper .doc-brand { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #92610a; border-bottom: 1px solid #e5dcc6; padding-bottom: 10px; margin-bottom: 22px; }
+    .doc-paper h1 { font-size: 29px; line-height: 1.25; color: #2e1065; margin-bottom: 8px; }
+    .doc-paper .doc-sub { font-size: 16px; color: #4c3a7a; font-style: italic; margin-bottom: 6px; }
+    .doc-paper .doc-meta { font-size: 12.5px; color: #6b6280; margin-bottom: 8px; }
+    .doc-paper .doc-body { margin-top: 22px; }
+    .doc-paper h2 { font-size: 21px; color: #2e1065; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #f0d28a; }
+    .doc-paper h3 { font-size: 17.5px; color: #4c1d95; margin: 22px 0 8px; }
+    .doc-paper h4 { font-size: 15.5px; color: #5b21b6; margin: 18px 0 6px; }
+    .doc-paper p { margin: 0 0 13px; text-align: justify; }
+    .doc-paper ul, .doc-paper ol { margin: 0 0 14px; padding-left: 26px; }
+    .doc-paper li { margin-bottom: 7px; }
+    .doc-paper blockquote { border-left: 4px solid #f59e0b; background: #fff4d6; padding: 12px 16px; margin: 0 0 16px; border-radius: 0 6px 6px 0; }
+    .doc-paper table { width: 100%; border-collapse: collapse; margin: 6px 0 18px; font-size: 14px; }
+    .doc-paper th { background: #efe6ff; color: #2e1065; border: 1px solid #d9cdf3; padding: 8px 10px; text-align: left; }
+    .doc-paper td { border: 1px solid #e5dcc6; padding: 8px 10px; vertical-align: top; }
+    .doc-paper a { color: #5b21b6; word-break: break-all; }
+    .doc-paper hr { border: 0; border-top: 1px solid #e5dcc6; margin: 22px 0; }
+    .doc-paper .doc-foot { margin-top: 34px; padding-top: 12px; border-top: 1px solid #e5dcc6; font-size: 11.5px; color: #6b6280; text-align: center; }
+    @media (max-width: 640px) {
+      .doc-paper { padding: 26px 20px; font-size: 15px; }
+      .doc-paper h1 { font-size: 23px; }
+      .doc-paper p { text-align: left; }
+      .cb-hint { margin-left: 0; width: 100%; }
+    }
+
     /* Modals */
     .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.84); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px; }
     .modal-box { background: #191036; border: 1px solid var(--gold); border-radius: 18px; max-width: 440px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.75); }
@@ -147,6 +192,7 @@
       <div class="m-card">
         <div class="m-lbl">Pioneer Identity &amp; Session</div>
         <div id="userDisplay" class="m-val">Guest / Initializing...</div>
+        <div id="userSub" class="m-sub"></div>
       </div>
       <div class="m-card">
         <div class="m-lbl">Civic Equity Invested</div>
@@ -160,6 +206,13 @@
         <div class="m-lbl">Daily Broadcast Bonuses</div>
         <div id="adVal" class="m-val c-blue">0.000 Pi</div>
       </div>
+    </div>
+
+    <!-- Country switcher: one country at a time -->
+    <div id="countryBar" class="country-bar">
+      <span class="cb-label">Viewing country:</span>
+      <div id="countryChips" class="cb-chips"></div>
+      <span id="countryHint" class="cb-hint"></span>
     </div>
 
     <!-- 7 Complete Platform Modules -->
@@ -369,13 +422,13 @@
 
     <!-- TAB 7: WHITEPAPER / CONCEPT NOTE & GOVERNANCE WALL -->
     <section id="t7" class="panel">
-      <div class="hero">
+      <div class="hero" id="t7Hero">
         <span class="eye">Concept Note, Fiscal Architecture &amp; Legal Transparency</span>
         <h2>PiCivic Legacy Whitepaper &amp; Governance Charter</h2>
         <p>Understand the economic vision, debt-reduction model, anti-monopoly rules, and legal protections governing every Pioneer on PiCivic Legacy.</p>
       </div>
 
-      <div class="wp-article">
+      <div class="wp-article" id="wpArticle">
         <h3>1. Concept Note &amp; Vision (Nsobanurampamvu y'Umushinga)</h3>
         <p>
           Developing nations often rely on high-interest foreign loans to build essential public infrastructure, passing long-term debt burdens onto citizens. <strong>PiCivic Legacy</strong> transforms citizens from passive taxpayers into direct co-owners of national development using the Pi Network blockchain.
@@ -396,6 +449,20 @@
         <div style="padding-top:8px;">
           <a href="privacy.html" class="btn-gold">Read Full Privacy Policy &amp; Terms of Service &rarr;</a>
         </div>
+      </div>
+
+      <!-- Project Documents Library (fed automatically from documents.js) -->
+      <div id="docsLibrary" class="wp-article" style="border-color: var(--gold);">
+        <h3>Project Documents Library (Inyandiko z'Umushinga)</h3>
+        <p>Executive summary, problem statement, mission &amp; vision, baseline &amp; targets and system blueprints. Each document opens in a clean page view &mdash; when you finish reading, use the buttons to go back to the list or to the home page.</p>
+        <div id="docsGrid" class="grid"></div>
+      </div>
+
+      <!-- Document reader (paper view) -->
+      <div id="docReader">
+        <div id="docNavTop" class="doc-nav"></div>
+        <article id="docPaper" class="doc-paper"></article>
+        <div id="docNavBot" class="doc-nav"></div>
       </div>
     </section>
   </main>
@@ -441,6 +508,7 @@
     </p>
   </footer>
 
+  <script src="documents.js"></script>
   <script>
     const APP_STUDIO_AUTH_URL = "https://piappengine.com";
     const PAYMENT_BACKEND_URL = "https://onrender.com";
@@ -450,6 +518,9 @@
     let verifiedUser = null;
     let currentAsset = null;
     let adTimer = null;
+    let activeCountry = null; // the one country whose projects are shown
+    let homeCountry = null;   // the signed-in user's own country (KYC / email / device)
+    let docsList = [];
 
     let portfolio = {
       equity: 0,
@@ -482,9 +553,9 @@
     ];
 
     const shortlistRecords = [
-      { name: "@duseismael (Ismaël D.)", project: "Rwanda • Nyamagabe Solar Mini-Grid", skill: "ICT & Systems Engineering", role: "Lead Smart-Grid Telemetry Officer", status: "Shortlisted — Active Investor" },
-      { name: "Aline Uwase (Heir)", project: "Rwanda • Clean Water Kiosks", skill: "Water & Environmental Tech", role: "Regional Quality & Operations Supervisor", status: "Shortlisted — Family Heir" },
-      { name: "Juma Mwakyusa", project: "Tanzania • Morogoro Agro Hub", skill: "Agribusiness & Cold Logistics", role: "Facility Supply Chain Coordinator", status: "Shortlisted — Active Investor" }
+      { name: "@duseismael (Ismaël D.)", country: "Rwanda", project: "Rwanda • Nyamagabe Solar Mini-Grid", skill: "ICT & Systems Engineering", role: "Lead Smart-Grid Telemetry Officer", status: "Shortlisted — Active Investor" },
+      { name: "Aline Uwase (Heir)", country: "Rwanda", project: "Rwanda • Clean Water Kiosks", skill: "Water & Environmental Tech", role: "Regional Quality & Operations Supervisor", status: "Shortlisted — Family Heir" },
+      { name: "Juma Mwakyusa", country: "Tanzania", project: "Tanzania • Morogoro Agro Hub", skill: "Agribusiness & Cold Logistics", role: "Facility Supply Chain Coordinator", status: "Shortlisted — Active Investor" }
     ];
 
     function notify(msg, cls = "t-info") {
@@ -492,11 +563,194 @@
       el.style.display = "block"; el.className = cls; el.textContent = msg;
     }
 
+    function escHtml(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    /* ---------- Country detection (KYC country > email > device) ---------- */
+    const ISO_TO_COUNTRY = { RW: "Rwanda", TZ: "Tanzania", KE: "Kenya", UG: "Uganda", GH: "Ghana" };
+    const TLD_TO_COUNTRY = { rw: "Rwanda", tz: "Tanzania", ke: "Kenya", ug: "Uganda", gh: "Ghana" };
+    const TZ_TO_COUNTRY = { "Africa/Kigali": "Rwanda", "Africa/Dar_es_Salaam": "Tanzania", "Africa/Nairobi": "Kenya", "Africa/Kampala": "Uganda", "Africa/Accra": "Ghana" };
+
+    function matchRegistered(name) {
+      if (!name) return null;
+      const n = String(name).trim().toLowerCase();
+      const c = registeredCountries.find(x => x.country.toLowerCase() === n);
+      return c ? c.country : null;
+    }
+
+    function countryFromEmail(email) {
+      if (!email || email.indexOf("@") < 0) return null;
+      const tld = email.split("@")[1].split(".").pop().toLowerCase();
+      return TLD_TO_COUNTRY[tld] || null;
+    }
+
+    function resolveUserCountry(user) {
+      let found = null;
+      if (user) {
+        found = matchRegistered(user.kycCountry) || matchRegistered(user.country) ||
+                matchRegistered(ISO_TO_COUNTRY[String(user.countryCode || "").toUpperCase()]) ||
+                matchRegistered(countryFromEmail(user.email));
+      }
+      if (!found) { try { found = matchRegistered(TZ_TO_COUNTRY[Intl.DateTimeFormat().resolvedOptions().timeZone]); } catch (e) {} }
+      if (!found) { try { found = matchRegistered(ISO_TO_COUNTRY[String((navigator.language || "").split("-")[1] || "").toUpperCase()]); } catch (e) {} }
+      return found || registeredCountries[0].country;
+    }
+
+    function setActiveCountry(name) {
+      const m = matchRegistered(name);
+      if (!m) return;
+      activeCountry = m;
+      renderAll();
+    }
+
+    function renderCountryBar() {
+      document.getElementById("countryChips").innerHTML = registeredCountries.map(c =>
+        `<button class="chip ${c.country === activeCountry ? "active" : ""}" data-country="${escHtml(c.country)}">${escHtml(c.country)}${c.country === homeCountry ? " ★" : ""}</button>`
+      ).join("");
+      document.getElementById("countryHint").textContent =
+        `Showing only ${activeCountry}'s projects` + (homeCountry ? " • ★ = your country (auto-selected)" : "");
+    }
+
+    /* ---------- Demo identity (used for sign-in AND for staking in Demo mode) ---------- */
+    function buildDemoIdentity() {
+      let email = "duseismael_demo@picivic.demo";
+      let isDefault = true;
+      try {
+        const q = new URLSearchParams(window.location.search).get("demo_email");
+        if (q && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q.trim())) { email = q.trim(); isDefault = false; }
+      } catch (e) {}
+      return {
+        username: email.split("@")[0],
+        email,
+        uid: "demo",
+        country: countryFromEmail(email) || (isDefault ? "Rwanda" : null),
+        demo: true
+      };
+    }
+
+    function applyDemoSession() {
+      const user = buildDemoIdentity();
+      verifiedUser = user;
+      sessionToken = "demo";
+      homeCountry = resolveUserCountry(user);
+      document.getElementById("userDisplay").textContent = `@${user.username} (Web Demo)`;
+      document.getElementById("userSub").textContent = `${user.email} • Country (from email): ${homeCountry}`;
+      document.getElementById("authBtn").textContent = `@${user.username}`;
+      setActiveCountry(homeCountry);
+      return user;
+    }
+
+    /* ---------- Documents library (reads documents.js) ---------- */
+    function inlineFmt(t) {
+      let h = escHtml(t);
+      h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+      return h;
+    }
+
+    function renderDocText(raw) {
+      const lines = String(raw || "").replace(/\r\n?/g, "\n").split("\n");
+      let html = "", para = [], quote = [], list = null, table = null;
+      const flushPara = () => { if (para.length) { html += "<p>" + inlineFmt(para.join(" ")) + "</p>"; para = []; } };
+      const flushQuote = () => { if (quote.length) { html += "<blockquote>" + inlineFmt(quote.join(" ")) + "</blockquote>"; quote = []; } };
+      const flushList = () => { if (list) { html += "<" + list.t + ">" + list.items.map(i => "<li>" + inlineFmt(i) + "</li>").join("") + "</" + list.t + ">"; list = null; } };
+      const flushTable = () => {
+        if (!table) return;
+        const rows = table.rows.map(r => "<tr>" + r.map((c, ci) => (table.header && table.rows[0] === r ? "<th>" : "<td>") + inlineFmt(c) + (table.header && table.rows[0] === r ? "</th>" : "</td>")).join("") + "</tr>");
+        html += "<table>" + rows.join("") + "</table>";
+        table = null;
+      };
+      const flushAll = () => { flushPara(); flushQuote(); flushList(); flushTable(); };
+      let m;
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) { flushAll(); continue; }
+        if ((m = /^(#{1,3})\s+(.*)$/.exec(t))) { flushAll(); const lvl = m[1].length + 1; html += `<h${lvl}>${inlineFmt(m[2])}</h${lvl}>`; continue; }
+        if (/^(-{3,}|_{3,})$/.test(t)) { flushAll(); html += "<hr>"; continue; }
+        if (t.charAt(0) === "|") {
+          flushPara(); flushQuote(); flushList();
+          if (!table) table = { rows: [], header: false };
+          if (/^\|?[\s:|-]+\|?$/.test(t) && t.indexOf("-") >= 0) { if (table.rows.length === 1) table.header = true; continue; }
+          table.rows.push(t.replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim()));
+          continue;
+        }
+        if ((m = /^>\s?(.*)$/.exec(t))) { flushPara(); flushList(); flushTable(); quote.push(m[1]); continue; }
+        if ((m = /^[-*•]\s+(.*)$/.exec(t))) { flushPara(); flushQuote(); flushTable(); if (!list || list.t !== "ul") { flushList(); list = { t: "ul", items: [] }; } list.items.push(m[1]); continue; }
+        if ((m = /^\d+[.)]\s+(.*)$/.exec(t))) { flushPara(); flushQuote(); flushTable(); if (!list || list.t !== "ol") { flushList(); list = { t: "ol", items: [] }; } list.items.push(m[1]); continue; }
+        if (list && /^\s+\S/.test(line)) { list.items[list.items.length - 1] += " " + t; continue; }
+        flushList(); flushQuote(); flushTable();
+        para.push(t);
+      }
+      flushAll();
+      return html;
+    }
+
+    function readMinutes(text) { return Math.max(1, Math.round(String(text || "").split(/\s+/).length / 200)); }
+
+    function renderDocsLibrary() {
+      docsList = (Array.isArray(window.PICIVIC_DOCS) ? window.PICIVIC_DOCS : []).filter(d => d && d.title && d.text);
+      const grid = document.getElementById("docsGrid");
+      if (!docsList.length) {
+        grid.innerHTML = '<p class="empty-note">No documents uploaded yet. Add them to documents.js and they will appear here automatically.</p>';
+        return;
+      }
+      grid.innerHTML = docsList.map((d, i) => `
+        <div class="card">
+          <div>
+            <div class="tags"><span class="tag tag-gold">${escHtml(d.category || "Document")}</span><span class="tag">${readMinutes(d.text)} min read</span></div>
+            <h3>${escHtml(d.title)}</h3>
+            <p>${escHtml(d.summary || "")}</p>
+          </div>
+          <button class="btn-gold" onclick="openDoc(${i})">Read Document</button>
+        </div>`).join("");
+    }
+
+    function docNavHtml(i) {
+      const hasPrev = i > 0, hasNext = i < docsList.length - 1;
+      return `<button class="btn-sec" onclick="closeDoc()">&larr; Previous: Documents List</button>
+        <button class="btn-gold" onclick="goHome()">&#8962; Back to Home Page</button>
+        <span class="spacer"></span>
+        <button class="btn-sec" ${hasPrev ? "" : "disabled"} onclick="openDoc(${i - 1})">&#9664; Previous Doc</button>
+        <button class="btn-sec" ${hasNext ? "" : "disabled"} onclick="openDoc(${i + 1})">Next Doc &#9654;</button>`;
+    }
+
+    function openDoc(i) {
+      const d = docsList[i];
+      if (!d) return;
+      ["t7Hero", "wpArticle", "docsLibrary"].forEach(id => { document.getElementById(id).style.display = "none"; });
+      const meta = [d.author, d.date].filter(Boolean).map(escHtml).join(" • ");
+      document.getElementById("docPaper").innerHTML =
+        `<div class="doc-brand">PiCivic Legacy • ${escHtml(d.category || "Document")}</div>
+         <h1>${escHtml(d.title)}</h1>
+         ${d.subtitle ? `<div class="doc-sub">${escHtml(d.subtitle)}</div>` : ""}
+         ${meta ? `<div class="doc-meta">${meta}</div>` : ""}
+         <div class="doc-body">${renderDocText(d.text)}</div>
+         <div class="doc-foot">PiCivic Legacy • Citizen Inclusion to Finance &amp; Generational Wealth • Founder: Ismaël Dusengimana (@duseismael)</div>`;
+      document.getElementById("docNavTop").innerHTML = docNavHtml(i);
+      document.getElementById("docNavBot").innerHTML = docNavHtml(i);
+      document.getElementById("docReader").style.display = "flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeDoc() {
+      document.getElementById("docReader").style.display = "none";
+      ["t7Hero", "wpArticle", "docsLibrary"].forEach(id => { document.getElementById(id).style.display = ""; });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goHome() {
+      closeDoc();
+      openTab("t1", document.querySelectorAll(".tab")[0]);
+    }
+
     function openTab(id, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
       document.getElementById(id).classList.add("active");
       btn.classList.add("active");
+      const cb = document.getElementById("countryBar");
+      if (cb) cb.style.display = (id === "t5" || id === "t7") ? "none" : "flex";
     }
 
     function detectEnvironment() {
@@ -558,27 +812,48 @@
     }
 
     function renderAll() {
-      // 1. Registered Countries
-      document.getElementById("countriesGrid").innerHTML = registeredCountries.map(c => `
+      renderCountryBar();
+      const cur = activeCountry;
+      const cEntry = registeredCountries.find(c => c.country === cur);
+      const cBallots = ballots.filter(b => b.country === cur);
+      const cAssets = assets.filter(a => a.country === cur);
+
+      // 1. Registered Country (only the selected country is shown)
+      const nVoting = cBallots.filter(b => b.status === "VOTING").length;
+      const nApproved = cBallots.filter(b => b.status === "CITIZEN_APPROVED").length;
+      const nState = cBallots.filter(b => b.status === "RETURNED_STATE").length;
+      const nFunding = cAssets.filter(a => a.status === "FUNDING").length;
+      const nOperational = cAssets.filter(a => a.status === "OPERATIONAL").length;
+      document.getElementById("countriesGrid").innerHTML = cEntry ? `
         <div class="card">
           <div>
             <div class="tags">
-              <span class="tag tag-green">${c.status}</span>
-              <span class="tag">${c.projects.length} Announced Projects</span>
+              <span class="tag tag-green">${escHtml(cEntry.status)}</span>
+              <span class="tag">${cEntry.projects.length} Announced Projects</span>
+              ${cur === homeCountry ? '<span class="tag tag-gold">★ Your country</span>' : ""}
             </div>
-            <h3>${c.country}</h3>
-            <p style="margin-bottom:8px;">Implementing Authority: <strong>${c.ministry}</strong></p>
-            <ul style="padding-left:18px; font-size:12px; color:#e2e8f0;">
-              ${c.projects.map(p => `<li>${p}</li>`).join("")}
+            <h3>${escHtml(cEntry.country)}</h3>
+            <p style="margin-bottom:8px;">Implementing Authority: <strong>${escHtml(cEntry.ministry)}</strong></p>
+            <ul class="mini-list">
+              ${cEntry.projects.map(p => `<li>${escHtml(p)}</li>`).join("")}
             </ul>
           </div>
-        </div>
-      `).join("");
+          <div>
+            <p style="margin-bottom:6px;"><strong>Live status in ${escHtml(cEntry.country)}</strong></p>
+            <div class="stat-row">
+              <span class="tag tag-gold">In voting: ${nVoting}</span>
+              <span class="tag tag-green">Approved for citizens: ${nApproved}</span>
+              <span class="tag tag-rose">State tax budget: ${nState}</span>
+              <span class="tag tag-gold">Open funding: ${nFunding}</span>
+              <span class="tag tag-blue">Operational: ${nOperational}</span>
+            </div>
+          </div>
+        </div>` : "";
 
-      // 2. Budget Ballot & Routing
+      // 2. Budget Ballot & Routing (selected country only)
       const fStatus = document.getElementById("filterBallotStatus").value;
-      const shownBallots = ballots.filter(b => fStatus === "ALL" || b.status === fStatus);
-      document.getElementById("ballotList").innerHTML = shownBallots.map(b => {
+      const shownBallots = cBallots.filter(b => fStatus === "ALL" || b.status === fStatus);
+      document.getElementById("ballotList").innerHTML = shownBallots.length ? shownBallots.map(b => {
         let badgeHtml = `<span class="tag tag-gold">In Voting (Mu Matora)</span>`;
         if (b.status === "CITIZEN_APPROVED") badgeHtml = `<span class="tag tag-green">Moved to Citizen Pi Funding</span>`;
         if (b.status === "RETURNED_STATE") badgeHtml = `<span class="tag tag-rose">Returned to State Tax Budget</span>`;
@@ -586,9 +861,9 @@
         return `
           <div class="card">
             <div>
-              <div class="tags"><span class="tag">${b.country}</span><span class="tag">${b.sector}</span>${badgeHtml}</div>
-              <h3>${b.title}</h3>
-              <p>Allocation: <strong>${b.budget}</strong> • Verified Votes: <strong>${b.votes.toLocaleString()}</strong></p>
+              <div class="tags"><span class="tag">${escHtml(b.country)}</span><span class="tag">${escHtml(b.sector)}</span>${badgeHtml}</div>
+              <h3>${escHtml(b.title)}</h3>
+              <p>Allocation: <strong>${escHtml(b.budget)}</strong> • Verified Votes: <strong>${b.votes.toLocaleString()}</strong></p>
             </div>
             ${b.status === "VOTING"
               ? `<button class="${b.voted ? 'btn-sec' : 'btn-gold'}" onclick="castVote('${b.id}')" ${b.voted ? 'disabled' : ''}>${b.voted ? '✓ Voted (Moved to Citizen Queue)' : 'Vote to Approve for Citizen Pi Funding'}</button>`
@@ -596,21 +871,21 @@
             }
           </div>
         `;
-      }).join("");
+      }).join("") : `<p class="empty-note">No budget lines for ${escHtml(cur)} in this filter.</p>`;
 
-      // 3. Civic Assets
-      document.getElementById("assetList").innerHTML = assets.map(a => {
+      // 3. Civic Assets (selected country only)
+      document.getElementById("assetList").innerHTML = cAssets.length ? cAssets.map(a => {
         const pct = Math.min(100, Math.round((a.raised / a.target) * 100));
         const isFull = pct >= 100 || a.status === "OPERATIONAL";
         return `
           <div class="card">
             <div>
               <div class="tags">
-                <span class="tag">${a.country}</span>
+                <span class="tag">${escHtml(a.country)}</span>
                 <span class="tag tag-green">${a.apy} Yield</span>
                 ${isFull ? `<span class="tag tag-blue">100% Full Funded • Operational</span>` : `<span class="tag tag-gold">Open Citizen Funding</span>`}
               </div>
-              <h3>${a.title}</h3>
+              <h3>${escHtml(a.title)}</h3>
               <p>Citizen Cap: <strong>${a.cap} Pi/user</strong> • Raised: <strong>${a.raised.toFixed(1)} / ${a.target} Pi (${pct}%)</strong></p>
               <div class="bar-bg"><div class="bar-fill ${isFull ? 'bar-full' : ''}" style="width:${pct}%"></div></div>
             </div>
@@ -620,16 +895,17 @@
             }
           </div>
         `;
-      }).join("");
+      }).join("") : `<p class="empty-note">No civic assets for ${escHtml(cur)} yet — vote on a budget line in Tab 2 to move one here.</p>`;
 
-      // 4. Daily Ad Check-In
-      document.getElementById("adList").innerHTML = assets.filter(a => a.status === "FUNDING").map(a => {
+      // 4. Daily Ad Check-In (selected country only)
+      const adAssets = cAssets.filter(a => a.status === "FUNDING");
+      document.getElementById("adList").innerHTML = adAssets.length ? adAssets.map(a => {
         const est = (a.pool / a.users).toFixed(3);
         return `
           <div class="card">
             <div>
-              <div class="tags"><span class="tag">${a.country}</span><span class="tag tag-gold">Daily Pool: ${a.pool.toFixed(1)} Pi</span></div>
-              <h3>${a.title}</h3>
+              <div class="tags"><span class="tag">${escHtml(a.country)}</span><span class="tag tag-gold">Daily Pool: ${a.pool.toFixed(1)} Pi</span></div>
+              <h3>${escHtml(a.title)}</h3>
               <p>Active Check-Ins: <strong>${a.users} Pioneers</strong> • Today's Est. Reward: <strong>+${est} Pi</strong></p>
             </div>
             <button class="${a.checked ? 'btn-sec' : 'btn-gold'}" onclick="startBroadcast('${a.id}')" ${a.checked ? 'disabled' : ''}>
@@ -637,18 +913,19 @@
             </button>
           </div>
         `;
-      }).join("");
+      }).join("") : `<p class="empty-note">No projects are open for funding in ${escHtml(cur)} right now.</p>`;
 
-      // 6. Shortlist Noticeboard
-      document.getElementById("shortlistBody").innerHTML = shortlistRecords.map(r => `
+      // 6. Shortlist Noticeboard (selected country only)
+      const cShort = shortlistRecords.filter(r => r.country === cur);
+      document.getElementById("shortlistBody").innerHTML = cShort.length ? cShort.map(r => `
         <tr>
-          <td><strong>${r.name}</strong></td>
-          <td>${r.project}</td>
-          <td>${r.skill}</td>
-          <td class="c-gold"><strong>${r.role}</strong></td>
-          <td><span class="tag tag-green">${r.status}</span></td>
+          <td><strong>${escHtml(r.name)}</strong></td>
+          <td>${escHtml(r.project)}</td>
+          <td>${escHtml(r.skill)}</td>
+          <td class="c-gold"><strong>${escHtml(r.role)}</strong></td>
+          <td><span class="tag tag-green">${escHtml(r.status)}</span></td>
         </tr>
-      `).join("");
+      `).join("") : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No shortlisted candidates for ${escHtml(cur)} yet.</td></tr>`;
 
       updateDashboardNumbers();
     }
@@ -662,13 +939,22 @@
         notify("Please enter Country, Ministry, and Project Title.", "t-err");
         return;
       }
-      registeredCountries.unshift({ country, ministry, status: "Newly Registered", announcedCount: 1, projects: [title] });
-      ballots.unshift({ id: "b_" + Date.now(), country, sector: "Infrastructure", title, budget: target + " Pi", status: "VOTING", votes: 1, voted: false });
+      const existing = registeredCountries.find(c => c.country.toLowerCase() === country.toLowerCase());
+      let name = country;
+      if (existing) {
+        existing.projects.push(title);
+        existing.announcedCount += 1;
+        name = existing.country;
+      } else {
+        registeredCountries.push({ country, ministry, status: "Newly Registered", announcedCount: 1, projects: [title] });
+      }
+      ballots.unshift({ id: "b_" + Date.now(), country: name, sector: "Infrastructure", title, budget: target + " Pi", status: "VOTING", votes: 1, voted: false });
       document.getElementById("regCountry").value = "";
       document.getElementById("regMinistry").value = "";
       document.getElementById("regProjTitle").value = "";
+      activeCountry = name;
       renderAll();
-      notify(`${country} (${ministry}) registered! Project "${title}" is now live in Tab 2: Budget Vote.`, "t-ok");
+      notify(`${name} (${ministry}) registered! Project "${title}" is now live in Tab 2: Budget Vote.`, "t-ok");
     }
 
     function castVote(id) {
@@ -751,9 +1037,12 @@
         return;
       }
       document.getElementById("bList").innerHTML += `<div style="padding:6px 0; border-bottom:1px solid rgba(255,255,255,.1);">✓ <strong>${name}</strong> (${rel} • ${share}% Share) — Skill: ${qual}</div>`;
+      const cEntry = registeredCountries.find(c => c.country === activeCountry);
+      const firstProject = cEntry && cEntry.projects[0] ? cEntry.projects[0] : "Infrastructure Project";
       shortlistRecords.unshift({
         name: `${name} (${rel})`,
-        project: "Rwanda • Nyamagabe Solar Mini-Grid",
+        country: activeCountry,
+        project: `${activeCountry} • ${firstProject}`,
         skill: qual,
         role: "Priority Project Specialist (" + qual + ")",
         status: "Shortlisted — Auto-Matched"
@@ -770,6 +1059,9 @@
       try { sessionStorage.setItem("picivic_session", JSON.stringify({ sessionToken: token, user })); } catch (e) {}
       document.getElementById("userDisplay").textContent = `@${user.username} (${runtimeEnv})`;
       document.getElementById("authBtn").textContent = `@${user.username}`;
+      homeCountry = resolveUserCountry(user);
+      document.getElementById("userSub").textContent = `Country (auto): ${homeCountry}`;
+      setActiveCountry(homeCountry);
     }
 
     function onIncompletePaymentFound(payment) {
@@ -780,10 +1072,8 @@
 
     async function signInWithPi() {
       if (!window.Pi) {
-        verifiedUser = { username: "duseismael_demo", uid: "demo" };
-        document.getElementById("userDisplay").textContent = "@duseismael_demo (Web Demo)";
-        document.getElementById("authBtn").textContent = "@duseismael_demo";
-        notify("Signed in via Web Demo Mode (open in Pi Browser for Mainnet/Testnet).", "t-info");
+        const du = applyDemoSession();
+        notify(`Signed in via Web Demo Mode as @${du.username} • showing ${activeCountry} (open in Pi Browser for Mainnet/Testnet).`, "t-info");
         return;
       }
       try {
@@ -808,7 +1098,12 @@
       currentAsset = assets.find(a => a.id === id);
       document.getElementById("modalModeTag").textContent = `Pi Network ${runtimeEnv} Stake`;
       document.getElementById("mTitle").textContent = currentAsset.title;
-      document.getElementById("mSub").textContent = `${currentAsset.country} • Est. Yield: ${currentAsset.apy} • Cap: ${currentAsset.cap} Pi`;
+      let who = "";
+      if (!window.Pi || runtimeEnv === "DEMO") {
+        const id = verifiedUser || buildDemoIdentity();
+        who = ` • Staking as: @${id.username} (${id.email})`;
+      }
+      document.getElementById("mSub").textContent = `${currentAsset.country} • Est. Yield: ${currentAsset.apy} • Cap: ${currentAsset.cap} Pi${who}`;
       document.getElementById("payModal").style.display = "flex";
     }
 
@@ -817,14 +1112,16 @@
       if (isNaN(amount) || amount <= 0) return;
 
       if (!window.Pi || runtimeEnv === "DEMO") {
+        if (!verifiedUser) applyDemoSession(); // Demo stake is always tied to the active demo identity
+        const demoWho = verifiedUser.email || ("@" + verifiedUser.username);
         currentAsset.raised += amount;
         if (currentAsset.raised >= currentAsset.target) currentAsset.status = "OPERATIONAL";
         portfolio.equity += amount;
         portfolio.positions.unshift({ title: currentAsset.title, staked: amount, status: currentAsset.status === "OPERATIONAL" ? "Full Funded & Generating Yield" : "Active Co-Investor", earned: 0 });
-        recordTx("Stake: " + currentAsset.title, "+" + amount.toFixed(2) + " Pi", "Demo Confirmed");
+        recordTx("Stake: " + currentAsset.title + " (@" + verifiedUser.username + ")", "+" + amount.toFixed(2) + " Pi", "Demo Confirmed • " + demoWho);
         renderAll();
         document.getElementById("payModal").style.display = "none";
-        notify(`[Web Demo] Staked ${amount} Pi into "${currentAsset.title}"! View in Tab 5.`, "t-ok");
+        notify(`[Web Demo] @${verifiedUser.username} staked ${amount} Pi into "${currentAsset.title}"! View in Tab 5.`, "t-ok");
         return;
       }
 
@@ -868,7 +1165,14 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       detectEnvironment();
+      activeCountry = resolveUserCountry(null); // default view before sign-in: device region, else first registered country
       renderAll();
+      renderDocsLibrary();
+      document.getElementById("countryChips").addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip");
+        if (chip) setActiveCountry(chip.getAttribute("data-country"));
+      });
+      document.getElementById("userSub").textContent = `Default country view (device): ${activeCountry}`;
       fetch(PAYMENT_BACKEND_URL + "/").catch(() => {});
 
       try {
