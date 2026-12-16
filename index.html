@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://minepi.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://socialchain.app https://piappengine.com https://onrender.com;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://minepi.com https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://socialchain.app https://piappengine.com https://onrender.com https://dusengimana-github-io.onrender.com https://*.minepi.com https://*.pinet.com; frame-src https://*.minepi.com https://*.pinet.com;" />
   <title>PiCivic Legacy | Citizen Inclusion to Finance &amp; Generational Wealth</title>
-  <script src="https://minepi.com"></script>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
     :root {
       --bg: #080512;
@@ -520,14 +520,13 @@
   <script src="documents.js"></script>
   <script>
     const APP_STUDIO_AUTH_URL = "https://piappengine.com";
-    const PAYMENT_BACKEND_URL = "https://onrender.com";
+    const PAYMENT_BACKEND_URL = "https://dusengimana-github-io.onrender.com";
 
     // Where "Switch to Testnet / Live Mainnet" sends the Pioneer so Pi Browser opens.
     // Replace with your own app's exact URLs if they differ.
-    const PI_MAINNET_URL = "https://pinet.com";
-    const PI_MAINNET_DEEPLINK = "pi://pinet.com";
-    const PI_TESTNET_URL = "https://minepi.com";
-    const PI_TESTNET_DEEPLINK = "pi://minepi.com";
+    const PI_MAINNET_URL = "https://apppiciviclegacy0618.pinet.com";
+    const PI_MAINNET_DEEPLINK = "pi://apppiciviclegacy0618.pinet.com";
+    const PI_TESTNET_URL = "https://sandbox.minepi.com"; // Sandbox needs the development URL set at develop.pinet.com
     let piInitDone = false;
 
     let runtimeEnv = "DEMO"; // MAINNET | TESTNET | DEMO
@@ -774,36 +773,51 @@
 
     function detectEnvironment() {
       const host = (window.location.hostname || "").toLowerCase();
-      const ua = navigator.userAgent || "";
-      const inPiBrowser = /PiBrowser/i.test(ua);
-      let fromSandbox = false;
+      const inPiBrowser = /PiBrowser/i.test(navigator.userAgent || "");
+      let inSandboxFrame = false;
       try {
-        fromSandbox = /minepi\.com/i.test(document.referrer || "") ||
-          (window.location.ancestorOrigins && Array.from(window.location.ancestorOrigins).some(o => /minepi\.com/i.test(o)));
+        inSandboxFrame = !!(window.location.ancestorOrigins && Array.from(window.location.ancestorOrigins).some(o => /minepi\.com/i.test(o)));
       } catch (e) {}
       const badge = document.getElementById("envBadge");
-      if (host.includes("sandbox") || host.endsWith("minepi.com") || host === "localhost" || host === "127.0.0.1" || fromSandbox) {
-        runtimeEnv = "TESTNET";
-        badge.className = "env-badge env-testnet";
-        badge.textContent = "Environment: Pi Testnet (Sandbox)";
-      } else if (host.endsWith("pinet.com") || inPiBrowser) {
+      if (host.endsWith("pinet.com")) {
         runtimeEnv = "MAINNET";
-        badge.className = "env-badge env-mainnet";
-        badge.textContent = "Environment: Pi Mainnet (Live)";
+      } else if (host.includes("sandbox") || host.endsWith("minepi.com") || host === "localhost" || host === "127.0.0.1" || inSandboxFrame) {
+        runtimeEnv = "TESTNET";
+      } else if (inPiBrowser) {
+        runtimeEnv = "MAINNET";
       } else {
         runtimeEnv = "DEMO";
-        badge.className = "env-badge env-demo";
-        badge.textContent = "Environment: Web Demo Mode";
       }
+      if (runtimeEnv === "MAINNET") { badge.className = "env-badge env-mainnet"; badge.textContent = "Environment: Pi Mainnet (Live)"; }
+      else if (runtimeEnv === "TESTNET") { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Pi Testnet (Sandbox)"; }
+      else { badge.className = "env-badge env-demo"; badge.textContent = "Environment: Web Demo Mode"; }
     }
 
     // Real Pi flows are only possible when the SDK is present AND we are not in Web Demo Mode
     function effectiveEnv() { return (!window.Pi || runtimeEnv === "DEMO") ? "DEMO" : runtimeEnv; }
 
+    // If the <head> SDK tag was blocked or failed, try once more dynamically (only outside Web Demo Mode)
+    function loadPiSdk() {
+      return new Promise(resolve => {
+        if (window.Pi) return resolve(true);
+        const sc = document.createElement("script");
+        sc.src = "https://sdk.minepi.com/pi-sdk.js";
+        sc.onload = () => resolve(!!window.Pi);
+        sc.onerror = () => resolve(false);
+        document.head.appendChild(sc);
+        setTimeout(() => resolve(!!window.Pi), 6000);
+      });
+    }
+
+    // Silent ping: wakes the Render free-tier server so approve/complete are not late ("Payment Expired")
+    function wakeBackend() {
+      return fetch(PAYMENT_BACKEND_URL + "/", { mode: "no-cors", cache: "no-store" }).catch(() => {});
+    }
+
     function initPiSdk() {
       if (piInitDone || !window.Pi || runtimeEnv === "DEMO") return;
       try {
-        window.Pi.init(runtimeEnv === "TESTNET" ? { version: "2.0", sandbox: true } : { version: "2.0" });
+        window.Pi.init({ version: "2.0", sandbox: runtimeEnv === "TESTNET" });
         piInitDone = true;
       } catch (e) { console.error("Pi.init error", e); }
     }
@@ -1177,6 +1191,13 @@
         actions.className = "route-actions col";
         actions.innerHTML = `<button id="stakeBtn" class="btn-gold" onclick="confirmStake()">Invest on Testnet (Sandbox)</button>
           <button class="btn-green" onclick="switchToPiBrowser('MAINNET')">Switch to Live Mainnet (Pi Browser)</button>` + cancel;
+      } else if (/PiBrowser/i.test(navigator.userAgent || "")) {
+        // Pi Browser but the SDK is not available: never redirect (that only leads to the Pi welcome page)
+        prompt.style.display = "block";
+        prompt.textContent = "Pi Wallet is not available because the Pi SDK did not load. Reload the app, or continue in Demo Mode.";
+        actions.className = "route-actions col";
+        actions.innerHTML = `<button class="btn-green" onclick="window.location.reload()">Reload App</button>
+          <button id="stakeBtn" class="btn-gold" onclick="confirmStake()">Continue in Demo Mode</button>` + cancel;
       } else {
         // Case C: Standard web browser — Demo / Testnet / Mainnet
         prompt.style.display = "block";
@@ -1189,19 +1210,23 @@
     }
 
     function switchToPiBrowser(target) {
+      const isMain = target === "MAINNET";
       const amt = parseFloat(document.getElementById("piAmt").value);
-      const base = target === "MAINNET" ? PI_MAINNET_URL : PI_TESTNET_URL;
-      const deep = target === "MAINNET" ? PI_MAINNET_DEEPLINK : PI_TESTNET_DEEPLINK;
-      const label = target === "MAINNET" ? "Live Mainnet" : "Testnet (Sandbox)";
-      const sep = base.indexOf("?") >= 0 ? "&" : "?";
-      const q = currentAsset ? `${sep}resume=${encodeURIComponent(currentAsset.id)}${isNaN(amt) ? "" : "&amt=" + encodeURIComponent(amt)}` : "";
-      const webUrl = base + q;
-      const deepUrl = deep + q;
+      const base = isMain ? PI_MAINNET_URL : PI_TESTNET_URL;
+      const label = isMain ? "Live Mainnet" : "Testnet (Sandbox)";
+      let webUrl = base, deepUrl = null;
+      if (isMain) {
+        const q = currentAsset ? `?resume=${encodeURIComponent(currentAsset.id)}${isNaN(amt) ? "" : "&amt=" + encodeURIComponent(amt)}` : "";
+        webUrl = base + q;
+        deepUrl = PI_MAINNET_DEEPLINK + q;
+      }
       const notice = document.getElementById("routeNotice");
-      notice.innerHTML = `Opening Pi Browser for <strong>${label}</strong>… If nothing happens, open <a href="${escHtml(webUrl)}">${escHtml(webUrl)}</a> inside Pi Browser and tap <strong>Allow</strong> when asked to sign in and connect your wallet.`;
+      notice.innerHTML = isMain
+        ? `Opening your app in Pi Browser (<strong>${label}</strong>)… If nothing happens, open <a href="${escHtml(webUrl)}">${escHtml(webUrl)}</a> inside Pi Browser and tap <strong>Allow</strong> when asked.`
+        : `Opening the <strong>${label}</strong> at <a href="${escHtml(webUrl)}">${escHtml(webUrl)}</a>. Authorize it with the code shown there (Pi app → Pi Utilities → Authorize Sandbox), then run PiCivic Legacy inside it.`;
       notice.style.display = "block";
       const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
-      if (mobile) {
+      if (mobile && deepUrl) {
         window.location.href = deepUrl;
         setTimeout(() => { if (!document.hidden) window.location.href = webUrl; }, 1600);
       } else {
@@ -1262,40 +1287,58 @@
         if (!verifiedUser) return;
       }
       const btn = document.getElementById("stakeBtn");
-      btn.disabled = true;
+      const asset = currentAsset;
+      const origLabel = btn ? btn.textContent : "";
+      const restoreBtn = () => { if (btn) { btn.disabled = false; btn.textContent = origLabel; } };
+      if (btn) { btn.disabled = true; btn.textContent = "Waking server…"; }
       try {
-        await fetch(PAYMENT_BACKEND_URL + "/").catch(() => {});
+        notify("Preparing secure payment server (the first request can take up to a minute)…", "t-info");
+        await wakeBackend(); // the server must be awake BEFORE the Pi Wallet opens
+        if (btn) btn.textContent = "Opening Pi Wallet…";
         await window.Pi.createPayment(
-          { amount, memo: "PiCivic Legacy: " + currentAsset.title, metadata: { assetId: currentAsset.id, uid: verifiedUser?.uid } },
+          { amount, memo: "PiCivic Legacy: " + asset.title, metadata: { assetId: asset.id, uid: verifiedUser && verifiedUser.uid } },
           {
             onReadyForServerApproval: async (paymentId) => {
-              const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/approve", {
-                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId })
-              });
-              if (!r.ok) throw new Error("Approval failed");
+              try {
+                const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/approve", {
+                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId })
+                });
+                if (!r.ok) throw new Error("Approval failed (" + r.status + ")");
+              } catch (e) {
+                notify("Payment approval error: " + e.message, "t-err");
+                restoreBtn();
+              }
             },
             onReadyForServerCompletion: async (paymentId, txid) => {
-              const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/complete", {
-                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, txid })
-              });
-              if (!r.ok) throw new Error("Completion failed");
-              currentAsset.raised += amount;
-              if (currentAsset.raised >= currentAsset.target) currentAsset.status = "OPERATIONAL";
-              portfolio.equity += amount;
-              portfolio.positions.unshift({ title: currentAsset.title, staked: amount, status: "On-Chain Co-Investor", earned: 0 });
-              recordTx("Stake: " + currentAsset.title, "+" + amount.toFixed(2) + " Pi", "TxID: " + txid.slice(0, 10) + "...");
-              renderAll();
-              document.getElementById("payModal").style.display = "none";
-              notify(`Confirmed ${amount} Pi stake on ${runtimeEnv}!`, "t-ok");
+              try {
+                const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/complete", {
+                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, txid })
+                });
+                if (!r.ok) throw new Error("Completion failed (" + r.status + ")");
+                asset.raised += amount;
+                if (asset.raised >= asset.target) asset.status = "OPERATIONAL";
+                portfolio.equity += amount;
+                portfolio.positions.unshift({ title: asset.title, staked: amount, status: "On-Chain Co-Investor", earned: 0 });
+                recordTx("Stake: " + asset.title, "+" + amount.toFixed(2) + " Pi", "TxID: " + String(txid).slice(0, 10) + "...");
+                renderAll();
+                closePayModal();
+                restoreBtn();
+                // Back to the app's home page so the Pioneer can keep going
+                openTab("t1", document.querySelectorAll(".tab")[0]);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                notify(`Confirmed ${amount} Pi stake on ${runtimeEnv}! You are back on the home page — see "My Investments" for the ledger.`, "t-ok");
+              } catch (e) {
+                notify("Payment completion error: " + e.message, "t-err");
+                restoreBtn();
+              }
             },
-            onCancel: () => notify("Payment cancelled.", "t-info"),
-            onError: (e) => notify("Payment error: " + e.message, "t-err")
+            onCancel: () => { notify("Payment cancelled.", "t-info"); restoreBtn(); },
+            onError: (e) => { notify("Payment error: " + ((e && e.message) || e), "t-err"); restoreBtn(); }
           }
         );
       } catch (e) {
-        notify("Error: " + e.message, "t-err");
-      } finally {
-        btn.disabled = false;
+        notify("Error: " + ((e && e.message) || e), "t-err");
+        restoreBtn();
       }
     }
 
@@ -1309,7 +1352,7 @@
         if (chip) setActiveCountry(chip.getAttribute("data-country"));
       });
       document.getElementById("userSub").textContent = `Default country view (device): ${activeCountry}`;
-      fetch(PAYMENT_BACKEND_URL + "/").catch(() => {});
+      wakeBackend();
 
       try {
         const saved = JSON.parse(sessionStorage.getItem("picivic_session") || "null");
@@ -1318,6 +1361,7 @@
         }
       } catch (e) {}
 
+      if (runtimeEnv !== "DEMO" && !window.Pi) await loadPiSdk();
       if (effectiveEnv() !== "DEMO") {
         initPiSdk();
         let loggedOut = false;
