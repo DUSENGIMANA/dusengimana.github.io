@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://minepi.com https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://socialchain.app https://piappengine.com https://onrender.com https://dusengimana-github-io.onrender.com https://*.minepi.com https://*.pinet.com; frame-src https://*.minepi.com https://*.pinet.com;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://minepi.com https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://socialchain.app https://piappengine.com https://*.piappengine.com https://onrender.com https://dusengimana-github-io.onrender.com https://*.minepi.com https://*.pinet.com; frame-src https://*.minepi.com https://*.pinet.com;" />
   <title>PiCivic Legacy | Citizen Inclusion to Finance &amp; Generational Wealth</title>
   <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
@@ -814,6 +814,14 @@
       return fetch(PAYMENT_BACKEND_URL + "/", { mode: "no-cors", cache: "no-store" }).catch(() => {});
     }
 
+    // Turns the browser's "Failed to fetch" into something a Pioneer/developer can act on
+    function netErr(e) {
+      const m = (e && e.message) || String(e);
+      return /failed to fetch|networkerror|load failed|aborted/i.test(m)
+        ? "could not reach the server (it may still be waking up, or CORS is not enabled for " + window.location.origin + ")"
+        : m;
+    }
+
     function initPiSdk() {
       if (piInitDone || !window.Pi || runtimeEnv === "DEMO") return;
       try {
@@ -1111,7 +1119,7 @@
       document.getElementById("userDisplay").textContent = `@${user.username} (${runtimeEnv})`;
       document.getElementById("authBtn").textContent = `@${user.username}`;
       homeCountry = resolveUserCountry(user);
-      document.getElementById("userSub").textContent = `Country (auto): ${homeCountry}`;
+      document.getElementById("userSub").textContent = `Country (auto): ${homeCountry}` + (user.serverVerified === false ? " • Pi sign-in OK (server verification pending)" : "");
       document.getElementById("logoutBtn").style.display = "inline-block";
       setActiveCountry(homeCountry);
     }
@@ -1134,20 +1142,40 @@
         return;
       }
       try {
-        notify("Authenticating with Pi Network...", "t-info");
+        notify("Authenticating with Pi Network... tap Allow when Pi asks.", "t-info");
         initPiSdk();
-        const auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
-        const res = await fetch(APP_STUDIO_AUTH_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ accessToken: auth.accessToken })
-        });
-        if (!res.ok) throw new Error("App Studio verification failed (" + res.status + ")");
-        const data = await res.json();
-        applyVerifiedSession(data.sessionToken, data.user);
-        notify(`Verified on ${runtimeEnv} as @${data.user.username}!`, "t-ok");
+        let auth;
+        try {
+          auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
+        } catch (e) {
+          throw new Error("Pi sign-in was not completed (" + ((e && e.message) || "tap Allow in the Pi permission screen") + ")");
+        }
+        let user = auth && auth.user ? auth.user : null;
+        let token = null, verified = false;
+        try {
+          const ctl = new AbortController();
+          const tm = setTimeout(() => ctl.abort(), 8000);
+          const res = await fetch(APP_STUDIO_AUTH_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accessToken: auth.accessToken }),
+            signal: ctl.signal
+          });
+          clearTimeout(tm);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (data && data.user && data.user.username) { token = data.sessionToken; user = data.user; verified = true; }
+        } catch (e) {
+          console.warn("App Studio verification unavailable:", e);
+        }
+        if (!user || !user.username) throw new Error("Pi did not return a username. Please try again.");
+        user.serverVerified = verified;
+        applyVerifiedSession(token || "pi-client-session", user);
+        notify(verified
+          ? `Verified on ${runtimeEnv} as @${user.username}!`
+          : `Signed in on ${runtimeEnv} as @${user.username}. (Server verification service not reachable yet — you can continue.)`, "t-ok");
       } catch (err) {
-        notify("Sign-in notice: " + (err.message || "Retry in Pi Browser"), "t-err");
+        notify("Sign-in notice: " + netErr(err), "t-err");
       }
     }
 
@@ -1222,8 +1250,8 @@
       }
       const notice = document.getElementById("routeNotice");
       notice.innerHTML = isMain
-        ? `Opening your app in Pi Browser (<strong>${label}</strong>)… If nothing happens, open <a href="${escHtml(webUrl)}">${escHtml(webUrl)}</a> inside Pi Browser and tap <strong>Allow</strong> when asked.`
-        : `Opening the <strong>${label}</strong> at <a href="${escHtml(webUrl)}">${escHtml(webUrl)}</a>. Authorize it with the code shown there (Pi app → Pi Utilities → Authorize Sandbox), then run PiCivic Legacy inside it.`;
+        ? `Opening PiCivic Legacy in Pi Browser (<strong>${label}</strong>)… If it does not open by itself, <a href="${escHtml(webUrl)}"><strong>tap here to open it</strong></a>, then tap <strong>Allow</strong>.`
+        : `Opening the Pi <strong>${label}</strong>… If it does not open by itself, <a href="${escHtml(webUrl)}"><strong>tap here</strong></a>. Authorize it with the code shown there (Pi app → Pi Utilities → Authorize Sandbox).`;
       notice.style.display = "block";
       const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
       if (mobile && deepUrl) {
@@ -1250,8 +1278,13 @@
       } catch (e) {}
     }
 
-    function openPayModal(id) {
+    async function openPayModal(id) {
       currentAsset = assets.find(a => a.id === id);
+      if (!currentAsset) return;
+      if (effectiveEnv() !== "DEMO" && !verifiedUser) {
+        await signInWithPi();           // opens Pi's Allow screen
+        if (!verifiedUser) return;      // sign-in failed: the reason is already shown
+      }
       document.getElementById("modalModeTag").textContent = `Pi Network ${effectiveEnv()} Stake`;
       document.getElementById("mTitle").textContent = currentAsset.title;
       let who = "";
@@ -1305,7 +1338,7 @@
                 });
                 if (!r.ok) throw new Error("Approval failed (" + r.status + ")");
               } catch (e) {
-                notify("Payment approval error: " + e.message, "t-err");
+                notify("Payment approval error: " + netErr(e), "t-err");
                 restoreBtn();
               }
             },
@@ -1328,7 +1361,7 @@
                 window.scrollTo({ top: 0, behavior: "smooth" });
                 notify(`Confirmed ${amount} Pi stake on ${runtimeEnv}! You are back on the home page — see "My Investments" for the ledger.`, "t-ok");
               } catch (e) {
-                notify("Payment completion error: " + e.message, "t-err");
+                notify("Payment completion error: " + netErr(e), "t-err");
                 restoreBtn();
               }
             },
