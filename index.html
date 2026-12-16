@@ -519,7 +519,6 @@
 
   <script src="documents.js"></script>
   <script>
-    const APP_STUDIO_AUTH_URL = "https://piappengine.com";
     const PAYMENT_BACKEND_URL = "https://dusengimana-github-io.onrender.com";
 
     // Where "Switch to Testnet / Live Mainnet" sends the Pioneer so Pi Browser opens.
@@ -811,9 +810,28 @@
       });
     }
 
-    // Silent ping: wakes the Render free-tier server so approve/complete are not late ("Payment Expired")
-    function wakeBackend() {
-      return fetch(PAYMENT_BACKEND_URL + "/", { mode: "no-cors", cache: "no-store" }).catch(() => {});
+    // Verify that the real Render API is reachable before opening the Pi payment flow.
+    // Unlike no-cors, this checks the HTTP status and reports backend/CORS failures.
+    async function wakeBackend() {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 60000);
+      try {
+        const response = await fetch(PAYMENT_BACKEND_URL + "/", {
+          method: "GET",
+          mode: "cors",
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error("Payment server returned HTTP " + response.status);
+        const health = await response.json().catch(() => ({}));
+        if (health.status !== "online") throw new Error("Payment server health check did not return online status");
+        return health;
+      } catch (error) {
+        if (error.name === "AbortError") throw new Error("Payment server did not respond within 60 seconds. Check Render deployment and service status.");
+        throw new Error(netErr(error));
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     // Turns the browser's "Failed to fetch" into something a Pioneer/developer can act on
@@ -1081,11 +1099,15 @@
         notify("No available yield balance to withdraw right now.", "t-err");
         return;
       }
+      if (effectiveEnv() !== "DEMO") {
+        notify("Real Pi payouts are not enabled yet. App-to-User transfers require an approved Pi Outgoing Wallet and a secure server-side payout implementation. Your displayed balance has not been deducted.", "t-err");
+        return;
+      }
       const amt = portfolio.withdrawableYield.toFixed(3);
       const user = verifiedUser ? "@" + verifiedUser.username : "@pioneer";
       portfolio.withdrawableYield = 0;
-      recordTx("Yield Payout to Personal Pi Wallet (" + user + ")", "-" + amt + " Pi", runtimeEnv === "DEMO" ? "Demo Payout Sent" : "Queued for Pi Wallet Payout");
-      notify(`Success! ${amt} Pi yield payout initiated to ${user}'s Pi Network Wallet.`, "t-ok");
+      recordTx("Demo Yield Payout (" + user + ")", "-" + amt + " Pi", "Web Demo only — no blockchain transfer");
+      notify(`[Web Demo] ${amt} Pi demo yield payout recorded. No real Pi was transferred.`, "t-ok");
     }
 
     function addBeneficiary() {
@@ -1117,7 +1139,7 @@
     function applyVerifiedSession(token, user) {
       sessionToken = token;
       verifiedUser = user;
-      try { sessionStorage.setItem("picivic_session", JSON.stringify({ sessionToken: token, user })); } catch (e) {}
+      // Do not persist a Pi access token or a client-only sign-in as a trusted session.
       document.getElementById("userDisplay").textContent = `@${user.username} (${runtimeEnv})`;
       document.getElementById("authBtn").textContent = `@${user.username}`;
       homeCountry = resolveUserCountry(user);
@@ -1167,30 +1189,40 @@
         } catch (e) {
           throw new Error("Pi sign-in was not completed (" + ((e && e.message) || "tap Allow in the Pi permission screen") + ")");
         }
-        let user = auth && auth.user ? auth.user : null;
-        let token = null, verified = false;
+        let user = auth && auth.user ? { ...auth.user } : null;
+        let verified = false;
+        if (!user || !user.username || !auth.accessToken) {
+          throw new Error("Pi did not return the username and access token required for sign-in.");
+        }
         try {
           const ctl = new AbortController();
-          const tm = setTimeout(() => ctl.abort(), 8000);
-          const res = await fetch(APP_STUDIO_AUTH_URL, {
+          const tm = setTimeout(() => ctl.abort(), 20000);
+          const res = await fetch(PAYMENT_BACKEND_URL + "/api/verify", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ accessToken: auth.accessToken }),
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + auth.accessToken
+            },
+            body: JSON.stringify({ network: runtimeEnv }),
             signal: ctl.signal
           });
           clearTimeout(tm);
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          if (data && data.user && data.user.username) { token = data.sessionToken; user = data.user; verified = true; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.verified !== true || !data.username) {
+            throw new Error(data.error ? JSON.stringify(data.error) : "Backend identity verification failed (HTTP " + res.status + ")");
+          }
+          // Use the identity confirmed by Pi Platform API, not only the browser response.
+          user.username = data.username;
+          if (data.uid) user.uid = data.uid;
+          verified = true;
         } catch (e) {
-          console.warn("App Studio verification unavailable:", e);
+          console.warn("Pi backend identity verification unavailable:", e);
         }
-        if (!user || !user.username) throw new Error("Pi did not return a username. Please try again.");
         user.serverVerified = verified;
-        applyVerifiedSession(token || "pi-client-session", user);
+        applyVerifiedSession(verified ? "pi-server-verified" : "pi-client-session", user);
         notify(verified
-          ? `Verified on ${runtimeEnv} as @${user.username}!`
-          : `Signed in on ${runtimeEnv} as @${user.username}. (Server verification service not reachable yet — you can continue.)`, "t-ok");
+          ? `Pi identity verified by your ${runtimeEnv} backend as @${user.username}!`
+          : `Pi sign-in succeeded as @${user.username}, but your backend could not verify the session. Payment must still pass server approval and completion.`, "t-ok");
       } catch (err) {
         notify("Sign-in notice: " + netErr(err), "t-err");
       }
@@ -1342,8 +1374,8 @@
       const restoreBtn = () => { if (btn) { btn.disabled = false; btn.textContent = origLabel; } };
       if (btn) { btn.disabled = true; btn.textContent = "Waking server…"; }
       try {
-        notify("Preparing secure payment server (the first request can take up to a minute)…", "t-info");
-        await wakeBackend(); // the server must be awake BEFORE the Pi Wallet opens
+        notify("Checking the secure Pi payment server before opening your wallet…", "t-info");
+        await wakeBackend(); // Do not open Pi Wallet unless the backend health check succeeds.
         if (btn) btn.textContent = "Opening Pi Wallet…";
         await window.Pi.createPayment(
           { amount, memo: "PiCivic Legacy: " + asset.title, metadata: { assetId: asset.id, uid: verifiedUser && verifiedUser.uid } },
@@ -1417,7 +1449,8 @@
           }
         );
       } catch (e) {
-        notify("Error: " + ((e && e.message) || e), "t-err");
+        console.error("Investment start error:", e);
+        notify("Investment could not start: " + ((e && e.message) || e), "t-err");
         restoreBtn();
       }
     }
@@ -1432,21 +1465,17 @@
         if (chip) setActiveCountry(chip.getAttribute("data-country"));
       });
       document.getElementById("userSub").textContent = `Default country view (device): ${activeCountry}`;
-      wakeBackend();
+      wakeBackend().catch(error => console.warn("Payment backend is not ready yet:", error));
 
-      try {
-        const saved = JSON.parse(sessionStorage.getItem("picivic_session") || "null");
-        if (saved && saved.sessionToken && saved.user) {
-          applyVerifiedSession(saved.sessionToken, saved.user);
-        }
-      } catch (e) {}
+      // Clear legacy cached sign-in records; a Pi session must be freshly authenticated
+      // and checked by this app's backend on Connect/Invest.
+      try { sessionStorage.removeItem("picivic_session"); } catch (e) {}
 
       if (runtimeEnv !== "DEMO" && !window.Pi) await loadPiSdk();
       if (effectiveEnv() !== "DEMO") {
         initPiSdk();
-        let loggedOut = false;
-        try { loggedOut = sessionStorage.getItem("picivic_logged_out") === "1"; } catch (e) {}
-        if (!verifiedUser && !loggedOut) await signInWithPi(); // automatic attempt; the Connect button still works
+        // Authentication is started by an explicit Connect or Invest action,
+        // so Pi Browser presents its permission/payment flow in the right context.
       } else if (!verifiedUser) {
         document.getElementById("userDisplay").textContent = "Web Visitor (Demo Ready)";
         if (runtimeEnv !== "DEMO") notify("Pi SDK was not detected here, so wallet actions run in demo fallback. Check the Pi SDK <script> tag in <head>.", "t-err");
