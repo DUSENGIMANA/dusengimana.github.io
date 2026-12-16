@@ -124,6 +124,12 @@
     .stat-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .mini-list { padding-left: 18px; font-size: 12px; color: #e2e8f0; display: flex; flex-direction: column; gap: 4px; }
     .empty-note { font-size: 13px; color: #94a3b8; }
+    .route-box { background: rgba(245,158,11,.10); border: 1px solid rgba(245,158,11,.45); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: #fde68a; font-weight: 600; }
+    .route-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .route-actions.col { flex-direction: column; }
+    .route-actions.col button { width: 100%; }
+    .route-notice { display: none; font-size: 12px; color: #fcd34d; background: rgba(0,0,0,.25); border-radius: 10px; padding: 10px 12px; word-break: break-all; }
+    .route-notice a { color: #fbbf24; }
 
     /* Documents library & paper reader */
     #docReader { display: none; flex-direction: column; gap: 14px; }
@@ -159,7 +165,7 @@
 
     /* Modals */
     .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.84); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px; }
-    .modal-box { background: #191036; border: 1px solid var(--gold); border-radius: 18px; max-width: 440px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.75); }
+    .modal-box { background: #191036; border: 1px solid var(--gold); border-radius: 18px; max-width: 440px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.75); max-height: 92vh; overflow-y: auto; }
 
     footer { border-top: 1px solid var(--bdr); padding: 22px 18px; text-align: center; font-size: 12px; color: #c4b5fd; background: #06040e; }
     footer a { color: var(--gold2); text-decoration: none; font-weight: 700; }
@@ -179,7 +185,8 @@
 
       <div class="controls">
         <span id="envBadge" class="env-badge env-demo">Detecting Environment...</span>
-        <button id="authBtn" onclick="signInWithPi()" class="btn-gold">Sign In with Pi</button>
+        <button id="authBtn" onclick="signInWithPi()" class="btn-gold">Connect to Pi Wallet</button>
+        <button id="logoutBtn" onclick="logoutPi()" class="btn-sec" style="display:none;">Logout</button>
       </div>
     </div>
   </header>
@@ -222,7 +229,7 @@
       <button class="tab" onclick="openTab('t3',this)">3. Civic Assets &amp; Status</button>
       <button class="tab" onclick="openTab('t4',this)">4. Daily Ad Check-In</button>
       <button class="tab" onclick="openTab('t5',this)">5. My Investments &amp; Withdraw</button>
-      <button class="tab" onclick="openTab('t6',this)">6. Legacy &amp; Shortlist Board</button>
+      <button class="tab" onclick="openTab('t6',this)">6. Heritage &amp; Shortlist Board</button>
       <button class="tab" onclick="openTab('t7',this)">7. Whitepaper &amp; Rules</button>
     </nav>
 
@@ -354,11 +361,11 @@
       </div>
     </section>
 
-    <!-- TAB 6: Legacy VAULT & RECRUITMENT NOTICEBOARD -->
+    <!-- TAB 6: HERITAGE VAULT & RECRUITMENT NOTICEBOARD -->
     <section id="t6" class="panel">
       <div class="hero">
         <span class="eye">Generational Family Inheritance &amp; Merit-Based Shortlist Wall</span>
-        <h2>Household Legacy Vault &amp; Official Recruitment Noticeboard</h2>
+        <h2>Household Heritage Vault &amp; Official Recruitment Noticeboard</h2>
         <p>Designate your legal spouse, children, or next of kin to inherit your lifetime infrastructure yields, and check the official automated shortlist assigning qualified investors &amp; heirs to project roles.</p>
       </div>
 
@@ -478,14 +485,16 @@
         <button onclick="document.getElementById('payModal').style.display='none'" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">&times;</button>
       </div>
       <p id="mSub" style="font-size:12px; color:#cbd5e1;"></p>
+      <div id="routePrompt" class="route-box" style="display:none;"></div>
       <div class="field">
         <label>Contribution Amount (Pi)</label>
         <input id="piAmt" type="number" step="0.1" min="0.1" value="0.5" />
       </div>
-      <div style="display:flex; gap:10px;">
+      <div id="routeActions" class="route-actions">
         <button onclick="document.getElementById('payModal').style.display='none'" class="btn-sec" style="width:38%;">Cancel</button>
-        <button id="stakeBtn" onclick="confirmStake()" class="btn-gold" style="width:62%;">Confirm &amp; Pay Pi</button>
+        <button id="stakeBtn" onclick="confirmStake()" class="btn-gold" style="width:58%;">Confirm &amp; Pay Pi</button>
       </div>
+      <div id="routeNotice" class="route-notice"></div>
     </div>
   </div>
 
@@ -512,6 +521,14 @@
   <script>
     const APP_STUDIO_AUTH_URL = "https://piappengine.com";
     const PAYMENT_BACKEND_URL = "https://onrender.com";
+
+    // Where "Switch to Testnet / Live Mainnet" sends the Pioneer so Pi Browser opens.
+    // Replace with your own app's exact URLs if they differ.
+    const PI_MAINNET_URL = "https://pinet.com";
+    const PI_MAINNET_DEEPLINK = "pi://pinet.com";
+    const PI_TESTNET_URL = "https://minepi.com";
+    const PI_TESTNET_DEEPLINK = "pi://minepi.com";
+    let piInitDone = false;
 
     let runtimeEnv = "DEMO"; // MAINNET | TESTNET | DEMO
     let sessionToken = null;
@@ -590,7 +607,8 @@
       if (user) {
         found = matchRegistered(user.kycCountry) || matchRegistered(user.country) ||
                 matchRegistered(ISO_TO_COUNTRY[String(user.countryCode || "").toUpperCase()]) ||
-                matchRegistered(countryFromEmail(user.email));
+                matchRegistered(countryFromEmail(user.email)) ||
+                matchRegistered(/^duseismael/i.test(String(user.username || "")) ? "Rwanda" : null);
       }
       if (!found) { try { found = matchRegistered(TZ_TO_COUNTRY[Intl.DateTimeFormat().resolvedOptions().timeZone]); } catch (e) {} }
       if (!found) { try { found = matchRegistered(ISO_TO_COUNTRY[String((navigator.language || "").split("-")[1] || "").toUpperCase()]); } catch (e) {} }
@@ -636,6 +654,7 @@
       homeCountry = resolveUserCountry(user);
       document.getElementById("userDisplay").textContent = `@${user.username} (Web Demo)`;
       document.getElementById("userSub").textContent = `${user.email} • Country (from email): ${homeCountry}`;
+      document.getElementById("logoutBtn").style.display = "inline-block";
       document.getElementById("authBtn").textContent = `@${user.username}`;
       setActiveCountry(homeCountry);
       return user;
@@ -708,7 +727,7 @@
 
     function docNavHtml(i) {
       const hasPrev = i > 0, hasNext = i < docsList.length - 1;
-      return `<button class="btn-sec" onclick="closeDoc()">&larr; Previous: Documents List</button>
+      return `<button class="btn-sec" onclick="closeDoc()">&larr; Back to Overview</button>
         <button class="btn-gold" onclick="goHome()">&#8962; Back to Home Page</button>
         <span class="spacer"></span>
         <button class="btn-sec" ${hasPrev ? "" : "disabled"} onclick="openDoc(${i - 1})">&#9664; Previous Doc</button>
@@ -754,13 +773,20 @@
     }
 
     function detectEnvironment() {
-      const host = window.location.hostname;
+      const host = (window.location.hostname || "").toLowerCase();
+      const ua = navigator.userAgent || "";
+      const inPiBrowser = /PiBrowser/i.test(ua);
+      let fromSandbox = false;
+      try {
+        fromSandbox = /minepi\.com/i.test(document.referrer || "") ||
+          (window.location.ancestorOrigins && Array.from(window.location.ancestorOrigins).some(o => /minepi\.com/i.test(o)));
+      } catch (e) {}
       const badge = document.getElementById("envBadge");
-      if (host.includes("sandbox") || host === "localhost" || host === "127.0.0.1") {
+      if (host.includes("sandbox") || host.endsWith("minepi.com") || host === "localhost" || host === "127.0.0.1" || fromSandbox) {
         runtimeEnv = "TESTNET";
         badge.className = "env-badge env-testnet";
         badge.textContent = "Environment: Pi Testnet (Sandbox)";
-      } else if (window.Pi) {
+      } else if (host.endsWith("pinet.com") || inPiBrowser) {
         runtimeEnv = "MAINNET";
         badge.className = "env-badge env-mainnet";
         badge.textContent = "Environment: Pi Mainnet (Live)";
@@ -769,6 +795,17 @@
         badge.className = "env-badge env-demo";
         badge.textContent = "Environment: Web Demo Mode";
       }
+    }
+
+    // Real Pi flows are only possible when the SDK is present AND we are not in Web Demo Mode
+    function effectiveEnv() { return (!window.Pi || runtimeEnv === "DEMO") ? "DEMO" : runtimeEnv; }
+
+    function initPiSdk() {
+      if (piInitDone || !window.Pi || runtimeEnv === "DEMO") return;
+      try {
+        window.Pi.init(runtimeEnv === "TESTNET" ? { version: "2.0", sandbox: true } : { version: "2.0" });
+        piInitDone = true;
+      } catch (e) { console.error("Pi.init error", e); }
     }
 
     function updateDashboardNumbers() {
@@ -803,7 +840,7 @@
     function recordTx(act, amt, st) {
       portfolio.txs.unshift({
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        env: runtimeEnv,
+        env: effectiveEnv(),
         act,
         amt,
         st
@@ -1061,6 +1098,7 @@
       document.getElementById("authBtn").textContent = `@${user.username}`;
       homeCountry = resolveUserCountry(user);
       document.getElementById("userSub").textContent = `Country (auto): ${homeCountry}`;
+      document.getElementById("logoutBtn").style.display = "inline-block";
       setActiveCountry(homeCountry);
     }
 
@@ -1071,14 +1109,19 @@
     }
 
     async function signInWithPi() {
-      if (!window.Pi) {
+      if (verifiedUser) {
+        notify(`Already connected as @${verifiedUser.username}. Use Logout to sign out.`, "t-info");
+        return;
+      }
+      try { sessionStorage.removeItem("picivic_logged_out"); } catch (e) {}
+      if (effectiveEnv() === "DEMO") {
         const du = applyDemoSession();
         notify(`Signed in via Web Demo Mode as @${du.username} • showing ${activeCountry} (open in Pi Browser for Mainnet/Testnet).`, "t-info");
         return;
       }
       try {
         notify("Authenticating with Pi Network...", "t-info");
-        await window.Pi.init({ version: "2.0" });
+        initPiSdk();
         const auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
         const res = await fetch(APP_STUDIO_AUTH_URL, {
           method: "POST",
@@ -1094,16 +1137,105 @@
       }
     }
 
+    function logoutPi() {
+      sessionToken = null;
+      verifiedUser = null;
+      homeCountry = null;
+      try {
+        sessionStorage.removeItem("picivic_session");
+        sessionStorage.setItem("picivic_logged_out", "1");
+      } catch (e) {}
+      document.getElementById("userDisplay").textContent = effectiveEnv() === "DEMO" ? "Web Visitor (Demo Ready)" : "Guest / Not Connected";
+      document.getElementById("authBtn").textContent = "Connect to Pi Wallet";
+      document.getElementById("logoutBtn").style.display = "none";
+      activeCountry = resolveUserCountry(null);
+      document.getElementById("userSub").textContent = `Default country view (device): ${activeCountry}`;
+      renderAll();
+      notify("Logged out. You are now a Guest — click “Connect to Pi Wallet” to sign in again.", "t-info");
+    }
+
+    /* ---------- Smart investment routing (Pi Browser / Sandbox / Web Demo) ---------- */
+    function closePayModal() { document.getElementById("payModal").style.display = "none"; }
+
+    function renderRouteUI() {
+      const env = effectiveEnv();
+      const prompt = document.getElementById("routePrompt");
+      const actions = document.getElementById("routeActions");
+      const notice = document.getElementById("routeNotice");
+      notice.style.display = "none";
+      const cancel = `<button class="btn-sec" onclick="closePayModal()">Cancel</button>`;
+      if (env === "MAINNET") {
+        // Case A: Pi Browser Mainnet — straight to the stake form
+        prompt.style.display = "none";
+        actions.className = "route-actions";
+        actions.innerHTML = `<button class="btn-sec" style="width:38%;" onclick="closePayModal()">Cancel</button>
+          <button id="stakeBtn" class="btn-gold" style="width:58%;" onclick="confirmStake()">Confirm &amp; Pay Pi</button>`;
+      } else if (env === "TESTNET") {
+        // Case B: Sandbox — Testnet or switch to Live Mainnet
+        prompt.style.display = "block";
+        prompt.textContent = "You are in Sandbox. Do you want to invest on Testnet (Sandbox) or switch to Live Mainnet?";
+        actions.className = "route-actions col";
+        actions.innerHTML = `<button id="stakeBtn" class="btn-gold" onclick="confirmStake()">Invest on Testnet (Sandbox)</button>
+          <button class="btn-green" onclick="switchToPiBrowser('MAINNET')">Switch to Live Mainnet (Pi Browser)</button>` + cancel;
+      } else {
+        // Case C: Standard web browser — Demo / Testnet / Mainnet
+        prompt.style.display = "block";
+        prompt.textContent = "You are currently in Web Demo Mode. How would you like to proceed?";
+        actions.className = "route-actions col";
+        actions.innerHTML = `<button id="stakeBtn" class="btn-gold" onclick="confirmStake()">1. Continue in Demo Mode</button>
+          <button class="btn-sec" onclick="switchToPiBrowser('TESTNET')">2. Switch to Testnet (Pi Browser Sandbox)</button>
+          <button class="btn-green" onclick="switchToPiBrowser('MAINNET')">3. Switch to Live Mainnet (Pi Browser)</button>` + cancel;
+      }
+    }
+
+    function switchToPiBrowser(target) {
+      const amt = parseFloat(document.getElementById("piAmt").value);
+      const base = target === "MAINNET" ? PI_MAINNET_URL : PI_TESTNET_URL;
+      const deep = target === "MAINNET" ? PI_MAINNET_DEEPLINK : PI_TESTNET_DEEPLINK;
+      const label = target === "MAINNET" ? "Live Mainnet" : "Testnet (Sandbox)";
+      const sep = base.indexOf("?") >= 0 ? "&" : "?";
+      const q = currentAsset ? `${sep}resume=${encodeURIComponent(currentAsset.id)}${isNaN(amt) ? "" : "&amt=" + encodeURIComponent(amt)}` : "";
+      const webUrl = base + q;
+      const deepUrl = deep + q;
+      const notice = document.getElementById("routeNotice");
+      notice.innerHTML = `Opening Pi Browser for <strong>${label}</strong>… If nothing happens, open <a href="${escHtml(webUrl)}">${escHtml(webUrl)}</a> inside Pi Browser and tap <strong>Allow</strong> when asked to sign in and connect your wallet.`;
+      notice.style.display = "block";
+      const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      if (mobile) {
+        window.location.href = deepUrl;
+        setTimeout(() => { if (!document.hidden) window.location.href = webUrl; }, 1600);
+      } else {
+        setTimeout(() => { window.location.href = webUrl; }, 900);
+      }
+    }
+
+    // Opened from a "Switch to ..." redirect: reopen the same asset's stake modal after sign-in
+    function handleResume() {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const id = p.get("resume");
+        if (!id) return;
+        const asset = assets.find(a => a.id === id);
+        if (!asset) return;
+        setActiveCountry(asset.country);
+        openPayModal(asset.id);
+        const amt = parseFloat(p.get("amt"));
+        if (!isNaN(amt) && amt > 0) document.getElementById("piAmt").value = amt;
+        if (window.history && history.replaceState) history.replaceState(null, "", window.location.pathname);
+      } catch (e) {}
+    }
+
     function openPayModal(id) {
       currentAsset = assets.find(a => a.id === id);
-      document.getElementById("modalModeTag").textContent = `Pi Network ${runtimeEnv} Stake`;
+      document.getElementById("modalModeTag").textContent = `Pi Network ${effectiveEnv()} Stake`;
       document.getElementById("mTitle").textContent = currentAsset.title;
       let who = "";
-      if (!window.Pi || runtimeEnv === "DEMO") {
+      if (effectiveEnv() === "DEMO") {
         const id = verifiedUser || buildDemoIdentity();
         who = ` • Staking as: @${id.username} (${id.email})`;
       }
       document.getElementById("mSub").textContent = `${currentAsset.country} • Est. Yield: ${currentAsset.apy} • Cap: ${currentAsset.cap} Pi${who}`;
+      renderRouteUI();
       document.getElementById("payModal").style.display = "flex";
     }
 
@@ -1125,6 +1257,10 @@
         return;
       }
 
+      if (!verifiedUser) {
+        await signInWithPi();
+        if (!verifiedUser) return;
+      }
       const btn = document.getElementById("stakeBtn");
       btn.disabled = true;
       try {
@@ -1182,14 +1318,16 @@
         }
       } catch (e) {}
 
-      if (window.Pi) {
-        try {
-          await window.Pi.init({ version: "2.0" });
-          if (!verifiedUser) signInWithPi();
-        } catch (e) {}
-      } else {
+      if (effectiveEnv() !== "DEMO") {
+        initPiSdk();
+        let loggedOut = false;
+        try { loggedOut = sessionStorage.getItem("picivic_logged_out") === "1"; } catch (e) {}
+        if (!verifiedUser && !loggedOut) await signInWithPi(); // automatic attempt; the Connect button still works
+      } else if (!verifiedUser) {
         document.getElementById("userDisplay").textContent = "Web Visitor (Demo Ready)";
+        if (runtimeEnv !== "DEMO") notify("Pi SDK was not detected here, so wallet actions run in demo fallback. Check the Pi SDK <script> tag in <head>.", "t-err");
       }
+      handleResume();
     });
   </script>
 </body>
