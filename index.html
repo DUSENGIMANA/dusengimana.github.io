@@ -519,15 +519,15 @@
 
   <script src="documents.js"></script>
   <script>
-    const APP_STUDIO_AUTH_URL = "https://piappengine.com";
     const PAYMENT_BACKEND_URL = "https://dusengimana-github-io.onrender.com";
 
     // Where "Switch to Testnet / Live Mainnet" sends the Pioneer so Pi Browser opens.
     // Replace with your own app's exact URLs if they differ.
     const PI_MAINNET_URL = "https://apppiciviclegacy0618.pinet.com";
     const PI_MAINNET_DEEPLINK = "pi://apppiciviclegacy0618.pinet.com";
-    const PI_TESTNET_URL = "https://sandbox.minepi.com"; // Sandbox needs the development URL set at develop.pinet.com
+    const PI_TESTNET_URL = "https://sandbox.minepi.com/mobile-app-ui/app/picivic-heritage-8gec";
     let piInitDone = false;
+    const creditedPaymentIds = new Set();
 
     let runtimeEnv = "DEMO"; // MAINNET | TESTNET | DEMO
     let sessionToken = null;
@@ -773,24 +773,32 @@
 
     function detectEnvironment() {
       const host = (window.location.hostname || "").toLowerCase();
-      const inPiBrowser = /PiBrowser/i.test(navigator.userAgent || "");
-      let inSandboxFrame = false;
-      try {
-        inSandboxFrame = !!(window.location.ancestorOrigins && Array.from(window.location.ancestorOrigins).some(o => /minepi\.com/i.test(o)));
-      } catch (e) {}
+      const path = (window.location.pathname || "").toLowerCase();
       const badge = document.getElementById("envBadge");
-      if (host.endsWith("pinet.com")) {
+
+      // The published app domain is always Mainnet. The exact Pi Sandbox app URL is Testnet.
+      if (host === "apppiciviclegacy0618.pinet.com") {
         runtimeEnv = "MAINNET";
-      } else if (host.includes("sandbox") || host.endsWith("minepi.com") || host === "localhost" || host === "127.0.0.1" || inSandboxFrame) {
+      } else if (host === "sandbox.minepi.com" && path.includes("/mobile-app-ui/app/picivic-heritage-8gec")) {
         runtimeEnv = "TESTNET";
-      } else if (inPiBrowser) {
+      } else if (host.endsWith("pinet.com")) {
         runtimeEnv = "MAINNET";
+      } else if (host.includes("sandbox") || host.endsWith("minepi.com") || host === "localhost" || host === "127.0.0.1") {
+        runtimeEnv = "TESTNET";
       } else {
         runtimeEnv = "DEMO";
       }
-      if (runtimeEnv === "MAINNET") { badge.className = "env-badge env-mainnet"; badge.textContent = "Environment: Pi Mainnet (Live)"; }
-      else if (runtimeEnv === "TESTNET") { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Pi Testnet (Sandbox)"; }
-      else { badge.className = "env-badge env-demo"; badge.textContent = "Environment: Web Demo Mode"; }
+
+      if (runtimeEnv === "MAINNET") {
+        badge.className = "env-badge env-mainnet";
+        badge.textContent = "Environment: Pi Mainnet (Live)";
+      } else if (runtimeEnv === "TESTNET") {
+        badge.className = "env-badge env-testnet";
+        badge.textContent = "Environment: Pi Testnet (Sandbox)";
+      } else {
+        badge.className = "env-badge env-demo";
+        badge.textContent = "Environment: Web Demo Mode";
+      }
     }
 
     // Real Pi flows are only possible when the SDK is present AND we are not in Web Demo Mode
@@ -1126,7 +1134,7 @@
 
     function onIncompletePaymentFound(payment) {
       return fetch(PAYMENT_BACKEND_URL + "/api/payments/incomplete", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payment })
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payment, network: runtimeEnv })
       }).catch(() => {});
     }
 
@@ -1135,47 +1143,57 @@
         notify(`Already connected as @${verifiedUser.username}. Use Logout to sign out.`, "t-info");
         return;
       }
-      try { sessionStorage.removeItem("picivic_logged_out"); } catch (e) {}
       if (effectiveEnv() === "DEMO") {
         const du = applyDemoSession();
-        notify(`Signed in via Web Demo Mode as @${du.username} • showing ${activeCountry} (open in Pi Browser for Mainnet/Testnet).`, "t-info");
+        notify(`Signed in via Web Demo Mode as @${du.username}.`, "t-info");
         return;
       }
+
       try {
-        notify("Authenticating with Pi Network... tap Allow when Pi asks.", "t-info");
+        if (!window.Pi) {
+          const loaded = await loadPiSdk();
+          if (!loaded) throw new Error("Pi SDK did not load. Open the app in Pi Browser and reload.");
+        }
         initPiSdk();
-        let auth;
-        try {
-          auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
-        } catch (e) {
-          throw new Error("Pi sign-in was not completed (" + ((e && e.message) || "tap Allow in the Pi permission screen") + ")");
+        if (!piInitDone) throw new Error("Pi SDK initialization failed for " + runtimeEnv + ".");
+
+        notify("Connecting to the " + runtimeEnv + " Pi Wallet. Please approve the permission request.", "t-info");
+        // Call authenticate from the user's button action; avoid automatic page-load authentication.
+        const auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
+        const user = auth && auth.user ? auth.user : null;
+        if (!user || !user.username || !auth.accessToken) {
+          throw new Error("Pi did not return a valid Pioneer identity/access token.");
         }
-        let user = auth && auth.user ? auth.user : null;
-        let token = null, verified = false;
+
+        let serverVerified = false;
         try {
-          const ctl = new AbortController();
-          const tm = setTimeout(() => ctl.abort(), 8000);
-          const res = await fetch(APP_STUDIO_AUTH_URL, {
+          const res = await fetch(PAYMENT_BACKEND_URL + "/api/verify", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ accessToken: auth.accessToken }),
-            signal: ctl.signal
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + auth.accessToken
+            },
+            body: JSON.stringify({ network: runtimeEnv })
           });
-          clearTimeout(tm);
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          if (data && data.user && data.user.username) { token = data.sessionToken; user = data.user; verified = true; }
-        } catch (e) {
-          console.warn("App Studio verification unavailable:", e);
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.verified !== true) {
+            throw new Error(data.error || "Backend could not verify this Pi session");
+          }
+          user.uid = data.uid || user.uid;
+          serverVerified = true;
+        } catch (verifyError) {
+          console.warn("Server-side Pioneer verification unavailable:", verifyError);
+          // Pi SDK authentication itself succeeded; retain the SDK identity but label it unverified.
         }
-        if (!user || !user.username) throw new Error("Pi did not return a username. Please try again.");
-        user.serverVerified = verified;
-        applyVerifiedSession(token || "pi-client-session", user);
-        notify(verified
-          ? `Verified on ${runtimeEnv} as @${user.username}!`
-          : `Signed in on ${runtimeEnv} as @${user.username}. (Server verification service not reachable yet — you can continue.)`, "t-ok");
+
+        user.serverVerified = serverVerified;
+        applyVerifiedSession(auth.accessToken, user);
+        notify(serverVerified
+          ? `Connected to Pi ${runtimeEnv} as @${user.username}. Identity verified.`
+          : `Connected to Pi ${runtimeEnv} as @${user.username}. Server verification is pending.`, "t-ok");
       } catch (err) {
-        notify("Sign-in notice: " + netErr(err), "t-err");
+        console.error("Pi sign-in failed:", err);
+        notify("Pi sign-in failed: " + netErr(err), "t-err");
       }
     }
 
@@ -1334,20 +1352,25 @@
             onReadyForServerApproval: async (paymentId) => {
               try {
                 const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/approve", {
-                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId })
+                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, network: runtimeEnv })
                 });
-                if (!r.ok) throw new Error("Approval failed (" + r.status + ")");
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok || data.approved !== true) throw new Error(data.error || ("Approval failed (" + r.status + ")"));
               } catch (e) {
                 notify("Payment approval error: " + netErr(e), "t-err");
                 restoreBtn();
+                throw e; // Let Pi SDK retry server approval instead of treating a failed request as success.
               }
             },
             onReadyForServerCompletion: async (paymentId, txid) => {
               try {
                 const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/complete", {
-                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, txid })
+                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, txid, network: runtimeEnv, projectId: asset.id, country: asset.country })
                 });
-                if (!r.ok) throw new Error("Completion failed (" + r.status + ")");
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok || data.completed !== true) throw new Error(data.error || ("Completion failed (" + r.status + ")"));
+                if (creditedPaymentIds.has(paymentId)) return;
+                creditedPaymentIds.add(paymentId);
                 asset.raised += amount;
                 if (asset.raised >= asset.target) asset.status = "OPERATIONAL";
                 portfolio.equity += amount;
@@ -1363,6 +1386,7 @@
               } catch (e) {
                 notify("Payment completion error: " + netErr(e), "t-err");
                 restoreBtn();
+                throw e; // Allow Pi SDK to retry completion if the backend has not confirmed it.
               }
             },
             onCancel: () => { notify("Payment cancelled.", "t-info"); restoreBtn(); },
@@ -1397,12 +1421,11 @@
       if (runtimeEnv !== "DEMO" && !window.Pi) await loadPiSdk();
       if (effectiveEnv() !== "DEMO") {
         initPiSdk();
-        let loggedOut = false;
-        try { loggedOut = sessionStorage.getItem("picivic_logged_out") === "1"; } catch (e) {}
-        if (!verifiedUser && !loggedOut) await signInWithPi(); // automatic attempt; the Connect button still works
+        document.getElementById("userDisplay").textContent = "Guest / Tap Connect to Pi Wallet";
+        document.getElementById("userSub").textContent = runtimeEnv === "MAINNET" ? "Pi Mainnet app • connect using the Mainnet Pi Wallet" : "Pi Testnet app • connect using the Sandbox Pi Wallet";
+        if (!window.Pi) notify("Pi SDK could not be loaded. Open this app from the Pi Browser and reload.", "t-err");
       } else if (!verifiedUser) {
         document.getElementById("userDisplay").textContent = "Web Visitor (Demo Ready)";
-        if (runtimeEnv !== "DEMO") notify("Pi SDK was not detected here, so wallet actions run in demo fallback. Check the Pi SDK <script> tag in <head>.", "t-err");
       }
       handleResume();
     });
