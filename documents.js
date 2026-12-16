@@ -37,7 +37,7 @@ window.PICIVIC_DOCS = [
     summary: "Vision, problem statement, economic thesis, how the platform strengthens Pi utility, the 6-stage civic lifecycle, stakeholder impact and the honest build status.",
     text: String.raw`
 | Founder & Architect | Ismaël Dusengimana (Pi Pioneer: @duseismael) |
-| Live Production URL | https://dusengimana.github.io/ |
+| Live Production URL | https://apppiciviclegacy0618.pinet.com |
 | Target Ecosystem | Pi Network Mainnet & PiNet Web Ecosystem |
 | Submission Milestone | Midpoint & Final Award Evaluation (Dec 2026 – Jan 2027) |
 
@@ -61,7 +61,7 @@ For Pi Network to achieve enduring global adoption and intrinsic value stability
 
 # 3. End-to-End System Architecture: The 6-Stage Civic Lifecycle
 
-Every module demonstrated in our live application (https://dusengimana.github.io/) operates as a transparent, accountable lifecycle designed to eliminate hidden budgets, prevent corruption, and ensure inclusive wealth distribution.
+Every module demonstrated in our live application (https://apppiciviclegacy0618.pinet.com) operates as a transparent, accountable lifecycle designed to eliminate hidden budgets, prevent corruption, and ensure inclusive wealth distribution.
 
 ## Stage 1: Annual Public Budget Transparency & Citizen Ballot (Tab 1 — Budget Vote)
 
@@ -98,7 +98,7 @@ Pioneers monitor their available Pi balance, staked civic equity, daily ad bonus
 # 5. Honesty, Integrity & Engineering Roadmap to Mainnet Production
 
 > **Transparent Statement of Current Build Status & Production Readiness**
-> In full adherence to the ethical standards of the Pi Next Hackathon 2026, we present our live application with complete transparency. Our front-end platform is deployed and verified on Pi Network Production settings (https://dusengimana.github.io/) with official Pi SDK integration (username and payments scopes) and full interactive workflows across all six modules. Currently, budget vote tallies, simulated ad reward pools, and ledger balances operate as an interactive demonstration environment so evaluators and Pioneers can test every lifecycle transition end-to-end. Ahead of the January 5, 2027 Final Submission deadline, our engineering roadmap completes: (1) Node.js/PostgreSQL server-side Pi payment approval and App-to-User (A2U) monthly dividend settlement via our verified Production App Wallet, (2) cryptographic multi-signature milestone verification for municipal partners, and (3) live Mainnet rollout across pilot community cooperatives.
+> In full adherence to the ethical standards of the Pi Next Hackathon 2026, we present our live application with complete transparency. Our front-end platform is deployed and verified on Pi Network Production settings (https://apppiciviclegacy0618.pinet.com) with official Pi SDK integration (username and payments scopes) and full interactive workflows across all six modules. Currently, budget vote tallies, simulated ad reward pools, and ledger balances operate as an interactive demonstration environment so evaluators and Pioneers can test every lifecycle transition end-to-end. Ahead of the January 5, 2027 Final Submission deadline, our engineering roadmap completes: (1) Node.js/PostgreSQL server-side Pi payment approval and App-to-User (A2U) monthly dividend settlement via our verified Production App Wallet, (2) cryptographic multi-signature milestone verification for municipal partners, and (3) live Mainnet rollout across pilot community cooperatives.
 
 ---
 
@@ -115,7 +115,7 @@ Pioneers monitor their available Pi balance, staked civic equity, daily ad bonus
     date: "Pi Next Hackathon 2026",
     summary: "Executive summary and core vision, multi-country budget transparency, the capped civic asset marketplace, the daily ad check-in engine, the Legacy vault and the wallet manager.",
     text: String.raw`
-**Live Production Prototype:** https://dusengimana.github.io/
+**Live Production Prototype:** https://apppiciviclegacy0618.pinet.com
 
 # 1. Executive Summary & Core Vision
 
