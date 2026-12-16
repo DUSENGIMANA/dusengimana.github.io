@@ -119,7 +119,7 @@ Pioneers monitor their available Pi balance, staked civic equity, daily ad bonus
 
 # 1. Executive Summary & Core Vision
 
-PiCivic Legacy is a decentralized civic micro-investment and participatory fiscal governance platform built on the Pi Network blockchain. Across developing and emerging economies, governments frequently rely on high-interest foreign loans and external aid to fund essential infrastructure—leaving everyday citizens burdened with lifelong national debt without owning a share of the resulting assets. PiCivic Legacy transforms citizens from passive taxpayers into direct equity co-owners of public infrastructure, building permanent generational household wealth (Legacy / Umurage) while eliminating foreign debt dependency.
+PiCivic Legacy is a decentralized civic micro-investment and participatory fiscal governance platform built on the Pi Network blockchain. Across developing and emerging economies, governments frequently rely on high-interest foreign loans and external aid to fund essential infrastructure—leaving everyday citizens burdened with lifelong national debt without owning a share of the resulting assets. PiCivic Legacy transforms citizens from passive taxpayers into direct equity co-owners of public infrastructure, building permanent generational household wealth (Legacy) while eliminating foreign debt dependency.
 
 Designed in partnership with the Pi Network ecosystem, the platform leverages Pi Authentication (KYC-verified Pioneers) and Pi Payments to guarantee one-person-one-vote governance, enforce fair anti-monopoly investment caps, and distribute automated monthly revenue payouts directly to citizen wallets worldwide.
 
