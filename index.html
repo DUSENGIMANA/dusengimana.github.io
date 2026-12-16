@@ -519,7 +519,8 @@
 
   <script src="documents.js"></script>
   <script>
-    const PAYMENT_BACKEND_URL = "https://dusengimana-github-io.onrender.com";
+    
+const PAYMENT_BACKEND_URL = "https://picivic-backend-1.onrender.com";
 
     // Where "Switch to Testnet / Live Mainnet" sends the Pioneer so Pi Browser opens.
     // Replace with your own app's exact URLs if they differ.
@@ -772,30 +773,85 @@
       if (cb) cb.style.display = (id === "t5" || id === "t7") ? "none" : "flex";
     }
 
-    function detectEnvironment() {
-      const host = (window.location.hostname || "").toLowerCase();
-      const inPiBrowser = /PiBrowser/i.test(navigator.userAgent || "");
-      let inSandboxFrame = false;
-      try {
-        inSandboxFrame = !!(window.location.ancestorOrigins && Array.from(window.location.ancestorOrigins).some(o => /minepi\.com/i.test(o)));
-      } catch (e) {}
-      const badge = document.getElementById("envBadge");
-      if (host.endsWith("pinet.com")) {
-        runtimeEnv = "MAINNET";
-      } else if (host.includes("sandbox") || host.endsWith("minepi.com") || host === "localhost" || host === "127.0.0.1" || inSandboxFrame) {
-        runtimeEnv = "TESTNET";
-      } else if (inPiBrowser) {
-        runtimeEnv = "MAINNET";
-      } else {
-        runtimeEnv = "DEMO";
-      }
-      if (runtimeEnv === "MAINNET") { badge.className = "env-badge env-mainnet"; badge.textContent = "Environment: Pi Mainnet (Live)"; }
-      else if (runtimeEnv === "TESTNET") { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Pi Testnet (Sandbox)"; }
-      else { badge.className = "env-badge env-demo"; badge.textContent = "Environment: Web Demo Mode"; }
+    
+function detectEnvironment() {
+  const host = (window.location.hostname || "").toLowerCase();
+  const path = (window.location.pathname || "/").toLowerCase();
+
+  const inPiBrowser = /PiBrowser/i.test(navigator.userAgent || "");
+
+  let inSandboxFrame = false;
+
+  try {
+    inSandboxFrame = !!(
+      window.location.ancestorOrigins &&
+      Array.from(window.location.ancestorOrigins).some(
+        o => /minepi\.com/i.test(o)
+      )
+    );
+  } catch (e) {}
+
+  const badge = document.getElementById("envBadge");
+
+  // TESTNET detection must come before MAINNET detection.
+  if (
+    host === "incomparable-cucurucho-fcbcb1.netlify.app" ||
+    (host === "dusengimana.github.io" &&
+      path.startsWith("/picivic_heritage")) ||
+    host.includes("sandbox") ||
+    host.endsWith("minepi.com") ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    inSandboxFrame
+  ) {
+    runtimeEnv = "TESTNET";
+
+  } else if (
+    host === "dusengimana.github.io" ||
+    host === "apppiciviclegacy0618.pinet.com" ||
+    host.endsWith(".pinet.com")
+  ) {
+    runtimeEnv = "MAINNET";
+
+  } else {
+    // Unknown environments must not be assumed to be Mainnet.
+    runtimeEnv = "DEMO";
+  }
+
+  if (badge) {
+    if (runtimeEnv === "MAINNET") {
+      badge.className = "env-badge env-mainnet";
+      badge.textContent = "Environment: Pi Mainnet (Live)";
+    } else if (runtimeEnv === "TESTNET") {
+      badge.className = "env-badge env-testnet";
+      badge.textContent = "Environment: Pi Testnet (Sandbox)";
+    } else {
+      badge.className = "env-badge env-demo";
+      badge.textContent = "Environment: Web Demo Mode";
     }
+  }
+
+  console.log("[PiCivic Environment]", {
+    host,
+    path,
+    inPiBrowser,
+    runtimeEnv
+  });
+}
 
     // Real Pi flows are only possible when the SDK is present AND we are not in Web Demo Mode
-    function effectiveEnv() { return (!window.Pi || runtimeEnv === "DEMO") ? "DEMO" : runtimeEnv; }
+   
+function effectiveEnv() {
+  if (!window.Pi) {
+    return "DEMO";
+  }
+
+  if (runtimeEnv !== "MAINNET" && runtimeEnv !== "TESTNET") {
+    return "DEMO";
+  }
+
+  return runtimeEnv;
+}
 
     // If the <head> SDK tag was blocked or failed, try once more dynamically (only outside Web Demo Mode)
     function loadPiSdk() {
@@ -1380,70 +1436,166 @@
         await window.Pi.createPayment(
           { amount, memo: "PiCivic Legacy: " + asset.title, metadata: { assetId: asset.id, uid: verifiedUser && verifiedUser.uid } },
           {
-            onReadyForServerApproval: async (paymentId) => {
-              try {
-                const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/approve", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ paymentId, network: runtimeEnv })
-                });
-                const data = await r.json().catch(() => ({}));
-                if (!r.ok || data.approved !== true) {
-                  const detail = data.error ? JSON.stringify(data.error) : "HTTP " + r.status;
-                  throw new Error("Pi server approval was not confirmed: " + detail);
-                }
-                console.log("Pi payment approved:", paymentId, data);
-              } catch (e) {
-                console.error("Payment approval error:", e);
-                notify("Payment approval error: " + netErr(e) + ". Pi may retry; do not start another payment yet.", "t-err");
-                // Re-throw so the Pi SDK knows server approval failed and can retry.
-                throw e;
-              }
-            },
+           onReadyForServerApproval: async (paymentId) => {
+  try {
+    const network = effectiveEnv();
+
+    if (network !== "MAINNET" && network !== "TESTNET") {
+      throw new Error("Invalid Pi network. Payment approval blocked.");
+    }
+
+    if (!paymentId) {
+      throw new Error("Missing Pi payment ID.");
+    }
+
+    const r = await fetch(
+      PAYMENT_BACKEND_URL + "/api/payments/approve",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          paymentId,
+          network
+        })
+      }
+    );
+
+    const data = await r.json().catch(() => ({}));
+
+    if (!r.ok || data.approved !== true) {
+      const detail = data.error
+        ? JSON.stringify(data.error)
+        : "HTTP " + r.status;
+
+      throw new Error(
+        "Pi server approval was not confirmed: " + detail
+      );
+    }
+
+    console.log(
+      "Pi payment approved:",
+      paymentId,
+      network,
+      data
+    );
+
+  } catch (e) {
+    console.error("Payment approval error:", e);
+
+    notify(
+      "Payment approval error: " + netErr(e) +
+      ". Pi may retry; do not start another payment yet.",
+      "t-err"
+    );
+
+    throw e;
+  }
+},
             onReadyForServerCompletion: async (paymentId, txid) => {
-              try {
-                const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/complete", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    paymentId,
-                    txid,
-                    projectId: asset.id,
-                    country: asset.country,
-                    network: runtimeEnv
-                  })
-                });
-                const data = await r.json().catch(() => ({}));
-                if (!r.ok || data.completed !== true) {
-                  const detail = data.error ? JSON.stringify(data.error) : "HTTP " + r.status;
-                  throw new Error("Pi server completion was not confirmed: " + detail);
-                }
+  try {
+    const network = effectiveEnv();
 
-                // The Pi SDK can retry callbacks. Credit the in-page ledger only once per payment ID.
-                if (!creditedPaymentIds.has(paymentId)) {
-                  creditedPaymentIds.add(paymentId);
-                  asset.raised += amount;
-                  if (asset.raised >= asset.target) asset.status = "OPERATIONAL";
-                  portfolio.equity += amount;
-                  portfolio.positions.unshift({ title: asset.title, staked: amount, status: "On-Chain Co-Investor", earned: 0 });
-                  recordTx("Stake: " + asset.title, "+" + amount.toFixed(2) + " Pi", "TxID: " + String(txid).slice(0, 10) + "...");
-                  renderAll();
-                }
+    if (network !== "MAINNET" && network !== "TESTNET") {
+      throw new Error("Invalid Pi network. Payment completion blocked.");
+    }
 
-                console.log("Pi payment completed:", paymentId, data);
-                closePayModal();
-                restoreBtn();
-                // Back to the app's home page so the Pioneer can keep going.
-                openTab("t1", document.querySelectorAll(".tab")[0]);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-                notify(`Confirmed ${amount} Pi stake on ${runtimeEnv}! You are back on the home page — see "My Investments" for the ledger.`, "t-ok");
-              } catch (e) {
-                console.error("Payment completion error:", e);
-                notify("Payment completion error: " + netErr(e) + ". Do not pay again until this payment is checked.", "t-err");
-                // Re-throw so the Pi SDK can retry completion instead of treating it as successful.
-                throw e;
-              }
-            },
+    if (!paymentId || !txid) {
+      throw new Error("Missing payment ID or blockchain transaction ID.");
+    }
+
+    const r = await fetch(
+      PAYMENT_BACKEND_URL + "/api/payments/complete",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          paymentId,
+          txid,
+          projectId: asset.id,
+          country: asset.country,
+          network
+        })
+      }
+    );
+
+    const data = await r.json().catch(() => ({}));
+
+    if (!r.ok || data.completed !== true) {
+      const detail = data.error
+        ? JSON.stringify(data.error)
+        : "HTTP " + r.status;
+
+      throw new Error(
+        "Pi server completion was not confirmed: " + detail
+      );
+    }
+
+    // Credit the in-page ledger only once per payment ID.
+    if (!creditedPaymentIds.has(paymentId)) {
+      creditedPaymentIds.add(paymentId);
+
+      asset.raised += amount;
+
+      if (asset.raised >= asset.target) {
+        asset.status = "OPERATIONAL";
+      }
+
+      portfolio.equity += amount;
+
+      portfolio.positions.unshift({
+        title: asset.title,
+        staked: amount,
+        status: "On-Chain Co-Investor",
+        earned: 0
+      });
+
+      recordTx(
+        "Stake: " + asset.title,
+        "+" + amount.toFixed(2) + " Pi",
+        "TxID: " + String(txid).slice(0, 10) + "..."
+      );
+
+      renderAll();
+    }
+
+    console.log(
+      "Pi payment completed:",
+      paymentId,
+      network,
+      data
+    );
+
+    closePayModal();
+    restoreBtn();
+
+    openTab("t1", document.querySelectorAll(".tab")[0]);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+
+    notify(
+      `Confirmed ${amount} Pi stake on ${network}! You are back on the home page — see "My Investments" for the ledger.`,
+      "t-ok"
+    );
+
+  } catch (e) {
+    console.error("Payment completion error:", e);
+
+    notify(
+      "Payment completion error: " + netErr(e) +
+      ". Do not pay again until this payment is checked.",
+      "t-err"
+    );
+
+    throw e;
+  }
+},
             onCancel: () => { notify("Payment cancelled.", "t-info"); restoreBtn(); },
             onError: (e) => { notify("Payment error: " + ((e && e.message) || e), "t-err"); restoreBtn(); }
           }
