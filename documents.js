@@ -30,38 +30,38 @@ window.PICIVIC_DOCS = [
   {
     id: "executive-dossier",
     category: "Executive Dossier & Economic Whitepaper",
-    title: "PiCivic Heritage — Citizen Inclusion to Finance",
+    title: "PiCivic Legacy — Citizen Inclusion to Finance",
     subtitle: "Transforming Pi Coin from Transactional Currency into Sovereign, Income-Generating Civic Equity",
     author: "Ismaël Dusengimana (@duseismael)",
     date: "Pi Next Hackathon 2026",
     summary: "Vision, problem statement, economic thesis, how the platform strengthens Pi utility, the 6-stage civic lifecycle, stakeholder impact and the honest build status.",
     text: String.raw`
 | Founder & Architect | Ismaël Dusengimana (Pi Pioneer: @duseismael) |
-| Live Production URL | https://wonderful-salmiakki-98237e.netlify.app/ |
+| Live Production URL | https://dusengimana.github.io/ |
 | Target Ecosystem | Pi Network Mainnet & PiNet Web Ecosystem |
 | Submission Milestone | Midpoint & Final Award Evaluation (Dec 2026 – Jan 2027) |
 
-# 1. Executive Vision: Why PiCivic Heritage Exists
+# 1. Executive Vision: Why PiCivic Legacy Exists
 
 Across developing economies and emerging municipalities worldwide, a silent economic trap holds back millions of hardworking families. When governments need to build vital public infrastructure—such as hydropower dams, clean water networks, mineral refining plants, agro-processing hubs, or cross-border railways—they routinely turn to high-interest foreign loans and external aid. While roads and power plants are built, the crushing burden of repaying that external debt falls directly onto ordinary citizens through decades of rising taxes, inflation, and lost economic sovereignty.
 
-At the same time, tens of millions of KYC-verified Pioneers on Pi Network hold digital currency and seek genuine, productive real-world utility that builds lasting financial security rather than one-off consumption. PiCivic Heritage (Citizen Inclusion to Finance) bridges these two realities with a transformative economic model: instead of spending Pi once on consumable goods or land speculation, Pioneers commit Pi into productive, revenue-generating public infrastructure assets that produce recurring monthly cash flow for life and pass down to their children as generational heritage.
+At the same time, tens of millions of KYC-verified Pioneers on Pi Network hold digital currency and seek genuine, productive real-world utility that builds lasting financial security rather than one-off consumption. PiCivic Legacy (Citizen Inclusion to Finance) bridges these two realities with a transformative economic model: instead of spending Pi once on consumable goods or land speculation, Pioneers commit Pi into productive, revenue-generating public infrastructure assets that produce recurring monthly cash flow for life and pass down to their children as generational Legacy.
 
 > **Core Economic Thesis: Turning Pi Coin into Productive Capital**
-> When a Pioneer spends Pi on a one-time purchase, the asset is consumed and the Pi leaves their wallet. When a Pioneer stakes Pi through PiCivic Heritage into a solar mini-grid, mineral processing facility, or railway corridor, their Pi becomes productive civic equity. The infrastructure itself generates real-world revenue every month—electricity tariffs, freight fees, mineral exports—which returns to the Pioneer's wallet as recurring income. That recurring yield then empowers the household to afford land, education, healthcare, and daily living while their core civic stake remains intact forever.
+> When a Pioneer spends Pi on a one-time purchase, the asset is consumed and the Pi leaves their wallet. When a Pioneer stakes Pi through PiCivic Legacy into a solar mini-grid, mineral processing facility, or railway corridor, their Pi becomes productive civic equity. The infrastructure itself generates real-world revenue every month—electricity tariffs, freight fees, mineral exports—which returns to the Pioneer's wallet as recurring income. That recurring yield then empowers the household to afford land, education, healthcare, and daily living while their core civic stake remains intact forever.
 
-# 2. How PiCivic Heritage Strengthens Pi Network Utility & Pi Coin Value
+# 2. How PiCivic Legacy Strengthens Pi Network Utility & Pi Coin Value
 
-For Pi Network to achieve enduring global adoption and intrinsic value stability, Pi Coin must serve as the settlement rail for high-trust, high-retention, real-world economic production. PiCivic Heritage is engineered specifically to elevate Pi Network across four foundational dimensions:
+For Pi Network to achieve enduring global adoption and intrinsic value stability, Pi Coin must serve as the settlement rail for high-trust, high-retention, real-world economic production. PiCivic Legacy is engineered specifically to elevate Pi Network across four foundational dimensions:
 
-- **Deep, Long-Term Utility Sink for Pi Coin:** Rather than speculative trading, PiCivic Heritage locks Pi into tangible, wealth-creating public infrastructure projects. Every project pooled on the platform creates sustained demand for Pi among citizens, municipalities, and regional cooperatives.
+- **Deep, Long-Term Utility Sink for Pi Coin:** Rather than speculative trading, PiCivic Legacy locks Pi into tangible, wealth-creating public infrastructure projects. Every project pooled on the platform creates sustained demand for Pi among citizens, municipalities, and regional cooperatives.
 - **Intrinsic Value Appreciation Through Real Cash-Flow Backing:** By linking Pi micro-investments to revenue-generating physical assets (energy, transport, agro-industry, clean water), Pi Coin functions as an engine of real economic output. As infrastructure generates monthly revenue, Pi circulates continuously between citizens, local project operators, and household wallets.
 - **Unmatched Daily Active Engagement & Viral PiNet Growth:** Through our Citizen-Powered Daily Ad Check-In Engine, active project investors return to the app every single day to broadcast official project campaigns across social media and PiNet links, driving organic user acquisition and daily retention across Pi's 60+ million user base.
-- **1-Verified-Human = 1-Vote & Fair Cap Enforcement:** PiCivic Heritage relies directly on Pi Authentication (KYC-verified Pioneers) to guarantee that every citizen gets exactly one vote on national/local budgets and cannot bypass anti-monopoly investment caps using duplicate accounts.
+- **1-Verified-Human = 1-Vote & Fair Cap Enforcement:** PiCivic Legacy relies directly on Pi Authentication (KYC-verified Pioneers) to guarantee that every citizen gets exactly one vote on national/local budgets and cannot bypass anti-monopoly investment caps using duplicate accounts.
 
 # 3. End-to-End System Architecture: The 6-Stage Civic Lifecycle
 
-Every module demonstrated in our live application (https://wonderful-salmiakki-98237e.netlify.app/) operates as a transparent, accountable lifecycle designed to eliminate hidden budgets, prevent corruption, and ensure inclusive wealth distribution.
+Every module demonstrated in our live application (https://dusengimana.github.io/) operates as a transparent, accountable lifecycle designed to eliminate hidden budgets, prevent corruption, and ensure inclusive wealth distribution.
 
 ## Stage 1: Annual Public Budget Transparency & Citizen Ballot (Tab 1 — Budget Vote)
 
@@ -75,13 +75,13 @@ Citizen-approved projects launch as fractionalized Digital Civic Assets with tra
 
 While an approved project is raising capital (<100% funded), governments and project sponsors attach official promotional broadcasts and a fixed daily Pi ad reward pool. Active project investors perform one 5-second sponsored ad check-in per day to broadcast the project via PiNet. Investors who miss a day's check-in forfeit their share for that day, and those forfeited shares automatically redistribute among active promoters who checked in—depositing straight into their Pi Wallet until the project hits 100% funding, at which point the ad campaign terminates automatically.
 
-## Stage 4: Priority Citizen Employment & Beneficiary Substitution (Tab 4 — Heritage & Jobs)
+## Stage 4: Priority Citizen Employment & Beneficiary Substitution (Tab 4 — Legacy & Jobs)
 
-When construction and operations begin, verified project investors receive priority recruitment access ahead of external applicants, directly reducing local unemployment. If a Pioneer investor lacks a specific technical qualification required for a project role (such as Civil Engineering or Electrical Grid Operations), the system allows them to nominate a qualified registered family beneficiary from their Household Heritage Vault to take the job offer on their behalf.
+When construction and operations begin, verified project investors receive priority recruitment access ahead of external applicants, directly reducing local unemployment. If a Pioneer investor lacks a specific technical qualification required for a project role (such as Civil Engineering or Electrical Grid Operations), the system allows them to nominate a qualified registered family beneficiary from their Household Legacy Vault to take the job offer on their behalf.
 
-## Stage 5: Generational Household Heritage Vault & Lifetime Monthly Yield (Tab 4 & Tab 5)
+## Stage 5: Generational Household Legacy Vault & Lifetime Monthly Yield (Tab 4 & Tab 5)
 
-Once commissioned, revenue-generating infrastructure distributes monthly net revenue dividends directly to investors' Pi Wallets for life. Every Pioneer registers their spouse, children, or next of kin in their Household Heritage Vault, ensuring that their civic equity and recurring monthly cash flow remain protected for future generations—permanently breaking the cycle of household poverty.
+Once commissioned, revenue-generating infrastructure distributes monthly net revenue dividends directly to investors' Pi Wallets for life. Every Pioneer registers their spouse, children, or next of kin in their Household Legacy Vault, ensuring that their civic equity and recurring monthly cash flow remain protected for future generations—permanently breaking the cycle of household poverty.
 
 ## Stage 6: Real-Time Wallet Manager, Audit Ledger & Mainnet Compliance (Tab 5 & Tab 6)
 
@@ -98,34 +98,34 @@ Pioneers monitor their available Pi balance, staked civic equity, daily ad bonus
 # 5. Honesty, Integrity & Engineering Roadmap to Mainnet Production
 
 > **Transparent Statement of Current Build Status & Production Readiness**
-> In full adherence to the ethical standards of the Pi Next Hackathon 2026, we present our live application with complete transparency. Our front-end platform is deployed and verified on Pi Network Production settings (https://wonderful-salmiakki-98237e.netlify.app/) with official Pi SDK integration (username and payments scopes) and full interactive workflows across all six modules. Currently, budget vote tallies, simulated ad reward pools, and ledger balances operate as an interactive demonstration environment so evaluators and Pioneers can test every lifecycle transition end-to-end. Ahead of the January 5, 2027 Final Submission deadline, our engineering roadmap completes: (1) Node.js/PostgreSQL server-side Pi payment approval and App-to-User (A2U) monthly dividend settlement via our verified Production App Wallet, (2) cryptographic multi-signature milestone verification for municipal partners, and (3) live Mainnet rollout across pilot community cooperatives.
+> In full adherence to the ethical standards of the Pi Next Hackathon 2026, we present our live application with complete transparency. Our front-end platform is deployed and verified on Pi Network Production settings (https://dusengimana.github.io/) with official Pi SDK integration (username and payments scopes) and full interactive workflows across all six modules. Currently, budget vote tallies, simulated ad reward pools, and ledger balances operate as an interactive demonstration environment so evaluators and Pioneers can test every lifecycle transition end-to-end. Ahead of the January 5, 2027 Final Submission deadline, our engineering roadmap completes: (1) Node.js/PostgreSQL server-side Pi payment approval and App-to-User (A2U) monthly dividend settlement via our verified Production App Wallet, (2) cryptographic multi-signature milestone verification for municipal partners, and (3) live Mainnet rollout across pilot community cooperatives.
 
 ---
 
-**Submitted with Integrity & Commitment to the Pi Ecosystem:** Ismaël Dusengimana — Founder & Lead Architect, PiCivic Heritage (Pi Username: @duseismael)
+**Submitted with Integrity & Commitment to the Pi Ecosystem:** Ismaël Dusengimana — Founder & Lead Architect, PiCivic Legacy (Pi Username: @duseismael)
 `
   },
 
   {
     id: "system-blueprint",
     category: "Project Blueprint & System Architecture",
-    title: "PiCivic Heritage: Citizen Inclusion to Finance & Generational Wealth",
+    title: "PiCivic Legacy: Citizen Inclusion to Finance & Generational Wealth",
     subtitle: "Complete Humanized Project Blueprint & System Architecture (Pi Next Hackathon 2026)",
     author: "Ismaël Dusengimana (@duseismael)",
     date: "Pi Next Hackathon 2026",
-    summary: "Executive summary and core vision, multi-country budget transparency, the capped civic asset marketplace, the daily ad check-in engine, the heritage vault and the wallet manager.",
+    summary: "Executive summary and core vision, multi-country budget transparency, the capped civic asset marketplace, the daily ad check-in engine, the Legacy vault and the wallet manager.",
     text: String.raw`
-**Live Production Prototype:** https://wonderful-salmiakki-98237e.netlify.app/
+**Live Production Prototype:** https://dusengimana.github.io/
 
 # 1. Executive Summary & Core Vision
 
-PiCivic Heritage is a decentralized civic micro-investment and participatory fiscal governance platform built on the Pi Network blockchain. Across developing and emerging economies, governments frequently rely on high-interest foreign loans and external aid to fund essential infrastructure—leaving everyday citizens burdened with lifelong national debt without owning a share of the resulting assets. PiCivic Heritage transforms citizens from passive taxpayers into direct equity co-owners of public infrastructure, building permanent generational household wealth (Legacy / Umurage) while eliminating foreign debt dependency.
+PiCivic Legacy is a decentralized civic micro-investment and participatory fiscal governance platform built on the Pi Network blockchain. Across developing and emerging economies, governments frequently rely on high-interest foreign loans and external aid to fund essential infrastructure—leaving everyday citizens burdened with lifelong national debt without owning a share of the resulting assets. PiCivic Legacy transforms citizens from passive taxpayers into direct equity co-owners of public infrastructure, building permanent generational household wealth (Legacy / Umurage) while eliminating foreign debt dependency.
 
 Designed in partnership with the Pi Network ecosystem, the platform leverages Pi Authentication (KYC-verified Pioneers) and Pi Payments to guarantee one-person-one-vote governance, enforce fair anti-monopoly investment caps, and distribute automated monthly revenue payouts directly to citizen wallets worldwide.
 
 # 2. Multi-Country Onboarding & Full Budget Transparency (Tab 1: Budget Vote)
 
-Any participating nation or municipality (demonstrated across Rwanda, Tanzania, and Kenya) publishes its complete annual infrastructure and public expenditure pipeline openly on PiCivic Heritage—preventing hidden deals or diverted public funds.
+Any participating nation or municipality (demonstrated across Rwanda, Tanzania, and Kenya) publishes its complete annual infrastructure and public expenditure pipeline openly on PiCivic Legacy—preventing hidden deals or diverted public funds.
 
 - **Citizen Ballot Classification:** KYC-verified Pioneers review every proposed budget item and cast a verified vote assigning it to one of two tracks:
 - **Track A — Citizen Pi Micro-Investment (Revenue-Generating Infrastructure):** Commercial public assets such as hydropower dams, solar mini-grids, mineral refining plants, agro-processing hubs, and railways are approved by citizen vote to become Digital Civic Assets.
@@ -146,11 +146,11 @@ While an approved project is actively raising capital (below 100% funded), the s
 - **Dynamic Bonus Redistribution Formula:** Daily Bonus = (Project Daily Ad Pool + Forfeited Missed Shares) / Active Check-In Investors Today. Investors who skip their daily check-in forfeit that day's reward share, which automatically redistributes to active promoters and deposits straight into their Pi Wallet.
 - **Automatic Termination at 100% Funding:** The moment a project hits 100% funding, the promotional ad campaign and daily check-in rewards terminate automatically.
 
-# 5. Household Heritage Vault & Priority Citizen Recruitment (Tab 4: Heritage & Jobs)
+# 5. Household Legacy Vault & Priority Citizen Recruitment (Tab 4: Legacy & Jobs)
 
-PiCivic Heritage links infrastructure ownership directly to household prosperity and job creation.
+PiCivic Legacy links infrastructure ownership directly to household prosperity and job creation.
 
-- **Generational Household Heritage Vault:** Pioneers register their spouse, children, or next of kin along with their professional qualifications. Civic equity and lifetime monthly revenue dividends pass seamlessly to registered family beneficiaries.
+- **Generational Household Legacy Vault:** Pioneers register their spouse, children, or next of kin along with their professional qualifications. Civic equity and lifetime monthly revenue dividends pass seamlessly to registered family beneficiaries.
 - **Priority Citizen Employment & Beneficiary Substitution:** Verified investors gain priority recruitment access for project construction and operations roles before external applicants. If an investor lacks the required technical qualification for a specific role, they can assign the priority job offer directly to a qualified registered beneficiary on the Official Recruitment Notice Board.
 
 # 6. Live Pi Wallet Manager & Lifetime Monthly Yield (Tab 5: Wallet & Ledger)
