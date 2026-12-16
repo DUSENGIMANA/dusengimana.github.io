@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://minepi.com https://minepi.com https://*.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://socialchain.app https://minepi.com https://minepi.com https://*.minepi.com https://*.pinet.com https://onrender.com https://*.onrender.com; frame-src https://*.minepi.com https://*.pinet.com;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://minepi.com https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://socialchain.app https://piappengine.com https://*.piappengine.com https://onrender.com https://dusengimana-github-io.onrender.com https://*.minepi.com https://*.pinet.com; frame-src https://*.minepi.com https://*.pinet.com;" />
   <title>PiCivic Legacy | Citizen Inclusion to Finance &amp; Generational Wealth</title>
-  <script src="https://minepi.com"></script>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
     :root {
       --bg: #080512;
@@ -269,7 +269,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: BUDGET VOTE & ROUTING -->
+    <!-- TAB 2: BUDGET VOTE & ROUTING (IN VOTING / APPROVED FOR CITIZENS / RETURNED TO STATE) -->
     <section id="t2" class="panel">
       <div class="hero">
         <span class="eye">Participatory Fiscal Governance &amp; Budget Routing</span>
@@ -289,7 +289,7 @@
       <div id="ballotList" class="grid"></div>
     </section>
 
-    <!-- TAB 3: CIVIC ASSETS -->
+    <!-- TAB 3: CIVIC ASSETS (ACTIVE FUNDING VS FULL FUNDED & OPERATIONAL) -->
     <section id="t3" class="panel">
       <div class="hero">
         <span class="eye">Capped Digital Civic Asset Marketplace</span>
@@ -319,6 +319,7 @@
         <p>Monitor your active equity across projects, track real-time dividends earned from <strong>100% Full-Funded Operational Projects</strong>, and withdraw your available Pi yields directly back to your personal Pi Network Wallet.</p>
       </div>
 
+      <!-- Withdraw Yield Box -->
       <div class="box" style="border-color: var(--green);">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
           <div>
@@ -333,6 +334,7 @@
         </div>
       </div>
 
+      <!-- Investor Positions -->
       <div class="box">
         <h3 style="font-size:16px; color:var(--gold2);">Your Active Infrastructure Investments</h3>
         <div id="myPositionsList" class="grid">
@@ -340,6 +342,7 @@
         </div>
       </div>
 
+      <!-- Full Ledger -->
       <div class="tbl-wrap">
         <table>
           <thead>
@@ -366,6 +369,7 @@
         <p>Designate your legal spouse, children, or next of kin to inherit your lifetime infrastructure yields, and check the official automated shortlist assigning qualified investors &amp; heirs to project roles.</p>
       </div>
 
+      <!-- Beneficiary Form -->
       <div class="box">
         <h3 style="font-size:16px; color:var(--gold2);">1. Register Household Beneficiary (Umuzungura / Heirs)</h3>
         <div class="f-grid">
@@ -397,6 +401,7 @@
         <div id="bList" style="font-size:13px; color:#cbd5e1;">No beneficiaries registered yet.</div>
       </div>
 
+      <!-- Official Shortlist & Job Placement Noticeboard -->
       <div class="box" style="border-color: var(--blue);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
@@ -453,12 +458,14 @@
         </div>
       </div>
 
+      <!-- Project Documents Library (fed automatically from documents.js) -->
       <div id="docsLibrary" class="wp-article" style="border-color: var(--gold);">
         <h3>Project Documents Library (Inyandiko z'Umushinga)</h3>
         <p>Executive summary, problem statement, mission &amp; vision, baseline &amp; targets and system blueprints. Each document opens in a clean page view &mdash; when you finish reading, use the buttons to go back to the list or to the home page.</p>
         <div id="docsGrid" class="grid"></div>
       </div>
 
+      <!-- Document reader (paper view) -->
       <div id="docReader">
         <div id="docNavTop" class="doc-nav"></div>
         <article id="docPaper" class="doc-paper"></article>
@@ -475,7 +482,7 @@
           <span id="modalModeTag" class="eye">Pi Network Payment</span>
           <h3 id="mTitle" style="font-size:18px;">Stake Pi</h3>
         </div>
-        <button onclick="closePayModal()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">&times;</button>
+        <button onclick="document.getElementById('payModal').style.display='none'" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">&times;</button>
       </div>
       <p id="mSub" style="font-size:12px; color:#cbd5e1;"></p>
       <div id="routePrompt" class="route-box" style="display:none;"></div>
@@ -484,7 +491,7 @@
         <input id="piAmt" type="number" step="0.1" min="0.1" value="0.5" />
       </div>
       <div id="routeActions" class="route-actions">
-        <button onclick="closePayModal()" class="btn-sec" style="width:38%;">Cancel</button>
+        <button onclick="document.getElementById('payModal').style.display='none'" class="btn-sec" style="width:38%;">Cancel</button>
         <button id="stakeBtn" onclick="confirmStake()" class="btn-gold" style="width:58%;">Confirm &amp; Pay Pi</button>
       </div>
       <div id="routeNotice" class="route-notice"></div>
@@ -512,27 +519,28 @@
 
   <script src="documents.js"></script>
   <script>
-    const PAYMENT_BACKEND_URL = "https://onrender.com";
+    const APP_STUDIO_AUTH_URL = "https://piappengine.com";
+    const PAYMENT_BACKEND_URL = "https://dusengimana-github-io.onrender.com";
 
-    // Exact Published Mainnet & Sandbox URLs
-    const PI_MAINNET_URL = "https://pinet.com";
-    const PI_MAINNET_DEEPLINK = "pi://pinet.com";
-    const PI_TESTNET_URL = "https://minepi.com";
-
+    // Where "Switch to Testnet / Live Mainnet" sends the Pioneer so Pi Browser opens.
+    // Replace with your own app's exact URLs if they differ.
+    const PI_MAINNET_URL = "https://apppiciviclegacy0618.pinet.com";
+    const PI_MAINNET_DEEPLINK = "pi://apppiciviclegacy0618.pinet.com";
+    const PI_TESTNET_URL = "https://sandbox.minepi.com"; // Sandbox needs the development URL set at develop.pinet.com
     let piInitDone = false;
+
     let runtimeEnv = "DEMO"; // MAINNET | TESTNET | DEMO
     let sessionToken = null;
     let verifiedUser = null;
     let currentAsset = null;
     let adTimer = null;
-    let activeCountry = null;
-    let homeCountry = null;
+    let activeCountry = null; // the one country whose projects are shown
+    let homeCountry = null;   // the signed-in user's own country (KYC / email / device)
     let docsList = [];
-    let totalBeneficiaryShare = 0;
 
     let portfolio = {
       equity: 0,
-      withdrawableYield: 0.450,
+      withdrawableYield: 0.450, // Initial sample earned dividend from operational asset so user can test withdrawal immediately
       adBonuses: 0,
       positions: [
         { title: "Kigali Innovation District Fiber Ring (Operational)", staked: 15.0, status: "Full Funded & Generating Yield", earned: 0.450 }
@@ -555,9 +563,9 @@
     ];
 
     const assets = [
-      { id: "a1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Solar Mini-Grid Phase I", apy: "12.5%", cap: 50, userStaked: 0, raised: 385.5, target: 500, status: "FUNDING", pool: 12.0, users: 24, checked: false },
-      { id: "a2", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", apy: "11.0%", cap: 40, userStaked: 0, raised: 210.0, target: 300, status: "FUNDING", pool: 8.5, users: 17, checked: false },
-      { id: "a3", country: "Rwanda", sector: "Digital Infra", title: "Kigali Innovation District Fiber Ring", apy: "14.2%", cap: 30, userStaked: 15, raised: 400.0, target: 400, status: "OPERATIONAL", pool: 0, users: 42, checked: true }
+      { id: "a1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Solar Mini-Grid Phase I", apy: "12.5%", cap: 50, raised: 385.5, target: 500, status: "FUNDING", pool: 12.0, users: 24, checked: false },
+      { id: "a2", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", apy: "11.0%", cap: 40, raised: 210.0, target: 300, status: "FUNDING", pool: 8.5, users: 17, checked: false },
+      { id: "a3", country: "Rwanda", sector: "Digital Infra", title: "Kigali Innovation District Fiber Ring", apy: "14.2%", cap: 30, raised: 400.0, target: 400, status: "OPERATIONAL", pool: 0, users: 42, checked: true }
     ];
 
     const shortlistRecords = [
@@ -568,16 +576,14 @@
 
     function notify(msg, cls = "t-info") {
       const el = document.getElementById("toast");
-      el.style.display = "block";
-      el.className = cls;
-      el.textContent = msg;
+      el.style.display = "block"; el.className = cls; el.textContent = msg;
     }
 
     function escHtml(v) {
       return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
-    /* ---------- Country detection ---------- */
+    /* ---------- Country detection (KYC country > email > device) ---------- */
     const ISO_TO_COUNTRY = { RW: "Rwanda", TZ: "Tanzania", KE: "Kenya", UG: "Uganda", GH: "Ghana" };
     const TLD_TO_COUNTRY = { rw: "Rwanda", tz: "Tanzania", ke: "Kenya", ug: "Uganda", gh: "Ghana" };
     const TZ_TO_COUNTRY = { "Africa/Kigali": "Rwanda", "Africa/Dar_es_Salaam": "Tanzania", "Africa/Nairobi": "Kenya", "Africa/Kampala": "Uganda", "Africa/Accra": "Ghana" };
@@ -623,6 +629,7 @@
         `Showing only ${activeCountry}'s projects` + (homeCountry ? " • ★ = your country (auto-selected)" : "");
     }
 
+    /* ---------- Demo identity (used for sign-in AND for staking in Demo mode) ---------- */
     function buildDemoIdentity() {
       let email = "duseismael_demo@picivic.demo";
       let isDefault = true;
@@ -645,14 +652,14 @@
       sessionToken = "demo";
       homeCountry = resolveUserCountry(user);
       document.getElementById("userDisplay").textContent = `@${user.username} (Web Demo)`;
-      document.getElementById("userSub").textContent = `${user.email} • Country: ${homeCountry}`;
+      document.getElementById("userSub").textContent = `${user.email} • Country (from email): ${homeCountry}`;
       document.getElementById("logoutBtn").style.display = "inline-block";
       document.getElementById("authBtn").textContent = `@${user.username}`;
       setActiveCountry(homeCountry);
       return user;
     }
 
-    /* ---------- Documents library ---------- */
+    /* ---------- Documents library (reads documents.js) ---------- */
     function inlineFmt(t) {
       let h = escHtml(t);
       h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
@@ -668,7 +675,7 @@
       const flushList = () => { if (list) { html += "<" + list.t + ">" + list.items.map(i => "<li>" + inlineFmt(i) + "</li>").join("") + "</" + list.t + ">"; list = null; } };
       const flushTable = () => {
         if (!table) return;
-        const rows = table.rows.map(r => "<tr>" + r.map((c) => (table.header && table.rows[0] === r ? "<th>" : "<td>") + inlineFmt(c) + (table.header && table.rows[0] === r ? "</th>" : "</td>")).join("") + "</tr>");
+        const rows = table.rows.map(r => "<tr>" + r.map((c, ci) => (table.header && table.rows[0] === r ? "<th>" : "<td>") + inlineFmt(c) + (table.header && table.rows[0] === r ? "</th>" : "</td>")).join("") + "</tr>");
         html += "<table>" + rows.join("") + "</table>";
         table = null;
       };
@@ -764,49 +771,37 @@
       if (cb) cb.style.display = (id === "t5" || id === "t7") ? "none" : "flex";
     }
 
-    /* ---------- Fixed Environment Detection (Mainnet vs Sandbox vs Demo) ---------- */
     function detectEnvironment() {
       const host = (window.location.hostname || "").toLowerCase();
-      const href = (window.location.href || "").toLowerCase();
-      const ref = (document.referrer || "").toLowerCase();
       const inPiBrowser = /PiBrowser/i.test(navigator.userAgent || "");
       let inSandboxFrame = false;
       try {
-        inSandboxFrame = !!(window.location.ancestorOrigins && Array.from(window.location.ancestorOrigins).some(o => /sandbox\.minepi\.com/i.test(o)));
+        inSandboxFrame = !!(window.location.ancestorOrigins && Array.from(window.location.ancestorOrigins).some(o => /minepi\.com/i.test(o)));
       } catch (e) {}
-
-      const isSandbox = host.includes("sandbox") || href.includes("minepi.com") || ref.includes("minepi.com") || host === "localhost" || host === "127.0.0.1" || inSandboxFrame;
-
       const badge = document.getElementById("envBadge");
-      if (isSandbox) {
+      if (host.endsWith("pinet.com")) {
+        runtimeEnv = "MAINNET";
+      } else if (host.includes("sandbox") || host.endsWith("minepi.com") || host === "localhost" || host === "127.0.0.1" || inSandboxFrame) {
         runtimeEnv = "TESTNET";
-      } else if (host.endsWith("pinet.com") || (host.endsWith("github.io") && inPiBrowser) || inPiBrowser) {
+      } else if (inPiBrowser) {
         runtimeEnv = "MAINNET";
       } else {
         runtimeEnv = "DEMO";
       }
-
-      if (runtimeEnv === "MAINNET") {
-        badge.className = "env-badge env-mainnet";
-        badge.textContent = "Environment: Pi Mainnet (Live)";
-      } else if (runtimeEnv === "TESTNET") {
-        badge.className = "env-badge env-testnet";
-        badge.textContent = "Environment: Pi Testnet (Sandbox)";
-      } else {
-        badge.className = "env-badge env-demo";
-        badge.textContent = "Environment: Web Demo Mode";
-      }
+      if (runtimeEnv === "MAINNET") { badge.className = "env-badge env-mainnet"; badge.textContent = "Environment: Pi Mainnet (Live)"; }
+      else if (runtimeEnv === "TESTNET") { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Pi Testnet (Sandbox)"; }
+      else { badge.className = "env-badge env-demo"; badge.textContent = "Environment: Web Demo Mode"; }
     }
 
-    function effectiveEnv() {
-      return (!window.Pi || runtimeEnv === "DEMO") ? "DEMO" : runtimeEnv;
-    }
+    // Real Pi flows are only possible when the SDK is present AND we are not in Web Demo Mode
+    function effectiveEnv() { return (!window.Pi || runtimeEnv === "DEMO") ? "DEMO" : runtimeEnv; }
 
+    // If the <head> SDK tag was blocked or failed, try once more dynamically (only outside Web Demo Mode)
     function loadPiSdk() {
       return new Promise(resolve => {
         if (window.Pi) return resolve(true);
         const sc = document.createElement("script");
-        sc.src = "https://minepi.com";
+        sc.src = "https://sdk.minepi.com/pi-sdk.js";
         sc.onload = () => resolve(!!window.Pi);
         sc.onerror = () => resolve(false);
         document.head.appendChild(sc);
@@ -814,14 +809,16 @@
       });
     }
 
+    // Silent ping: wakes the Render free-tier server so approve/complete are not late ("Payment Expired")
     function wakeBackend() {
       return fetch(PAYMENT_BACKEND_URL + "/", { mode: "no-cors", cache: "no-store" }).catch(() => {});
     }
 
+    // Turns the browser's "Failed to fetch" into something a Pioneer/developer can act on
     function netErr(e) {
       const m = (e && e.message) || String(e);
       return /failed to fetch|networkerror|load failed|aborted/i.test(m)
-        ? "could not reach the server (waking up on Render, or CORS blocked for " + window.location.origin + ")"
+        ? "could not reach the server (it may still be waking up, or CORS is not enabled for " + window.location.origin + ")"
         : m;
     }
 
@@ -830,9 +827,7 @@
       try {
         window.Pi.init({ version: "2.0", sandbox: runtimeEnv === "TESTNET" });
         piInitDone = true;
-      } catch (e) {
-        console.error("Pi.init error:", e);
-      }
+      } catch (e) { console.error("Pi.init error", e); }
     }
 
     function updateDashboardNumbers() {
@@ -844,8 +839,8 @@
       document.getElementById("myPositionsList").innerHTML = portfolio.positions.map(pos => `
         <div class="card">
           <div>
-            <div class="tags"><span class="tag ${pos.status.includes('Operational') ? 'tag-green' : 'tag-gold'}">${escHtml(pos.status)}</span></div>
-            <h3>${escHtml(pos.title)}</h3>
+            <div class="tags"><span class="tag ${pos.status.includes('Operational') ? 'tag-green' : 'tag-gold'}">${pos.status}</span></div>
+            <h3>${pos.title}</h3>
             <p>Principal Staked: <strong>${pos.staked.toFixed(2)} Pi</strong> • Dividends Earned: <strong class="c-green">${pos.earned.toFixed(3)} Pi</strong></p>
           </div>
         </div>
@@ -854,11 +849,11 @@
       if (portfolio.txs.length > 0) {
         document.getElementById("txBody").innerHTML = portfolio.txs.map(t => `
           <tr>
-            <td>${escHtml(t.time)}</td>
-            <td><span class="tag tag-gold">${escHtml(t.env)}</span></td>
-            <td><strong>${escHtml(t.act)}</strong></td>
-            <td class="c-gold"><strong>${escHtml(t.amt)}</strong></td>
-            <td style="font-size:11px; color:#6ee7b7;">${escHtml(t.st)}</td>
+            <td>${t.time}</td>
+            <td><span class="tag tag-gold">${t.env}</span></td>
+            <td><strong>${t.act}</strong></td>
+            <td class="c-gold"><strong>${t.amt}</strong></td>
+            <td style="font-size:11px; color:#6ee7b7;">${t.st}</td>
           </tr>
         `).join("");
       }
@@ -882,485 +877,535 @@
       const cBallots = ballots.filter(b => b.country === cur);
       const cAssets = assets.filter(a => a.country === cur);
 
+      // 1. Registered Country (only the selected country is shown)
       const nVoting = cBallots.filter(b => b.status === "VOTING").length;
       const nApproved = cBallots.filter(b => b.status === "CITIZEN_APPROVED").length;
-      const
-nState = cBallots.filter(b => b.status === "RETURNED_STATE").length;
-const nFunding = cAssets.filter(a => a.status === "FUNDING").length;
-const nOperational = cAssets.filter(a => a.status === "OPERATIONAL").length;
-document.getElementById("countriesGrid").innerHTML = cEntry ? `
-${escHtml(cEntry.status)}
-${cEntry.projects.length} Announced Projects
-${cur === homeCountry ? '★ Your country' : ""}
-${escHtml(cEntry.country)}
-Implementing Authority: ${escHtml(cEntry.ministry)}
-${cEntry.projects.map(p => <li>${escHtml(p)}</li>).join("")}
-Live status in ${escHtml(cEntry.country)}
-In voting: ${nVoting}
-Approved for citizens: ${nApproved}
-State tax budget: ${nState}
-Open funding: ${nFunding}
-Operational: ${nOperational}
-` : "";
-const fStatus = document.getElementById("filterBallotStatus").value;
-const shownBallots = cBallots.filter(b => fStatus === "ALL" || b.status === fStatus);
-document.getElementById("ballotList").innerHTML = shownBallots.length ? shownBallots.map(b => {
-let badgeHtml = <span class="tag tag-gold">In Voting (Mu Matora)</span>;
-if (b.status === "CITIZEN_APPROVED") badgeHtml = <span class="tag tag-green">Moved to Citizen Pi Funding</span>;
-if (b.status === "RETURNED_STATE") badgeHtml = <span class="tag tag-rose">Returned to State Tax Budget</span>;
-return `
-${escHtml(b.country)}escHtml(b.sector){badgeHtml}
-${escHtml(b.title)}
-Allocation: ${escHtml(b.budget)} • Verified Votes: ${b.votes.toLocaleString()}
-${b.status === "VOTING"
-? <button class="${b.voted ? 'btn-sec' : 'btn-gold'}" onclick="castVote('${b.id}')" ${b.voted ? 'disabled' : ''}>${b.voted ? '✓ Voted (Moved to Citizen Queue)' : 'Vote to Approve for Citizen Pi Funding'}</button>
-: <button class="btn-sec" disabled>${b.status === 'CITIZEN_APPROVED' ? 'Active in Tab 3: Civic Assets' : 'Managed by State Treasury'}</button>
-}
-; }).join("") : No budget lines for ${escHtml(cur)} in this filter.`;
-document.getElementById("assetList").innerHTML = cAssets.length ? cAssets.map(a => {
-const pct = Math.min(100, Math.round((a.raised / a.target) * 100));
-const isFull = pct >= 100 || a.status === "OPERATIONAL";
-return `
-${escHtml(a.country)}
-${escHtml(a.apy)} Yield
-${isFull ? <span class="tag tag-blue">100% Full Funded • Operational</span> : <span class="tag tag-gold">Open Citizen Funding</span>}
-${escHtml(a.title)}
-Citizen Cap: a.cap Pi/user • Raised: {a.raised.toFixed(1)} / a.target Pi ({pct}%)
-${isFull
-? <button class="btn-sec" disabled>100% Funded — Generating Monthly Yields</button>
-: <button class="btn-gold" onclick="openPayModal('${a.id}')">Invest / Stake Pi (π)</button>
-}
-; }).join("") : No civic assets for ${escHtml(cur)} yet — vote on a budget line in Tab 2 to move one here.`;
-const adAssets = cAssets.filter(a => a.status === "FUNDING");
-document.getElementById("adList").innerHTML = adAssets.length ? adAssets.map(a => {
-const est = (a.pool / a.users).toFixed(3);
-return `
-${escHtml(a.country)}Daily Pool: ${a.pool.toFixed(1)} Pi
-${escHtml(a.title)}
-Active Check-Ins: ${a.users} Pioneers • Today's Est. Reward: +${est} Pi
-No projects are open for funding in ${escHtml(cur)} right now.`;
-const cShort = shortlistRecords.filter(r => r.country === cur);
-document.getElementById("shortlistBody").innerHTML = cShort.length ? cShort.map(r => `${escHtml(r.name)}
-${escHtml(r.project)}${escHtml(r.skill)}${escHtml(r.role)}${escHtml(r.status)}).join("") : No shortlisted candidates for {escHtml(cur)} yet.</td></tr>`;  updateDashboardNumbers(); }  function registerCountryPipeline() { const country = document.getElementById("regCountry").value.trim(); const ministry = document.getElementById("regMinistry").value.trim(); const title = document.getElementById("regProjTitle").value.trim(); const target = parseFloat(document.getElementById("regTargetPi").value) \vert{}\vert{} 300; if (!country \vert{}\vert{} !ministry \vert{}\vert{} !title) { notify("Please enter Country, Ministry, and Project Title.", "t-err"); return; } const existing = registeredCountries.find(c => c.country.toLowerCase() === country.toLowerCase()); let name = country; if (existing) { existing.projects.push(title); existing.announcedCount += 1; name = existing.country; } else { registeredCountries.push({ country, ministry, status: "Newly Registered", announcedCount: 1, projects: [title] }); } ballots.unshift({ id: "b_" + Date.now(), country: name, sector: "Infrastructure", title, budget: target + " Pi", status: "VOTING", votes: 1, voted: false }); document.getElementById("regCountry").value = ""; document.getElementById("regMinistry").value = ""; document.getElementById("regProjTitle").value = ""; activeCountry = name; renderAll(); notify(`{name} (ministry) registered! Project "{title}" is now live in Tab 2: Budget Vote.`, "t-ok");
-}
-function castVote(id) {
-const b = ballots.find(x => x.id === id);
-if (!b || b.voted) return;
-b.votes += 1;
-b.voted = true;
-b.status = "CITIZEN_APPROVED";
-assets.unshift({
-id: "a_" + Date.now(),
-country: b.country,
-sector: b.sector,
-title: b.title,
-apy: "12.0%",
-cap: 50,
-userStaked: 0,
-raised: 0,
-target: parseFloat(b.budget) || 300,
-status: "FUNDING",
-pool: 10,
-users: 10,
-checked: false
-});
-renderAll();
-notify(Vote confirmed! "\${b.title}" moved to Tab 3: Civic Assets for Citizen Pi Funding., "t-ok");
-}
-function startBroadcast(id) {
-const a = assets.find(x => x.id === id);
-if (!a || a.checked) return;
-document.getElementById("adTitle").textContent = a.title;
-document.getElementById("adDesc").textContent = Official PiNet Broadcast for \${a.country}. Stay 5 seconds to earn your daily sponsor Pi share.;
-document.getElementById("adModal").style.display = "flex";
-let s = 5;
-document.getElementById("adCountdown").textContent = s + "s remaining...";
-adTimer = setInterval(() => {
-s--;
-if (s > 0) {
-document.getElementById("adCountdown").textContent = s + "s remaining...";
-} else {
-clearInterval(adTimer);
-document.getElementById("adModal").style.display = "none";
-a.checked = true;
-const reward = +(a.pool / a.users).toFixed(3);
-portfolio.adBonuses += reward;
-portfolio.withdrawableYield += reward;
-recordTx("Daily Broadcast Reward: " + a.title, "+" + reward + " Pi", "Added to Withdrawable Yield");
-renderAll();
-notify(5s Broadcast Complete! +\${reward} Pi added to your Withdrawable Balance in Tab 5., "t-ok");
-}
-}, 1000);
-}
-function simulateYieldHarvest() {
-portfolio.withdrawableYield += 0.250;
-portfolio.positions.earned += 0.250;
-recordTx("Operational Dividend: Kigali Fiber Ring", "+0.250 Pi", "Ready for Wallet Withdrawal");
-notify("Operational project dividend (+0.250 Pi) credited! Click 'Withdraw Pi to My Wallet' to transfer it.", "t-ok");
-}
-function withdrawYieldToWallet() {
-if (portfolio.withdrawableYield <= 0) {
-notify("No available yield balance to withdraw right now.", "t-err");
-return;
-}
-const amt = portfolio.withdrawableYield.toFixed(3);
-const user = verifiedUser ? "@" + verifiedUser.username : "@pioneer";
-portfolio.withdrawableYield = 0;
-recordTx("Yield Payout to Personal Pi Wallet (" + user + ")", "-" + amt + " Pi", effectiveEnv() === "DEMO" ? "Demo Payout Sent" : "Queued for Pi Wallet Payout");
-notify(Success! amt Pi yield payout initiated to {user}'s Pi Network Wallet., "t-ok");
-}
-function addBeneficiary() {
-const name = document.getElementById("bName").value.trim();
-const rel = document.getElementById("bRel").value;
-const qual = document.getElementById("bQual").value.trim();
-const share = parseFloat(document.getElementById("bShare").value);
-if (!name || !qual) {
-notify("Enter beneficiary name and skills/qualification.", "t-err");
-return;
-}
-if (isNaN(share) || share <= 0 || totalBeneficiaryShare + share > 100) {
-notify(Invalid inheritance share. Remaining available allocation: \${100 - totalBeneficiaryShare}%., "t-err");
-return;
-}
-totalBeneficiaryShare += share;
-const bList = document.getElementById("bList");
-if (bList.textContent.includes("No beneficiaries")) bList.innerHTML = "";
-bList.innerHTML += <div style="padding:6px 0; border-bottom:1px solid rgba(255,255,255,.1);">✓ <strong>\${escHtml(name)}</strong> (escHtml(rel) • {share}% Share — Total Allocated: \({totalBeneficiaryShare}\%) — Skill:\){escHtml(qual)}</div>;
-const cEntry = registeredCountries.find(c => c.country === activeCountry);
-const firstProject = cEntry && cEntry.projects ? cEntry.projects : "Infrastructure Project";
-shortlistRecords.unshift({
-name: name ({rel}),
-country: activeCountry,
-project: activeCountry • {firstProject},
-skill: qual,
-role: "Priority Project Specialist (" + qual + ")",
-status: "Shortlisted — Auto-Matched"
-});
-document.getElementById("bName").value = "";
-document.getElementById("bQual").value = "";
-renderAll();
-notify(name registered as Heir ({share}%) and matched onto the Official Shortlist Noticeboard!, "t-ok");
-}
-function applyVerifiedSession(token, user) {
-sessionToken = token;
-verifiedUser = user;
-try { sessionStorage.setItem("picivic_session", JSON.stringify({ sessionToken: token, user })); } catch (e) {}
-document.getElementById("userDisplay").textContent = @user.username ({runtimeEnv});
-document.getElementById("authBtn").textContent = @\({user.username}; homeCountry = resolveUserCountry(user); document.getElementById("userSub").textContent = Country (auto): \){homeCountry} + (user.serverVerified ? " • Verified via Backend" : " • Pi Wallet Connected");
-document.getElementById("logoutBtn").style.display = "inline-block";
-setActiveCountry(homeCountry);
-}
-function onIncompletePaymentFound(payment) {
-return fetch(PAYMENT_BACKEND_URL + "/api/payments/complete", {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction && payment.transaction.txid })
-}).catch(() => {});
-}
-/* ---------- Fixed Sign-In with Pi (Mainnet & Sandbox Ready) ---------- */
-async function signInWithPi() {
-if (verifiedUser) {
-notify(Already connected as @\${verifiedUser.username}. Use Logout to sign out., "t-info");
-return;
-}
-try { sessionStorage.removeItem("picivic_logged_out"); } catch (e) {}
-if (runtimeEnv === "DEMO") {
-const du = applyDemoSession();
-notify(Signed in via Web Demo Mode as @du.username • showing {activeCountry}. Open in Pi Browser for Mainnet/Sandbox., "t-info");
-return;
-}
-if (!window.Pi) {
-await loadPiSdk();
-}
-if (!window.Pi) {
-notify("Pi SDK could not load. Please reload the page inside Pi Browser.", "t-err");
-return;
-}
-try {
-notify(Connecting to Pi \${runtimeEnv} Wallet... Tap Allow when prompted., "t-info");
-initPiSdk();
-const auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
-if (!auth || !auth.user || !auth.user.username) {
-throw new Error("Pi did not return your username. Please tap Allow on the Pi permission dialog.");
-}
-let user = { username: auth.user.username, uid: auth.user.uid, serverVerified: false };
-let token = auth.accessToken || "pi-client-session";
-try {
-const ctl = new AbortController();
-const tm = setTimeout(() => ctl.abort(), 7000);
-const res = await fetch(PAYMENT_BACKEND_URL + "/api/verify", {
-method: "POST",
-headers: {
-"Content-Type": "application/json",
-"Authorization": "Bearer " + auth.accessToken
-},
-signal: ctl.signal
-});
-clearTimeout(tm);
-if (res.ok) {
-const data = await res.json();
-if (data && data.verified) {
-user.serverVerified = true;
-user.uid = data.uid || user.uid;
-}
-}
-} catch (e) {
-console.warn("Backend verify skipped/waking:", e);
-}
-applyVerifiedSession(token, user);
-notify(Connected on Pi \({runtimeEnv} as @\){user.username}! Ready to invest., "t-ok");
-} catch (err) {
-const msg = (err && err.message) ? err.message : String(err);
-notify(Sign-in notice (runtimeEnv): {msg}, "t-err");
-}
-}
-function logoutPi() {
-sessionToken = null;
-verifiedUser = null;
-homeCountry = null;
-try {
-sessionStorage.removeItem("picivic_session");
-sessionStorage.setItem("picivic_logged_out", "1");
-} catch (e) {}
-document.getElementById("userDisplay").textContent = effectiveEnv() === "DEMO" ? "Web Visitor (Demo Ready)" : "Guest / Not Connected";
-document.getElementById("authBtn").textContent = "Connect to Pi Wallet";
-document.getElementById("logoutBtn").style.display = "none";
-activeCountry = resolveUserCountry(null);
-document.getElementById("userSub").textContent = Default country view: \${activeCountry};
-renderAll();
-notify("Logged out. Click “Connect to Pi Wallet” to sign in again.", "t-info");
-}
-/* ---------- Smart Investment Routing ---------- */
-function closePayModal() {
-document.getElementById("payModal").style.display = "none";
-}
-function renderRouteUI() {
-const env = effectiveEnv();
-const prompt = document.getElementById("routePrompt");
-const actions = document.getElementById("routeActions");
-const notice = document.getElementById("routeNotice");
-notice.style.display = "none";
-const cancel = <button class="btn-sec" onclick="closePayModal()">Cancel</button>;
-if (env === "MAINNET") {
-prompt.style.display = "none";
-actions.className = "route-actions";
-actions.innerHTML = `Cancel
-Confirm & Pay Pi (Mainnet)
-; } else if (env === "TESTNET") { prompt.style.display = "block"; prompt.textContent = "You are connected via Pi Testnet (Sandbox). Invest with Test-Pi or switch to Live Mainnet:"; actions.className = "route-actions col"; actions.innerHTML = Invest on Testnet (Sandbox)
-Switch to Live Mainnet (Pi Browser)
-+ cancel; } else if (/PiBrowser/i.test(navigator.userAgent || "")) { prompt.style.display = "block"; prompt.textContent = "Pi SDK is initializing. Reload if needed, or continue in Demo Mode:"; actions.className = "route-actions col"; actions.innerHTML =Reload App
-Continue in Demo Mode
-+ cancel; } else { prompt.style.display = "block"; prompt.textContent = "You are currently in Web Demo Mode. Choose how you want to invest:"; actions.className = "route-actions col"; actions.innerHTML =1. Continue in Demo Mode
-2. Open in Pi Sandbox (Testnet)
-3. Open in Live Mainnet (Pi Browser)
-` + cancel;
-}
-}
-function switchToPiBrowser(target) {
-const isMain = target === "MAINNET";
-const amt = parseFloat(document.getElementById("piAmt").value);
-const label = isMain ? "Live Mainnet" : "Testnet (Sandbox)";
-let webUrl = isMain ? PI_MAINNET_URL : PI_TESTNET_URL;
-let deepUrl = isMain ? PI_MAINNET_DEEPLINK : null;
-if (isMain && currentAsset) {
-const q = ?resume=${encodeURIComponent(currentAsset.id)}${isNaN(amt) ? "" : "&amt=" + encodeURIComponent(amt)};
-webUrl += q;
-deepUrl += q;
-}
-const notice = document.getElementById("routeNotice");
-notice.innerHTML = isMain
-? Opening PiCivic Legacy in Pi Browser (<strong>${label}</strong>)… <a href="${escHtml(webUrl)}"><strong>Tap here if it does not open automatically</strong></a>.
-: Opening your exact Pi Sandbox app (<strong>${label}</strong>)… <a href="${escHtml(webUrl)}"><strong>Tap here if it does not open automatically</strong></a>.;
-notice.style.display = "block";
-const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
-if (mobile && deepUrl) {
-window.location.href = deepUrl;
-setTimeout(() => { if (!document.hidden) window.location.href = webUrl; }, 1500);
-} else {
-setTimeout(() => { window.location.href = webUrl; }, 600);
-}
-}
-function handleResume() {
-try {
-const p = new URLSearchParams(window.location.search);
-const id = p.get("resume");
-if (!id) return;
-const asset = assets.find(a => a.id === id);
-if (!asset) return;
-setActiveCountry(asset.country);
-openPayModal(asset.id);
-const amt = parseFloat(p.get("amt"));
-if (!isNaN(amt) && amt > 0) document.getElementById("piAmt").value = amt;
-if (window.history && history.replaceState) history.replaceState(null, "", window.location.pathname);
-} catch (e) {}
-}
-async function openPayModal(id) {
-currentAsset = assets.find(a => a.id === id);
-if (!currentAsset) return;
-if (runtimeEnv !== "DEMO" && !verifiedUser) {
-await signInWithPi();
-if (!verifiedUser) return;
-}
-document.getElementById("modalModeTag").textContent = Pi Network ${effectiveEnv()} Stake;
-document.getElementById("mTitle").textContent = currentAsset.title;
-let who = "";
-if (effectiveEnv() === "DEMO") {
-const idObj = verifiedUser || buildDemoIdentity();
-who =  • Staking as: @${idObj.username};
-} else if (verifiedUser) {
-who =  • Pioneer: @${verifiedUser.username};
-}
-document.getElementById("mSub").textContent = ${currentAsset.country} • Est. Yield: ${currentAsset.apy} • Cap: ${currentAsset.cap} Pi${who};
-renderRouteUI();
-document.getElementById("payModal").style.display = "flex";
-}
-async function confirmStake() {
-const amount = parseFloat(document.getElementById("piAmt").value);
-if (isNaN(amount) || amount <= 0) {
-notify("Please enter a valid Pi amount.", "t-err");
-return;
-}
-const remainingPool = currentAsset.target - currentAsset.raised;
-if (amount > remainingPool) {
-notify(Amount exceeds remaining project capacity (${remainingPool.toFixed(2)} Pi left)., "t-err");
-return;
-}
-if ((currentAsset.userStaked || 0) + amount > currentAsset.cap) {
-notify(Exceeds per-citizen equity cap of ${currentAsset.cap} Pi., "t-err");
-return;
-}
-if (effectiveEnv() === "DEMO") {
-if (!verifiedUser) applyDemoSession();
-const demoWho = verifiedUser.email || ("@" + verifiedUser.username);
-currentAsset.raised += amount;
-currentAsset.userStaked = (currentAsset.userStaked || 0) + amount;
-if (currentAsset.raised >= currentAsset.target) currentAsset.status = "OPERATIONAL";
-portfolio.equity += amount;
-portfolio.positions.unshift({
-title: currentAsset.title,
-staked: amount,
-status: currentAsset.status === "OPERATIONAL" ? "Full Funded & Generating Yield" : "Active Co-Investor",
-earned: 0
-});
-recordTx("Stake: " + currentAsset.title + " (@" + verifiedUser.username + ")", "+" + amount.toFixed(2) + " Pi", "Demo Confirmed • " + demoWho);
-renderAll();
-closePayModal();
-notify([Web Demo] @${verifiedUser.username} staked ${amount} Pi into "${currentAsset.title}"! View in Tab 5., "t-ok");
-return;
-}
-if (!verifiedUser) {
-await signInWithPi();
-if (!verifiedUser) return;
-}
-const btn = document.getElementById("stakeBtn");
-const asset = currentAsset;
-const origLabel = btn ? btn.textContent : "";
-const restoreBtn = () => { if (btn) { btn.disabled = false; btn.textContent = origLabel; } };
-if (btn) { btn.disabled = true; btn.textContent = "Waking server…"; }
-try {
-notify("Preparing secure Pi payment server...", "t-info");
-await wakeBackend();
-if (btn) btn.textContent = "Opening Pi Wallet…";
-await window.Pi.createPayment(
-  {
-    amount,
-    memo: "PiCivic Legacy: " + asset.title,
-    metadata: { assetId: asset.id, country: asset.country, uid: verifiedUser.uid }
-  },
-  {
-    onReadyForServerApproval: async (paymentId) => {
-      try {
-        const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/approve", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paymentId })
-        });
-        if (!r.ok) {
-          const errData = await r.json().catch(() => ({}));
-          throw new Error(errData.error || "Approval failed (" + r.status + ")");
-        }
-      } catch (e) {
-        notify("Payment approval error: " + netErr(e), "t-err");
-        restoreBtn();
-      }
-    },
-    onReadyForServerCompletion: async (paymentId, txid) => {
-      try {
-        const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/complete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paymentId, txid, projectId: asset.id, country: asset.country })
-        });
-        if (!r.ok) {
-          const errData = await r.json().catch(() => ({}));
-          throw new Error(errData.error || "Completion failed (" + r.status + ")");
-        }
-        asset.raised += amount;
-        asset.userStaked = (asset.userStaked || 0) + amount;
-        if (asset.raised >= asset.target) asset.status = "OPERATIONAL";
-        portfolio.equity += amount;
-        portfolio.positions.unshift({
-          title: asset.title,
-          staked: amount,
-          status: asset.status === "OPERATIONAL" ? "Full Funded & Generating Yield" : "On-Chain Co-Investor",
-          earned: 0
-        });
-        recordTx("Stake: " + asset.title, "+" + amount.toFixed(2) + " Pi", "TxID: " + String(txid).slice(0, 10) + "...");
-        renderAll();
-        closePayModal();
-        restoreBtn();
-        openTab("t1", document.querySelectorAll(".tab")[0]);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        notify(`Confirmed ${amount} Pi stake on ${runtimeEnv}! See "My Investments" for your receipt.`, "t-ok");
-      } catch (e) {
-        notify("Payment completion error: " + netErr(e), "t-err");
-        restoreBtn();
-      }
-    },
-    onCancel: () => {
-      notify("Payment cancelled.", "t-info");
-      restoreBtn();
-    },
-    onError: (e) => {
-      notify("Payment error: " + ((e && e.message) || e), "t-err");
-      restoreBtn();
+      const nState = cBallots.filter(b => b.status === "RETURNED_STATE").length;
+      const nFunding = cAssets.filter(a => a.status === "FUNDING").length;
+      const nOperational = cAssets.filter(a => a.status === "OPERATIONAL").length;
+      document.getElementById("countriesGrid").innerHTML = cEntry ? `
+        <div class="card">
+          <div>
+            <div class="tags">
+              <span class="tag tag-green">${escHtml(cEntry.status)}</span>
+              <span class="tag">${cEntry.projects.length} Announced Projects</span>
+              ${cur === homeCountry ? '<span class="tag tag-gold">★ Your country</span>' : ""}
+            </div>
+            <h3>${escHtml(cEntry.country)}</h3>
+            <p style="margin-bottom:8px;">Implementing Authority: <strong>${escHtml(cEntry.ministry)}</strong></p>
+            <ul class="mini-list">
+              ${cEntry.projects.map(p => `<li>${escHtml(p)}</li>`).join("")}
+            </ul>
+          </div>
+          <div>
+            <p style="margin-bottom:6px;"><strong>Live status in ${escHtml(cEntry.country)}</strong></p>
+            <div class="stat-row">
+              <span class="tag tag-gold">In voting: ${nVoting}</span>
+              <span class="tag tag-green">Approved for citizens: ${nApproved}</span>
+              <span class="tag tag-rose">State tax budget: ${nState}</span>
+              <span class="tag tag-gold">Open funding: ${nFunding}</span>
+              <span class="tag tag-blue">Operational: ${nOperational}</span>
+            </div>
+          </div>
+        </div>` : "";
+
+      // 2. Budget Ballot & Routing (selected country only)
+      const fStatus = document.getElementById("filterBallotStatus").value;
+      const shownBallots = cBallots.filter(b => fStatus === "ALL" || b.status === fStatus);
+      document.getElementById("ballotList").innerHTML = shownBallots.length ? shownBallots.map(b => {
+        let badgeHtml = `<span class="tag tag-gold">In Voting (Mu Matora)</span>`;
+        if (b.status === "CITIZEN_APPROVED") badgeHtml = `<span class="tag tag-green">Moved to Citizen Pi Funding</span>`;
+        if (b.status === "RETURNED_STATE") badgeHtml = `<span class="tag tag-rose">Returned to State Tax Budget</span>`;
+
+        return `
+          <div class="card">
+            <div>
+              <div class="tags"><span class="tag">${escHtml(b.country)}</span><span class="tag">${escHtml(b.sector)}</span>${badgeHtml}</div>
+              <h3>${escHtml(b.title)}</h3>
+              <p>Allocation: <strong>${escHtml(b.budget)}</strong> • Verified Votes: <strong>${b.votes.toLocaleString()}</strong></p>
+            </div>
+            ${b.status === "VOTING"
+              ? `<button class="${b.voted ? 'btn-sec' : 'btn-gold'}" onclick="castVote('${b.id}')" ${b.voted ? 'disabled' : ''}>${b.voted ? '✓ Voted (Moved to Citizen Queue)' : 'Vote to Approve for Citizen Pi Funding'}</button>`
+              : `<button class="btn-sec" disabled>${b.status === 'CITIZEN_APPROVED' ? 'Active in Tab 3: Civic Assets' : 'Managed by State Treasury'}</button>`
+            }
+          </div>
+        `;
+      }).join("") : `<p class="empty-note">No budget lines for ${escHtml(cur)} in this filter.</p>`;
+
+      // 3. Civic Assets (selected country only)
+      document.getElementById("assetList").innerHTML = cAssets.length ? cAssets.map(a => {
+        const pct = Math.min(100, Math.round((a.raised / a.target) * 100));
+        const isFull = pct >= 100 || a.status === "OPERATIONAL";
+        return `
+          <div class="card">
+            <div>
+              <div class="tags">
+                <span class="tag">${escHtml(a.country)}</span>
+                <span class="tag tag-green">${a.apy} Yield</span>
+                ${isFull ? `<span class="tag tag-blue">100% Full Funded • Operational</span>` : `<span class="tag tag-gold">Open Citizen Funding</span>`}
+              </div>
+              <h3>${escHtml(a.title)}</h3>
+              <p>Citizen Cap: <strong>${a.cap} Pi/user</strong> • Raised: <strong>${a.raised.toFixed(1)} / ${a.target} Pi (${pct}%)</strong></p>
+              <div class="bar-bg"><div class="bar-fill ${isFull ? 'bar-full' : ''}" style="width:${pct}%"></div></div>
+            </div>
+            ${isFull
+              ? `<button class="btn-sec" disabled>100% Funded — Generating Monthly Yields</button>`
+              : `<button class="btn-gold" onclick="openPayModal('${a.id}')">Invest / Stake Pi (π)</button>`
+            }
+          </div>
+        `;
+      }).join("") : `<p class="empty-note">No civic assets for ${escHtml(cur)} yet — vote on a budget line in Tab 2 to move one here.</p>`;
+
+      // 4. Daily Ad Check-In (selected country only)
+      const adAssets = cAssets.filter(a => a.status === "FUNDING");
+      document.getElementById("adList").innerHTML = adAssets.length ? adAssets.map(a => {
+        const est = (a.pool / a.users).toFixed(3);
+        return `
+          <div class="card">
+            <div>
+              <div class="tags"><span class="tag">${escHtml(a.country)}</span><span class="tag tag-gold">Daily Pool: ${a.pool.toFixed(1)} Pi</span></div>
+              <h3>${escHtml(a.title)}</h3>
+              <p>Active Check-Ins: <strong>${a.users} Pioneers</strong> • Today's Est. Reward: <strong>+${est} Pi</strong></p>
+            </div>
+            <button class="${a.checked ? 'btn-sec' : 'btn-gold'}" onclick="startBroadcast('${a.id}')" ${a.checked ? 'disabled' : ''}>
+              ${a.checked ? '✓ Broadcast Completed Today' : 'Watch 5s Broadcast & Earn Pi'}
+            </button>
+          </div>
+        `;
+      }).join("") : `<p class="empty-note">No projects are open for funding in ${escHtml(cur)} right now.</p>`;
+
+      // 6. Shortlist Noticeboard (selected country only)
+      const cShort = shortlistRecords.filter(r => r.country === cur);
+      document.getElementById("shortlistBody").innerHTML = cShort.length ? cShort.map(r => `
+        <tr>
+          <td><strong>${escHtml(r.name)}</strong></td>
+          <td>${escHtml(r.project)}</td>
+          <td>${escHtml(r.skill)}</td>
+          <td class="c-gold"><strong>${escHtml(r.role)}</strong></td>
+          <td><span class="tag tag-green">${escHtml(r.status)}</span></td>
+        </tr>
+      `).join("") : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No shortlisted candidates for ${escHtml(cur)} yet.</td></tr>`;
+
+      updateDashboardNumbers();
     }
-  }
-);
-} catch (e) {
-notify("Error: " + ((e && e.message) || e), "t-err");
-restoreBtn();
-}
-}
-window.addEventListener("DOMContentLoaded", async () => {
-detectEnvironment();
-activeCountry = resolveUserCountry(null);
-renderAll();
-renderDocsLibrary();
-document.getElementById("countryChips").addEventListener("click", (e) => {
-const chip = e.target.closest(".chip");
-if (chip) setActiveCountry(chip.getAttribute("data-country"));
-});
-document.getElementById("userSub").textContent = Default country view: ${activeCountry};
-wakeBackend();
-try {
-const saved = JSON.parse(sessionStorage.getItem("picivic_session") || "null");
-if (saved && saved.sessionToken && saved.user) {
-applyVerifiedSession(saved.sessionToken, saved.user);
-}
-} catch (e) {}
-if (runtimeEnv !== "DEMO" && !window.Pi) {
-await loadPiSdk();
-}
-if (effectiveEnv() !== "DEMO") {
-initPiSdk();
-let loggedOut = false;
-try { loggedOut = sessionStorage.getItem("picivic_logged_out") === "1"; } catch (e) {}
-if (!verifiedUser && !loggedOut) {
-await signInWithPi();
-}
-} else if (!verifiedUser) {
-document.getElementById("userDisplay").textContent = "Web Visitor (Demo Ready)";
-}
-handleResume();
-});
+
+    function registerCountryPipeline() {
+      const country = document.getElementById("regCountry").value.trim();
+      const ministry = document.getElementById("regMinistry").value.trim();
+      const title = document.getElementById("regProjTitle").value.trim();
+      const target = parseFloat(document.getElementById("regTargetPi").value) || 300;
+      if (!country || !ministry || !title) {
+        notify("Please enter Country, Ministry, and Project Title.", "t-err");
+        return;
+      }
+      const existing = registeredCountries.find(c => c.country.toLowerCase() === country.toLowerCase());
+      let name = country;
+      if (existing) {
+        existing.projects.push(title);
+        existing.announcedCount += 1;
+        name = existing.country;
+      } else {
+        registeredCountries.push({ country, ministry, status: "Newly Registered", announcedCount: 1, projects: [title] });
+      }
+      ballots.unshift({ id: "b_" + Date.now(), country: name, sector: "Infrastructure", title, budget: target + " Pi", status: "VOTING", votes: 1, voted: false });
+      document.getElementById("regCountry").value = "";
+      document.getElementById("regMinistry").value = "";
+      document.getElementById("regProjTitle").value = "";
+      activeCountry = name;
+      renderAll();
+      notify(`${name} (${ministry}) registered! Project "${title}" is now live in Tab 2: Budget Vote.`, "t-ok");
+    }
+
+    function castVote(id) {
+      const b = ballots.find(x => x.id === id);
+      if (!b || b.voted) return;
+      b.votes += 1;
+      b.voted = true;
+      b.status = "CITIZEN_APPROVED";
+      assets.unshift({
+        id: "a_" + Date.now(),
+        country: b.country,
+        sector: b.sector,
+        title: b.title,
+        apy: "12.0%",
+        cap: 50,
+        raised: 0,
+        target: parseFloat(b.budget) || 300,
+        status: "FUNDING",
+        pool: 10,
+        users: 10,
+        checked: false
+      });
+      renderAll();
+      notify(`Vote confirmed! "${b.title}" moved to Tab 3: Civic Assets for Citizen Pi Funding.`, "t-ok");
+    }
+
+    function startBroadcast(id) {
+      const a = assets.find(x => x.id === id);
+      if (!a || a.checked) return;
+      document.getElementById("adTitle").textContent = a.title;
+      document.getElementById("adDesc").textContent = `Official PiNet Broadcast for ${a.country}. Stay 5 seconds to earn your daily sponsor Pi share.`;
+      document.getElementById("adModal").style.display = "flex";
+
+      let s = 5;
+      document.getElementById("adCountdown").textContent = s + "s remaining...";
+      adTimer = setInterval(() => {
+        s--;
+        if (s > 0) {
+          document.getElementById("adCountdown").textContent = s + "s remaining...";
+        } else {
+          clearInterval(adTimer);
+          document.getElementById("adModal").style.display = "none";
+          a.checked = true;
+          const reward = +(a.pool / a.users).toFixed(3);
+          portfolio.adBonuses += reward;
+          portfolio.withdrawableYield += reward;
+          recordTx("Daily Broadcast Reward: " + a.title, "+" + reward + " Pi", "Added to Withdrawable Yield");
+          renderAll();
+          notify(`5s Broadcast Complete! +${reward} Pi added to your Withdrawable Balance in Tab 5.`, "t-ok");
+        }
+      }, 1000);
+    }
+
+    function simulateYieldHarvest() {
+      portfolio.withdrawableYield += 0.250;
+      portfolio.positions[0].earned += 0.250;
+      recordTx("Operational Dividend: Kigali Fiber Ring", "+0.250 Pi", "Ready for Wallet Withdrawal");
+      notify("Operational project dividend (+0.250 Pi) credited! Click 'Withdraw Pi to My Wallet' to transfer it.", "t-ok");
+    }
+
+    function withdrawYieldToWallet() {
+      if (portfolio.withdrawableYield <= 0) {
+        notify("No available yield balance to withdraw right now.", "t-err");
+        return;
+      }
+      const amt = portfolio.withdrawableYield.toFixed(3);
+      const user = verifiedUser ? "@" + verifiedUser.username : "@pioneer";
+      portfolio.withdrawableYield = 0;
+      recordTx("Yield Payout to Personal Pi Wallet (" + user + ")", "-" + amt + " Pi", runtimeEnv === "DEMO" ? "Demo Payout Sent" : "Queued for Pi Wallet Payout");
+      notify(`Success! ${amt} Pi yield payout initiated to ${user}'s Pi Network Wallet.`, "t-ok");
+    }
+
+    function addBeneficiary() {
+      const name = document.getElementById("bName").value.trim();
+      const rel = document.getElementById("bRel").value;
+      const qual = document.getElementById("bQual").value.trim();
+      const share = document.getElementById("bShare").value;
+      if (!name || !qual) {
+        notify("Enter beneficiary name and skills/qualification.", "t-err");
+        return;
+      }
+      document.getElementById("bList").innerHTML += `<div style="padding:6px 0; border-bottom:1px solid rgba(255,255,255,.1);">✓ <strong>${name}</strong> (${rel} • ${share}% Share) — Skill: ${qual}</div>`;
+      const cEntry = registeredCountries.find(c => c.country === activeCountry);
+      const firstProject = cEntry && cEntry.projects[0] ? cEntry.projects[0] : "Infrastructure Project";
+      shortlistRecords.unshift({
+        name: `${name} (${rel})`,
+        country: activeCountry,
+        project: `${activeCountry} • ${firstProject}`,
+        skill: qual,
+        role: "Priority Project Specialist (" + qual + ")",
+        status: "Shortlisted — Auto-Matched"
+      });
+      document.getElementById("bName").value = "";
+      document.getElementById("bQual").value = "";
+      renderAll();
+      notify(`${name} registered as Heir (${share}%) and matched onto the Official Shortlist Noticeboard!`, "t-ok");
+    }
+
+    function applyVerifiedSession(token, user) {
+      sessionToken = token;
+      verifiedUser = user;
+      try { sessionStorage.setItem("picivic_session", JSON.stringify({ sessionToken: token, user })); } catch (e) {}
+      document.getElementById("userDisplay").textContent = `@${user.username} (${runtimeEnv})`;
+      document.getElementById("authBtn").textContent = `@${user.username}`;
+      homeCountry = resolveUserCountry(user);
+      document.getElementById("userSub").textContent = `Country (auto): ${homeCountry}` + (user.serverVerified === false ? " • Pi sign-in OK (server verification pending)" : "");
+      document.getElementById("logoutBtn").style.display = "inline-block";
+      setActiveCountry(homeCountry);
+    }
+
+    function onIncompletePaymentFound(payment) {
+      return fetch(PAYMENT_BACKEND_URL + "/api/payments/incomplete", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payment })
+      }).catch(() => {});
+    }
+
+    async function signInWithPi() {
+      if (verifiedUser) {
+        notify(`Already connected as @${verifiedUser.username}. Use Logout to sign out.`, "t-info");
+        return;
+      }
+      try { sessionStorage.removeItem("picivic_logged_out"); } catch (e) {}
+      if (effectiveEnv() === "DEMO") {
+        const du = applyDemoSession();
+        notify(`Signed in via Web Demo Mode as @${du.username} • showing ${activeCountry} (open in Pi Browser for Mainnet/Testnet).`, "t-info");
+        return;
+      }
+      try {
+        notify("Authenticating with Pi Network... tap Allow when Pi asks.", "t-info");
+        initPiSdk();
+        let auth;
+        try {
+          auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
+        } catch (e) {
+          throw new Error("Pi sign-in was not completed (" + ((e && e.message) || "tap Allow in the Pi permission screen") + ")");
+        }
+        let user = auth && auth.user ? auth.user : null;
+        let token = null, verified = false;
+        try {
+          const ctl = new AbortController();
+          const tm = setTimeout(() => ctl.abort(), 8000);
+          const res = await fetch(APP_STUDIO_AUTH_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accessToken: auth.accessToken }),
+            signal: ctl.signal
+          });
+          clearTimeout(tm);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (data && data.user && data.user.username) { token = data.sessionToken; user = data.user; verified = true; }
+        } catch (e) {
+          console.warn("App Studio verification unavailable:", e);
+        }
+        if (!user || !user.username) throw new Error("Pi did not return a username. Please try again.");
+        user.serverVerified = verified;
+        applyVerifiedSession(token || "pi-client-session", user);
+        notify(verified
+          ? `Verified on ${runtimeEnv} as @${user.username}!`
+          : `Signed in on ${runtimeEnv} as @${user.username}. (Server verification service not reachable yet — you can continue.)`, "t-ok");
+      } catch (err) {
+        notify("Sign-in notice: " + netErr(err), "t-err");
+      }
+    }
+
+    function logoutPi() {
+      sessionToken = null;
+      verifiedUser = null;
+      homeCountry = null;
+      try {
+        sessionStorage.removeItem("picivic_session");
+        sessionStorage.setItem("picivic_logged_out", "1");
+      } catch (e) {}
+      document.getElementById("userDisplay").textContent = effectiveEnv() === "DEMO" ? "Web Visitor (Demo Ready)" : "Guest / Not Connected";
+      document.getElementById("authBtn").textContent = "Connect to Pi Wallet";
+      document.getElementById("logoutBtn").style.display = "none";
+      activeCountry = resolveUserCountry(null);
+      document.getElementById("userSub").textContent = `Default country view (device): ${activeCountry}`;
+      renderAll();
+      notify("Logged out. You are now a Guest — click “Connect to Pi Wallet” to sign in again.", "t-info");
+    }
+
+    /* ---------- Smart investment routing (Pi Browser / Sandbox / Web Demo) ---------- */
+    function closePayModal() { document.getElementById("payModal").style.display = "none"; }
+
+    function renderRouteUI() {
+      const env = effectiveEnv();
+      const prompt = document.getElementById("routePrompt");
+      const actions = document.getElementById("routeActions");
+      const notice = document.getElementById("routeNotice");
+      notice.style.display = "none";
+      const cancel = `<button class="btn-sec" onclick="closePayModal()">Cancel</button>`;
+      if (env === "MAINNET") {
+        // Case A: Pi Browser Mainnet — straight to the stake form
+        prompt.style.display = "none";
+        actions.className = "route-actions";
+        actions.innerHTML = `<button class="btn-sec" style="width:38%;" onclick="closePayModal()">Cancel</button>
+          <button id="stakeBtn" class="btn-gold" style="width:58%;" onclick="confirmStake()">Confirm &amp; Pay Pi</button>`;
+      } else if (env === "TESTNET") {
+        // Case B: Sandbox — Testnet or switch to Live Mainnet
+        prompt.style.display = "block";
+        prompt.textContent = "You are in Sandbox. Do you want to invest on Testnet (Sandbox) or switch to Live Mainnet?";
+        actions.className = "route-actions col";
+        actions.innerHTML = `<button id="stakeBtn" class="btn-gold" onclick="confirmStake()">Invest on Testnet (Sandbox)</button>
+          <button class="btn-green" onclick="switchToPiBrowser('MAINNET')">Switch to Live Mainnet (Pi Browser)</button>` + cancel;
+      } else if (/PiBrowser/i.test(navigator.userAgent || "")) {
+        // Pi Browser but the SDK is not available: never redirect (that only leads to the Pi welcome page)
+        prompt.style.display = "block";
+        prompt.textContent = "Pi Wallet is not available because the Pi SDK did not load. Reload the app, or continue in Demo Mode.";
+        actions.className = "route-actions col";
+        actions.innerHTML = `<button class="btn-green" onclick="window.location.reload()">Reload App</button>
+          <button id="stakeBtn" class="btn-gold" onclick="confirmStake()">Continue in Demo Mode</button>` + cancel;
+      } else {
+        // Case C: Standard web browser — Demo / Testnet / Mainnet
+        prompt.style.display = "block";
+        prompt.textContent = "You are currently in Web Demo Mode. How would you like to proceed?";
+        actions.className = "route-actions col";
+        actions.innerHTML = `<button id="stakeBtn" class="btn-gold" onclick="confirmStake()">1. Continue in Demo Mode</button>
+          <button class="btn-sec" onclick="switchToPiBrowser('TESTNET')">2. Switch to Testnet (Pi Browser Sandbox)</button>
+          <button class="btn-green" onclick="switchToPiBrowser('MAINNET')">3. Switch to Live Mainnet (Pi Browser)</button>` + cancel;
+      }
+    }
+
+    function switchToPiBrowser(target) {
+      const isMain = target === "MAINNET";
+      const amt = parseFloat(document.getElementById("piAmt").value);
+      const base = isMain ? PI_MAINNET_URL : PI_TESTNET_URL;
+      const label = isMain ? "Live Mainnet" : "Testnet (Sandbox)";
+      let webUrl = base, deepUrl = null;
+      if (isMain) {
+        const q = currentAsset ? `?resume=${encodeURIComponent(currentAsset.id)}${isNaN(amt) ? "" : "&amt=" + encodeURIComponent(amt)}` : "";
+        webUrl = base + q;
+        deepUrl = PI_MAINNET_DEEPLINK + q;
+      }
+      const notice = document.getElementById("routeNotice");
+      notice.innerHTML = isMain
+        ? `Opening PiCivic Legacy in Pi Browser (<strong>${label}</strong>)… If it does not open by itself, <a href="${escHtml(webUrl)}"><strong>tap here to open it</strong></a>, then tap <strong>Allow</strong>.`
+        : `Opening the Pi <strong>${label}</strong>… If it does not open by itself, <a href="${escHtml(webUrl)}"><strong>tap here</strong></a>. Authorize it with the code shown there (Pi app → Pi Utilities → Authorize Sandbox).`;
+      notice.style.display = "block";
+      const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      if (mobile && deepUrl) {
+        window.location.href = deepUrl;
+        setTimeout(() => { if (!document.hidden) window.location.href = webUrl; }, 1600);
+      } else {
+        setTimeout(() => { window.location.href = webUrl; }, 900);
+      }
+    }
+
+    // Opened from a "Switch to ..." redirect: reopen the same asset's stake modal after sign-in
+    function handleResume() {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const id = p.get("resume");
+        if (!id) return;
+        const asset = assets.find(a => a.id === id);
+        if (!asset) return;
+        setActiveCountry(asset.country);
+        openPayModal(asset.id);
+        const amt = parseFloat(p.get("amt"));
+        if (!isNaN(amt) && amt > 0) document.getElementById("piAmt").value = amt;
+        if (window.history && history.replaceState) history.replaceState(null, "", window.location.pathname);
+      } catch (e) {}
+    }
+
+    async function openPayModal(id) {
+      currentAsset = assets.find(a => a.id === id);
+      if (!currentAsset) return;
+      if (effectiveEnv() !== "DEMO" && !verifiedUser) {
+        await signInWithPi();           // opens Pi's Allow screen
+        if (!verifiedUser) return;      // sign-in failed: the reason is already shown
+      }
+      document.getElementById("modalModeTag").textContent = `Pi Network ${effectiveEnv()} Stake`;
+      document.getElementById("mTitle").textContent = currentAsset.title;
+      let who = "";
+      if (effectiveEnv() === "DEMO") {
+        const id = verifiedUser || buildDemoIdentity();
+        who = ` • Staking as: @${id.username} (${id.email})`;
+      }
+      document.getElementById("mSub").textContent = `${currentAsset.country} • Est. Yield: ${currentAsset.apy} • Cap: ${currentAsset.cap} Pi${who}`;
+      renderRouteUI();
+      document.getElementById("payModal").style.display = "flex";
+    }
+
+    async function confirmStake() {
+      const amount = parseFloat(document.getElementById("piAmt").value);
+      if (isNaN(amount) || amount <= 0) return;
+
+      if (!window.Pi || runtimeEnv === "DEMO") {
+        if (!verifiedUser) applyDemoSession(); // Demo stake is always tied to the active demo identity
+        const demoWho = verifiedUser.email || ("@" + verifiedUser.username);
+        currentAsset.raised += amount;
+        if (currentAsset.raised >= currentAsset.target) currentAsset.status = "OPERATIONAL";
+        portfolio.equity += amount;
+        portfolio.positions.unshift({ title: currentAsset.title, staked: amount, status: currentAsset.status === "OPERATIONAL" ? "Full Funded & Generating Yield" : "Active Co-Investor", earned: 0 });
+        recordTx("Stake: " + currentAsset.title + " (@" + verifiedUser.username + ")", "+" + amount.toFixed(2) + " Pi", "Demo Confirmed • " + demoWho);
+        renderAll();
+        document.getElementById("payModal").style.display = "none";
+        notify(`[Web Demo] @${verifiedUser.username} staked ${amount} Pi into "${currentAsset.title}"! View in Tab 5.`, "t-ok");
+        return;
+      }
+
+      if (!verifiedUser) {
+        await signInWithPi();
+        if (!verifiedUser) return;
+      }
+      const btn = document.getElementById("stakeBtn");
+      const asset = currentAsset;
+      const origLabel = btn ? btn.textContent : "";
+      const restoreBtn = () => { if (btn) { btn.disabled = false; btn.textContent = origLabel; } };
+      if (btn) { btn.disabled = true; btn.textContent = "Waking server…"; }
+      try {
+        notify("Preparing secure payment server (the first request can take up to a minute)…", "t-info");
+        await wakeBackend(); // the server must be awake BEFORE the Pi Wallet opens
+        if (btn) btn.textContent = "Opening Pi Wallet…";
+        await window.Pi.createPayment(
+          { amount, memo: "PiCivic Legacy: " + asset.title, metadata: { assetId: asset.id, uid: verifiedUser && verifiedUser.uid } },
+          {
+            onReadyForServerApproval: async (paymentId) => {
+              try {
+                const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/approve", {
+                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId })
+                });
+                if (!r.ok) throw new Error("Approval failed (" + r.status + ")");
+              } catch (e) {
+                notify("Payment approval error: " + netErr(e), "t-err");
+                restoreBtn();
+              }
+            },
+            onReadyForServerCompletion: async (paymentId, txid) => {
+              try {
+                const r = await fetch(PAYMENT_BACKEND_URL + "/api/payments/complete", {
+                  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, txid })
+                });
+                if (!r.ok) throw new Error("Completion failed (" + r.status + ")");
+                asset.raised += amount;
+                if (asset.raised >= asset.target) asset.status = "OPERATIONAL";
+                portfolio.equity += amount;
+                portfolio.positions.unshift({ title: asset.title, staked: amount, status: "On-Chain Co-Investor", earned: 0 });
+                recordTx("Stake: " + asset.title, "+" + amount.toFixed(2) + " Pi", "TxID: " + String(txid).slice(0, 10) + "...");
+                renderAll();
+                closePayModal();
+                restoreBtn();
+                // Back to the app's home page so the Pioneer can keep going
+                openTab("t1", document.querySelectorAll(".tab")[0]);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                notify(`Confirmed ${amount} Pi stake on ${runtimeEnv}! You are back on the home page — see "My Investments" for the ledger.`, "t-ok");
+              } catch (e) {
+                notify("Payment completion error: " + netErr(e), "t-err");
+                restoreBtn();
+              }
+            },
+            onCancel: () => { notify("Payment cancelled.", "t-info"); restoreBtn(); },
+            onError: (e) => { notify("Payment error: " + ((e && e.message) || e), "t-err"); restoreBtn(); }
+          }
+        );
+      } catch (e) {
+        notify("Error: " + ((e && e.message) || e), "t-err");
+        restoreBtn();
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      detectEnvironment();
+      activeCountry = resolveUserCountry(null); // default view before sign-in: device region, else first registered country
+      renderAll();
+      renderDocsLibrary();
+      document.getElementById("countryChips").addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip");
+        if (chip) setActiveCountry(chip.getAttribute("data-country"));
+      });
+      document.getElementById("userSub").textContent = `Default country view (device): ${activeCountry}`;
+      wakeBackend();
+
+      try {
+        const saved = JSON.parse(sessionStorage.getItem("picivic_session") || "null");
+        if (saved && saved.sessionToken && saved.user) {
+          applyVerifiedSession(saved.sessionToken, saved.user);
+        }
+      } catch (e) {}
+
+      if (runtimeEnv !== "DEMO" && !window.Pi) await loadPiSdk();
+      if (effectiveEnv() !== "DEMO") {
+        initPiSdk();
+        let loggedOut = false;
+        try { loggedOut = sessionStorage.getItem("picivic_logged_out") === "1"; } catch (e) {}
+        if (!verifiedUser && !loggedOut) await signInWithPi(); // automatic attempt; the Connect button still works
+      } else if (!verifiedUser) {
+        document.getElementById("userDisplay").textContent = "Web Visitor (Demo Ready)";
+        if (runtimeEnv !== "DEMO") notify("Pi SDK was not detected here, so wallet actions run in demo fallback. Check the Pi SDK <script> tag in <head>.", "t-err");
+      }
+      handleResume();
+    });
+  </script>
+</body>
+</html>
