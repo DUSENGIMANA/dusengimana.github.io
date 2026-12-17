@@ -11,8 +11,7 @@ const PI_API_KEY = process.env.PI_API_KEY;
 const ALLOWED_ORIGINS = [
   'https://apppiciviclegacy0618.pinet.com',
   'https://dusengimana.github.io',
-  'https://dusengimana-github-io.onrender.com',
-  'https://sandbox.minepi.com'
+  'https://dusengimana-github-io.onrender.com'
 ];
 const MAX_BODY_BYTES = '64kb';
 const API_TIMEOUT_MS = 15000;
