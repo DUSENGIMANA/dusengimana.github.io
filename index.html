@@ -1025,10 +1025,12 @@ function isPiBrowserUA() { return /PiBrowser/i.test(navigator.userAgent || ""); 
 function hideEnvHelp() { const el = $("envHelp"); if (el) { el.style.display = "none"; el.innerHTML = ""; } }
 function showEnvHelp(kind) {
   const el = $("envHelp"); if (!el) return;
-  const openBtn = `<a class="btn-green" style="text-decoration:none;" href="${MAINNET_APP_URL}" target="_blank" rel="noopener">Open official Mainnet app</a>`;
+  const openBtn = isPiBrowserUA()
+    ? `<button class="btn-green" onclick="hideEnvHelp();signInWithPi()">Connect Pi Wallet Now</button>`
+    : `<a class="btn-green" style="text-decoration:none;" href="${MAINNET_APP_URL}">Open official Mainnet app</a>`;
   let msg;
-  if (kind === "sdk") msg = "The Pi SDK could not be loaded. Real Pi sign-in and payments need the official app opened in Pi Browser.";
-  else msg = "Pi sign-in was not completed. " + (isPiBrowserUA() ? "Tap Connect again and press Allow in the Pi permission screen." : "Real Pi sign-in only works when this app is opened in Pi Browser.");
+  if (kind === "sdk") msg = "Pi SDK is still initializing. Tap Retry Pi SDK or Reload App below.";
+  else msg = "Tap Connect Pi Wallet Now and press Allow on the Pi permission prompt.";
   el.innerHTML = `<div style="margin-bottom:10px;">${escHtml(msg)}</div>
     <div class="route-actions">
       ${kind === "sdk" ? `<button class="btn-gold" onclick="retrySdk()">Retry Pi SDK</button>` : `<button class="btn-gold" onclick="hideEnvHelp();signInWithPi()">Retry sign-in</button>`}
@@ -1554,7 +1556,7 @@ function renderRouteUI() {
   const actions = $("routeActions");
   $("routeNotice").style.display = "none";
   const cancel = `<button class="btn-sec" onclick="closePayModal()">Cancel</button>`;
-  const openMain = `<a class="btn-green" style="text-decoration:none;text-align:center;" href="${MAINNET_APP_URL}" target="_blank" rel="noopener">Open Mainnet Application</a>`;
+  const openMain = `<a class="btn-green" style="text-decoration:none;text-align:center;" href="${MAINNET_APP_URL}">Open Mainnet Application</a>`;
   actions.className = "route-actions col";
   prompt.style.display = "block";
 
