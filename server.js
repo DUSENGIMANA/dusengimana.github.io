@@ -1,113 +1,692 @@
-const express = require('express');
+'use strict';
+
 const path = require('path');
+const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
 
 const app = express();
-app.use(express.json());
+const PI_API_BASE = 'https://api.minepi.com/v2';
+const PI_API_KEY = process.env.PI_API_KEY;
+const ALLOWED_ORIGINS = [
+  'https://apppiciviclegacy0618.pinet.com',
+  'https://dusengimana.github.io',
+  'https://dusengimana-github-io.onrender.com',
+  'https://sandbox.minepi.com'
+];
+const MAX_BODY_BYTES = '64kb';
+const API_TIMEOUT_MS = 15000;
+
+const DEFAULT_PROJECTS = [
+  { id: 'a1', target: 500, raised: 385.5, minStake: 5, maxCap: 50, status: 'FUNDING' },
+  { id: 'a2', target: 300, raised: 210, minStake: 4, maxCap: 40, status: 'FUNDING' },
+  { id: 'a3', target: 400, raised: 400, minStake: 3, maxCap: 30, status: 'OPERATIONAL' },
+  { id: 'a4', target: 85000, raised: 1200, minStake: 10, maxCap: 850, status: 'FUNDING' }
+];
+
+function normalizeProject(value) {
+  if (!value || typeof value !== 'object') return null;
+  const project = {
+    id: String(value.id || '').trim(),
+    target: Number(value.target),
+    raised: Number(value.raised || 0),
+    minStake: Number(value.minStake),
+    maxCap: Number(value.maxCap),
+    status: value.status === 'OPERATIONAL' ? 'OPERATIONAL' : 'FUNDING'
+  };
+  if (!project.id || project.id.length > 150 ||
+      !Number.isFinite(project.target) || project.target <= 0 ||
+      !Number.isFinite(project.raised) || project.raised < 0 ||
+      !Number.isFinite(project.minStake) || project.minStake <= 0 ||
+      !Number.isFinite(project.maxCap) || project.maxCap < project.minStake ||
+      project.maxCap > project.target * 0.25 + 1e-9 ||
+      project.raised > project.target + 1e-9) {
+    return null;
+  }
+  return project;
+}
+
+function loadProjectCatalog() {
+  const raw = process.env.PROJECT_CATALOG_JSON;
+  if (!raw) return DEFAULT_PROJECTS.map(normalizeProject).filter(Boolean);
+  try {
+    const parsed = JSON.parse(raw);
+    const source = Array.isArray(parsed)
+      ? parsed
+      : parsed && Array.isArray(parsed.projects)
+        ? parsed.projects
+        : null;
+    if (!source) throw new Error('Expected a JSON array or an object with a projects array.');
+    const projects = source.map(normalizeProject);
+    if (projects.some(project => !project)) {
+      throw new Error('Every project must have valid id, target, raised, minStake and maxCap fields.');
+    }
+    return projects;
+  } catch (error) {
+    console.error(
+      '[PROJECT_CATALOG_JSON] Invalid catalog; using the built-in catalog:',
+      error.message
+    );
+    return DEFAULT_PROJECTS.map(normalizeProject).filter(Boolean);
+  }
+}
+
+const projectCatalog = new Map(
+  loadProjectCatalog().map(project => [project.id, project])
+);
+const paymentRecords = new Map();
+const paymentLocks = new Map();
+
+app.disable('x-powered-by');
+app.use(express.json({ limit: MAX_BODY_BYTES }));
+
 app.use(cors({
-  origin: [
-    "https://pinet.com",
-    "https://github.io",
-    "https://onrender.com",
-    "https://minepi.com"
-  ],
-  methods: ["GET", "POST", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"]
+  origin(origin, callback) {
+    callback(null, !origin || ALLOWED_ORIGINS.includes(origin));
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.options('*', cors());
 
-app.use(express.static(__dirname));
+app.options('*', cors({
+  origin(origin, callback) {
+    callback(null, !origin || ALLOWED_ORIGINS.includes(origin));
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 
-const MAINNET_KEY = process.env.PI_API_KEY;
-const TESTNET_KEY = process.env.PI_TESTNET_API_KEY || process.env.PI_API_KEY;
-const PI_API_BASE = 'https://minepi.com';
+function bearerToken(req) {
+  const header = req.get('authorization') || '';
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  return match && match[1].trim();
+}
 
-const processedPayments = new Set();
+async function getPiUser(accessToken) {
+  const response = await axios.get(`${PI_API_BASE}/me`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    timeout: API_TIMEOUT_MS
+  });
+  const user = response.data;
+  if (!user || !user.uid || !user.username) {
+    const error = new Error('Pi Platform returned an incomplete Pioneer identity.');
+    error.status = 401;
+    throw error;
+  }
+  return {
+    uid: String(user.uid),
+    username: String(user.username)
+  };
+}
 
-async function callPiApi(method, endpoint, payload = null) {
-  const keys = [MAINNET_KEY];
-  if (TESTNET_KEY && TESTNET_KEY !== MAINNET_KEY) keys.push(TESTNET_KEY);
+async function requirePiUser(req, res) {
+  const token = bearerToken(req);
+  if (!token) {
+    res.status(401).json({
+      verified: false,
+      error: 'Missing Bearer access token.'
+    });
+    return null;
+  }
+  try {
+    return await getPiUser(token);
+  } catch (error) {
+    console.warn('[PI IDENTITY]', error.message);
+    const invalidToken =
+      error.status === 401 ||
+      error.response?.status === 401 ||
+      error.response?.status === 403;
+    res.status(invalidToken ? 401 : 502).json({
+      verified: false,
+      error: invalidToken
+        ? 'Pi Platform rejected this Pioneer session token.'
+        : 'Pi Platform identity verification is temporarily unavailable.'
+    });
+    return null;
+  }
+}
 
-  let lastErr;
-  for (const apiKey of keys) {
-    if (!apiKey) continue;
-    try {
-      const config = {
-        headers: {
-          Authorization: `Key ${apiKey}`,
-          'Content-Type': 'application/json'
-        }
-      };
-      if (method === 'GET') return await axios.get(`${PI_API_BASE}${endpoint}`, config);
-      return await axios.post(`${PI_API_BASE}${endpoint}`, payload || {}, config);
-    } catch (err) {
-      lastErr = err;
+function platformError(error) {
+  const result = new Error('Pi Platform request failed.');
+  result.status = error.code === 'PI_API_KEY_MISSING' ? 503 : 502;
+  if (error.code === 'PI_API_KEY_MISSING') {
+    result.message = error.message;
+  }
+  return result;
+}
+
+async function callPiApi(method, endpoint, payload) {
+  if (!PI_API_KEY) {
+    const error = new Error(
+      'Pi payment operations require PI_API_KEY to be configured on the server.'
+    );
+    error.code = 'PI_API_KEY_MISSING';
+    throw error;
+  }
+  const config = {
+    headers: {
+      Authorization: `Key ${PI_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    timeout: API_TIMEOUT_MS
+  };
+  try {
+    if (method === 'GET') {
+      return await axios.get(`${PI_API_BASE}${endpoint}`, config);
+    }
+    return await axios.post(
+      `${PI_API_BASE}${endpoint}`,
+      payload || {},
+      config
+    );
+  } catch (error) {
+    console.error(
+      '[PI PLATFORM API]',
+      method,
+      endpoint,
+      error.response?.status || error.code || error.message
+    );
+    throw platformError(error);
+  }
+}
+
+function paymentStatus(payment, key) {
+  return Boolean(
+    payment &&
+    payment.status &&
+    typeof payment.status === 'object' &&
+    payment.status[key]
+  );
+}
+
+function paymentDetails(payment) {
+  const metadata =
+    payment &&
+    payment.metadata &&
+    typeof payment.metadata === 'object'
+      ? payment.metadata
+      : {};
+  const transaction =
+    payment &&
+    payment.transaction &&
+    typeof payment.transaction === 'object'
+      ? payment.transaction
+      : {};
+  return {
+    identifier: String((payment && payment.identifier) || ''),
+    uid: String((payment && (payment.user_uid || payment.uid)) || ''),
+    projectId: String(metadata.projectId || ''),
+    amount: Number(payment && payment.amount),
+    txid: String(transaction.txid || (payment && payment.txid) || ''),
+    status: payment && payment.status
+  };
+}
+
+function validatePayment(
+  payment,
+  user,
+  requestedProjectId,
+  expectedPaymentId
+) {
+  const details = paymentDetails(payment);
+  if (expectedPaymentId && details.identifier !== expectedPaymentId) {
+    const error = new Error(
+      'Pi Platform payment identifier does not match the requested payment.'
+    );
+    error.status = 502;
+    throw error;
+  }
+  if (!details.identifier || !details.uid || details.uid !== user.uid) {
+    const error = new Error(
+      'Payment does not belong to the authenticated Pioneer.'
+    );
+    error.status = 403;
+    throw error;
+  }
+  if (requestedProjectId && requestedProjectId !== details.projectId) {
+    const error = new Error(
+      'Payment project does not match the requested project.'
+    );
+    error.status = 400;
+    throw error;
+  }
+  const project = projectCatalog.get(details.projectId);
+  if (!project) {
+    const error = new Error(
+      'This project is not present in the server payment catalog.'
+    );
+    error.status = 400;
+    throw error;
+  }
+  if (project.status !== 'FUNDING') {
+    const error = new Error(
+      'This project is not accepting contributions.'
+    );
+    error.status = 409;
+    throw error;
+  }
+  if (!Number.isFinite(details.amount) || details.amount <= 0) {
+    const error = new Error(
+      'Pi Platform returned an invalid payment amount.'
+    );
+    error.status = 400;
+    throw error;
+  }
+  return { details, project };
+}
+
+function reservedAmounts(projectId, uid, exceptPaymentId) {
+  let projectReserved = 0;
+  let userReserved = 0;
+  for (const [id, record] of paymentRecords) {
+    if (id === exceptPaymentId || record.projectId !== projectId) continue;
+    if (record.status === 'completed') {
+      if (record.uid === uid) userReserved += record.amount;
+      continue;
+    }
+    projectReserved += record.amount;
+    if (record.uid === uid) userReserved += record.amount;
+  }
+  return { projectReserved, userReserved };
+}
+
+function reservePayment(details, project) {
+  const existing = paymentRecords.get(details.identifier);
+  if (existing && existing.status === 'completed') return existing;
+  const reserved = reservedAmounts(
+    project.id,
+    details.uid,
+    details.identifier
+  );
+  const remaining = Math.max(
+    0,
+    project.target - project.raised - reserved.projectReserved
+  );
+  const capLeft = Math.max(
+    0,
+    project.maxCap - reserved.userReserved
+  );
+  const maxAllowed = Math.min(remaining, capLeft);
+  const minAllowed = Math.min(project.minStake, maxAllowed);
+  if (
+    maxAllowed <= 1e-9 ||
+    details.amount < minAllowed - 1e-9 ||
+    details.amount > maxAllowed + 1e-9
+  ) {
+    const error = new Error(
+      `Payment amount is outside the permitted range (${minAllowed}–${maxAllowed} Pi).`
+    );
+    error.status = 409;
+    throw error;
+  }
+  const record = {
+    identifier: details.identifier,
+    uid: details.uid,
+    projectId: project.id,
+    amount: details.amount,
+    txid: details.txid,
+    status: 'approving'
+  };
+  paymentRecords.set(details.identifier, record);
+  return record;
+}
+
+async function withPaymentLock(paymentId, callback) {
+  const prior = paymentLocks.get(paymentId) || Promise.resolve();
+  let release;
+  const gate = new Promise(resolve => {
+    release = resolve;
+  });
+  const tail = prior.catch(() => {}).then(() => gate);
+  paymentLocks.set(paymentId, tail);
+  await prior.catch(() => {});
+  try {
+    return await callback();
+  } finally {
+    release();
+    if (paymentLocks.get(paymentId) === tail) {
+      paymentLocks.delete(paymentId);
     }
   }
-  throw lastErr || new Error('Pi API Key not configured on server');
+}
+
+async function fetchPayment(paymentId) {
+  const response = await callPiApi(
+    'GET',
+    `/payments/${encodeURIComponent(paymentId)}`
+  );
+  return response.data;
+}
+
+async function finishPayment(
+  paymentId,
+  callbackTxid,
+  user,
+  requestedProjectId
+) {
+  const existing = paymentRecords.get(paymentId);
+  if (existing && existing.status === 'completed') {
+    if (
+      existing.uid !== user.uid ||
+      (requestedProjectId && existing.projectId !== requestedProjectId)
+    ) {
+      const error = new Error(
+        'Payment does not belong to this Pioneer or project.'
+      );
+      error.status = 403;
+      throw error;
+    }
+    return { record: existing, duplicate: true };
+  }
+  const payment = await fetchPayment(paymentId);
+  const details = paymentDetails(payment);
+  const { project } = validatePayment(
+    payment,
+    user,
+    requestedProjectId,
+    paymentId
+  );
+  if (callbackTxid && details.txid && callbackTxid !== details.txid) {
+    const error = new Error(
+      'The blockchain transaction ID does not match the Pi Platform payment.'
+    );
+    error.status = 409;
+    throw error;
+  }
+  const txid = details.txid || callbackTxid;
+  if (!txid) {
+    return {
+      pending: true,
+      message: 'The payment has no verified blockchain transaction yet.'
+    };
+  }
+  if (
+    payment.status &&
+    !paymentStatus(payment, 'transaction_verified') &&
+    !paymentStatus(payment, 'developer_completed')
+  ) {
+    return {
+      pending: true,
+      message: 'The Pi Platform has not verified the blockchain transaction yet.'
+    };
+  }
+  if (
+    !paymentStatus(payment, 'developer_approved') &&
+    (!existing || existing.status !== 'approved')
+  ) {
+    return {
+      pending: true,
+      message: 'The payment is not yet approved by the Pi Platform.'
+    };
+  }
+
+  const record =
+    existing && existing.status === 'approved'
+      ? existing
+      : reservePayment(details, project);
+  record.status = 'completing';
+  record.txid = txid;
+  try {
+    if (!paymentStatus(payment, 'developer_completed')) {
+      await callPiApi(
+        'POST',
+        `/payments/${encodeURIComponent(paymentId)}/complete`,
+        { txid }
+      );
+    }
+    project.raised = Math.min(
+      project.target,
+      project.raised + record.amount
+    );
+    project.status =
+      project.raised >= project.target - 1e-9
+        ? 'OPERATIONAL'
+        : project.status;
+    record.status = 'completed';
+    return { record, duplicate: false };
+  } catch (error) {
+    record.status = 'approved';
+    throw error;
+  }
+}
+
+function respondPaymentError(res, error, action) {
+  console.error(`[PAYMENT ${action}]`, error.message);
+  res.status(error.status || 500).json({
+    [action]: false,
+    error: error.message || 'Payment operation failed.'
+  });
 }
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'online',
-    service: 'PiCivic Legacy Verified Pi Payment API',
-    financialOperationsEnabled: true,
+    service: 'PiCivic Legacy Pi Payment API',
+    financialOperationsEnabled: Boolean(PI_API_KEY),
+    paymentApiKeyConfigured: Boolean(PI_API_KEY),
+    storageMode: 'in-memory',
+    projectCatalogSize: projectCatalog.size,
     timestamp: new Date().toISOString()
   });
 });
 
 app.post('/api/verify', async (req, res) => {
-  const accessToken = req.headers.authorization?.replace('Bearer ', '');
-  if (!accessToken) return res.status(401).json({ verified: false, error: 'Missing Bearer accessToken' });
-
-  try {
-    const piRes = await axios.get(`${PI_API_BASE}/me`, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
-    return res.status(200).json({ verified: true, uid: piRes.data.uid, username: piRes.data.username });
-  } catch (error) {
-    return res.status(401).json({ verified: false, error: 'Invalid Pioneer session token' });
-  }
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+  res.status(200).json({
+    verified: true,
+    uid: user.uid,
+    username: user.username
+  });
 });
 
 app.post('/api/payments/approve', async (req, res) => {
-  const { paymentId } = req.body;
-  if (!paymentId) return res.status(400).json({ approved: false, error: 'Missing paymentId' });
-  if (processedPayments.has(`approve:${paymentId}`)) return res.status(200).json({ approved: true, duplicate: true });
-
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+  const paymentId =
+    typeof req.body?.paymentId === 'string'
+      ? req.body.paymentId.trim()
+      : '';
+  const requestedProjectId =
+    typeof req.body?.projectId === 'string'
+      ? req.body.projectId.trim()
+      : '';
+  if (!paymentId || paymentId.length > 150) {
+    return res.status(400).json({
+      approved: false,
+      error: 'A valid paymentId is required.'
+    });
+  }
   try {
-    const response = await callPiApi('POST', `/payments/${paymentId}/approve`, {});
-    processedPayments.add(`approve:${paymentId}`);
-    return res.status(200).json({ approved: true, data: response.data });
+    const result = await withPaymentLock(paymentId, async () => {
+      const existing = paymentRecords.get(paymentId);
+      if (
+        existing &&
+        (
+          existing.status === 'approved' ||
+          existing.status === 'completed'
+        )
+      ) {
+        if (
+          existing.uid !== user.uid ||
+          (
+            requestedProjectId &&
+            existing.projectId !== requestedProjectId
+          )
+        ) {
+          const error = new Error(
+            'Payment does not belong to this Pioneer or project.'
+          );
+          error.status = 403;
+          throw error;
+        }
+        return { duplicate: true };
+      }
+      const payment = await fetchPayment(paymentId);
+      const { details, project } = validatePayment(
+        payment,
+        user,
+        requestedProjectId,
+        paymentId
+      );
+      const record = reservePayment(details, project);
+      try {
+        if (
+          !paymentStatus(payment, 'developer_approved') &&
+          !paymentStatus(payment, 'developer_completed')
+        ) {
+          await callPiApi(
+            'POST',
+            `/payments/${encodeURIComponent(paymentId)}/approve`,
+            {}
+          );
+        }
+        record.status = 'approved';
+        return { duplicate: false };
+      } catch (error) {
+        paymentRecords.delete(paymentId);
+        throw error;
+      }
+    });
+    res.status(200).json({
+      approved: true,
+      duplicate: result.duplicate === true
+    });
   } catch (error) {
-    return res.status(500).json({ approved: false, error: error.response?.data || error.message });
+    respondPaymentError(res, error, 'approved');
   }
 });
 
 app.post('/api/payments/complete', async (req, res) => {
-  const { paymentId, txid } = req.body;
-  if (!paymentId) return res.status(400).json({ completed: false, error: 'Missing paymentId' });
-  if (processedPayments.has(`complete:${paymentId}`)) return res.status(200).json({ completed: true, duplicate: true, txid });
-
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+  const paymentId =
+    typeof req.body?.paymentId === 'string'
+      ? req.body.paymentId.trim()
+      : '';
+  const txid =
+    typeof req.body?.txid === 'string'
+      ? req.body.txid.trim()
+      : '';
+  const projectId =
+    typeof req.body?.projectId === 'string'
+      ? req.body.projectId.trim()
+      : '';
+  if (
+    !paymentId ||
+    paymentId.length > 150 ||
+    !txid ||
+    txid.length > 200
+  ) {
+    return res.status(400).json({
+      completed: false,
+      error: 'A valid paymentId and txid are required.'
+    });
+  }
   try {
-    const checkRes = await callPiApi('GET', `/payments/${paymentId}`);
-    const resolvedTxid = txid || checkRes.data?.transaction?.txid;
-    if (!resolvedTxid) return res.status(400).json({ completed: false, error: 'No blockchain txid found yet' });
-
-    const response = await callPiApi('POST', `/payments/${paymentId}/complete`, { txid: resolvedTxid });
-    processedPayments.add(`complete:${paymentId}`);
-    return res.status(200).json({ completed: true, txid: resolvedTxid, data: response.data });
+    const result = await withPaymentLock(paymentId, async () => {
+      return finishPayment(
+        paymentId,
+        txid,
+        user,
+        projectId
+      );
+    });
+    if (result.pending) {
+      return res.status(202).json({
+        completed: false,
+        pending: true,
+        message: result.message
+      });
+    }
+    const record = result.record;
+    res.status(200).json({
+      completed: true,
+      duplicate: result.duplicate === true,
+      txid: record.txid,
+      payment: {
+        identifier: record.identifier,
+        uid: record.uid,
+        projectId: record.projectId,
+        amount: record.amount,
+        txid: record.txid,
+        developerCompleted: true
+      }
+    });
   } catch (error) {
-    return res.status(500).json({ completed: false, error: error.response?.data || error.message });
+    respondPaymentError(res, error, 'completed');
   }
 });
 
+app.post('/api/payments/incomplete', async (req, res) => {
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+  const paymentId =
+    typeof req.body?.paymentId === 'string'
+      ? req.body.paymentId.trim()
+      : '';
+  if (!paymentId || paymentId.length > 150) {
+    return res.status(400).json({
+      completed: false,
+      error: 'A valid paymentId is required.'
+    });
+  }
+  try {
+    const result = await withPaymentLock(
+      paymentId,
+      async () => finishPayment(paymentId, '', user)
+    );
+    if (result.pending) {
+      return res.status(200).json({
+        completed: false,
+        pending: true,
+        message: result.message
+      });
+    }
+    const record = result.record;
+    res.status(200).json({
+      completed: true,
+      duplicate: result.duplicate === true,
+      payment: {
+        identifier: record.identifier,
+        uid: record.uid,
+        projectId: record.projectId,
+        amount: record.amount,
+        txid: record.txid,
+        developerCompleted: true
+      }
+    });
+  } catch (error) {
+    respondPaymentError(res, error, 'completed');
+  }
+});
+
+app.use(express.static(__dirname));
+
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({
+      error: 'API endpoint not found.'
+    });
+  }
+  return res.sendFile(path.join(__dirname, 'index.html'));
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`PiCivic Legacy Server listening on port ${PORT}`);
-});
+
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(
+      `PiCivic Legacy Server listening on port ${PORT} ` +
+      `(Pi API: ${PI_API_BASE}; storage: in-memory)`
+    );
+  });
+}
+
+module.exports = {
+  app,
+  PI_API_BASE,
+  ALLOWED_ORIGINS,
+  projectCatalog,
+  paymentRecords
+};
