@@ -9,7 +9,7 @@ const app = express();
 const PI_API_BASE = 'https://api.minepi.com/v2';
 const PI_API_KEY = process.env.PI_API_KEY;
 const ALLOWED_ORIGINS = [
-  'https://apppiciviclegacy0618.pinet.com',
+  'https://apppiciviclegacy0988.pinet.com',
   'https://dusengimana.github.io',
   'https://dusengimana-github-io.onrender.com'
 ];
