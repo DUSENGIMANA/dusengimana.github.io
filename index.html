@@ -547,7 +547,7 @@
       <div class="wp-article" id="wpArticle">
         <h3>1. Concept Note &amp; Vision (Nsobanurampamvu y'Umushinga)</h3>
         <p>
-          Many developing economies rely on foreign borrowing to build essential public infrastructure. <strong>PiCivic Legacy &mdash; Citizen Inclusion to Finance &amp; Generational Wealth</strong> explores a different model: suitable, revenue-generating public projects are published transparently, and citizens can take part in funding them with Pi. The intended outcome is less reliance on high-interest foreign borrowing for such projects and wider citizen participation. This is the project's <em>intended economic model</em>, not a legal guarantee.
+          Many developing economies rely on foreign borrowing to build essential public infrastructure. <strong>PiCivic Legacy &mdash; Citizen Inclusion to Finance &amp; Generational Wealth</strong> explores a different model: suitable, revenue-generating public projects are published transparently, and citizens can take part in funding them with Pi. The intended outcome is less reliance on high-interest foreign borrowing for such projects and wider citizen participation. This is the project's <em>intended economic model</em>, not a legal guarantee. 
         </p>
         <ul>
           <li><strong>Project lifecycle:</strong> (1) a ministry registers a project together with its daily broadcast ad; (2) Pioneers vote whether it belongs to Citizen Pi Funding or the State Tax Budget; (3) approved projects open for capped citizen funding while their ad runs; (4) at 100% funded the project leaves the open pool, its ad stops, and it moves into investors' portfolios where estimated yield accrues.</li>
@@ -1037,16 +1037,16 @@ function detectEnvironment() {
   const host = (window.location.hostname || "").toLowerCase();
   const path = (window.location.pathname || "/").toLowerCase();
   const badge = $("envBadge");
+  const piBrowser = isPiBrowserUA();
 
-  // Former Testnet applications are blocked BEFORE the general GitHub host is accepted as Mainnet.
+  // Pi Browser and the production origins are always Mainnet, never Demo.
   const isFormerTestnet =
     FORMER_TESTNET_HOSTS.indexOf(host) >= 0 ||
     (host === "dusengimana.github.io" && path.startsWith("/picivic_heritage"));
   const isMainnetOrigin = MAINNET_HOSTS.indexOf(host) >= 0;
 
-  if (isFormerTestnet) runtimeEnv = "DISABLED";
-  // Inside Pi Browser the app is ALWAYS Mainnet — it never falls back to Demo.
-  else if (isMainnetOrigin || isPiBrowserUA()) runtimeEnv = "MAINNET";
+  if (isMainnetOrigin || piBrowser) runtimeEnv = "MAINNET";
+  else if (isFormerTestnet) runtimeEnv = "DISABLED";
   else runtimeEnv = "DEMO";
 
   if (badge) {
@@ -1054,7 +1054,7 @@ function detectEnvironment() {
     else if (runtimeEnv === "DISABLED") { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Testnet Disabled"; }
     else { badge.className = "env-badge env-demo"; badge.textContent = "Environment: Web Demo Mode (simulated)"; }
   }
-  console.log("[PiCivic Environment]", { host, path, piBrowser: isPiBrowserUA(), runtimeEnv });
+  console.log("[PiCivic Environment]", { host, path, piBrowser, runtimeEnv });
 
   if (runtimeEnv === "DISABLED") {
     document.body.innerHTML = `
@@ -1168,7 +1168,7 @@ async function wakeBackend() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60000);
   try {
-    const response = await fetch(PAYMENT_BACKEND_URL + "/", { method: "GET", mode: "cors", cache: "no-store", signal: controller.signal });
+    const response = await fetch(PAYMENT_BACKEND_URL + "/api/health", { method: "GET", mode: "cors", cache: "no-store", signal: controller.signal });
     if (!response.ok) throw new Error("Payment server returned HTTP " + response.status);
     const health = await response.json().catch(() => ({}));
     if (health.status !== "online") throw new Error("Payment server health check did not return online status.");
@@ -1724,12 +1724,10 @@ function addBeneficiary() {
 }
 
 /* ---------- sign-in ---------- */
-function onIncompletePaymentFound(payment) {
-  // Only the payment identifier is sent; the backend re-reads the real payment from the Pi Platform API.
-  const paymentId = payment && payment.identifier;
-  if (!paymentId) return Promise.resolve(null);
+function recoverIncompletePayment(paymentId) {
+  if (!paymentId || !piAccessToken) return Promise.resolve(null);
   return fetch(PAYMENT_BACKEND_URL + "/api/payments/incomplete", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: authHeaders(),
     body: JSON.stringify({ paymentId, network: "MAINNET" })
   }).then(async response => {
     const data = await response.json().catch(() => ({}));
@@ -1742,6 +1740,26 @@ function onIncompletePaymentFound(payment) {
     notify("An earlier Pi payment needs attention: " + netErr(error), "t-err");
     return null; // never block Pioneer authentication
   });
+}
+
+function onIncompletePaymentFound(payment) {
+  // Pi may invoke this callback before authenticate() resolves with the access token.
+  const paymentId = payment && payment.identifier;
+  if (!paymentId) return Promise.resolve(null);
+  if (!piAccessToken) {
+    incompletePaymentIds.add(paymentId);
+    return Promise.resolve(null);
+  }
+  return recoverIncompletePayment(paymentId).then(result => {
+    if (result && result.completed) applyRecoveredPayments();
+    return result;
+  });
+}
+
+async function recoverQueuedIncompletePayments() {
+  const queued = Array.from(incompletePaymentIds);
+  incompletePaymentIds.clear();
+  await Promise.all(queued.map(id => recoverIncompletePayment(id)));
 }
 
 function applyRecoveredPayments() {
@@ -1762,6 +1780,7 @@ function applyRecoveredPayments() {
 }
 
 let signInPromise = null;
+const incompletePaymentIds = new Set();
 function signInWithPi() {
   if (!signInPromise) signInPromise = doSignIn().finally(() => { signInPromise = null; });
   return signInPromise;
@@ -1821,6 +1840,7 @@ async function doSignIn() {
     }
     piAccessToken = auth.accessToken; // memory only
     applyVerifiedSession({ uid: data.uid, username: data.username, serverVerified: true });
+    await recoverQueuedIncompletePayments();
     applyRecoveredPayments();
     notify(`Pi identity verified by the Mainnet server as @${data.username}.`, "t-ok");
     return true;
@@ -1865,10 +1885,11 @@ function fillPayModal(keepAmount) {
   const avail = Number(portfolio.withdrawableYield || 0).toFixed(3);
   const walletLine = demo
     ? `<div class="bal"><span>Demo wallet balance (simulated)</span><strong>${fmtPi(portfolio.demoWallet || 0)} Pi</strong></div>`
-    : `<div class="bal"><span>Pi Wallet balance</span><strong>${verifiedUser ? "Held in your Pi Wallet (@" + escHtml(verifiedUser.username) + ")" : "Connect your wallet"}</strong></div>`;
+    : `<div class="bal"><span>Pi Wallet status</span><strong>${verifiedUser ? "Connected as @" + escHtml(verifiedUser.username) : "Not connected"}</strong></div>
+       <div class="bal"><span>Available Pi balance</span><strong>Private to Pi Wallet — check before paying</strong></div>`;
   $("mBalances").innerHTML = walletLine +
     `<div class="bal"><span>Available yield balance in this app</span><strong>${avail} Pi</strong></div>` +
-    (demo ? "" : `<div class="bal"><span>Note</span><strong style="font-weight:600;color:#cbd5e1;">Pi does not expose wallet balances to apps; Pi Wallet checks your funds when you pay.</strong></div>`);
+    (demo ? "" : `<div class="bal"><span>Balance privacy</span><strong style="font-weight:600;color:#cbd5e1;">Pi does not expose wallet balances to apps; Pi Wallet checks your funds when you pay.</strong></div>`);
 
   $("mLimits").innerHTML = `
     <div>Minimum investment: <strong>${fmtPi(a.minStake)} Pi</strong></div>
