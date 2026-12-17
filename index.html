@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://picivic-backend-1.onrender.com https://sdk.minepi.com https://api.minepi.com https://*.pinet.com; frame-src https://*.minepi.com https://*.pinet.com; base-uri 'self'; object-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://https://dusengimana-github-io.onrender.com https://sdk.minepi.com https://api.minepi.com https://*.pinet.com; frame-src https://*.minepi.com https://*.pinet.com; base-uri 'self'; object-src 'none';" />
   <title>PiCivic Legacy | Citizen Inclusion to Finance &amp; Generational Wealth</title>
   <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
@@ -917,7 +917,9 @@ function detectEnvironment() {
     host === "incomparable-cucurucho-fcbcb1.netlify.app" ||
     (host === "dusengimana.github.io" && path.startsWith("/picivic_heritage"));
   const isMainnetOrigin =
-    host === "dusengimana.github.io" || host === "apppiciviclegacy0618.pinet.com";
+    host === "dusengimana.github.io" ||
+    host === "apppiciviclegacy0618.pinet.com" ||
+    host === "dusengimana-github-io.onrender.com";
 
   if (isFormerTestnet) runtimeEnv = "DISABLED";
   else if (isMainnetOrigin) runtimeEnv = "MAINNET";
@@ -945,6 +947,7 @@ function detectEnvironment() {
   }
   return true;
 }
+
 
 // Only "MAINNET", "DEMO" or "DISABLED" — an SDK failure on Mainnet is NOT turned into Demo.
 function effectiveEnv() {
