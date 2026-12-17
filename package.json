@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/DUSENGIMANA/picivic-backend.git"
+    "url": "git+https://github.com/DUSENGIMANA/dusengimana.github.io.git"
   },
   "engines": {
     "node": "24.x"
