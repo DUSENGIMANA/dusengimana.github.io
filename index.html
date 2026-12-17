@@ -1813,11 +1813,15 @@ async function doSignIn() {
   try {
     notify("Authenticating with Pi Network… tap Allow when Pi asks.", "t-info");
     auth = await withTimeout(window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound), 120000, "Pi did not respond. Open the app in Pi Browser and try again.");
-  } catch (e) {
+  }   } catch (e) {
     showEnvHelp("auth");
-    notify("Pi sign-in was not completed: " + ((e && e.message) || "tap Allow in the Pi permission screen."), "t-err");
+    const detail = typeof e === "string"
+      ? e
+      : (e && (e.message || e.error_message)) || JSON.stringify(e) || "tap Allow in the Pi permission screen.";
+    notify("Pi sign-in was not completed: " + detail, "t-err");
     return false;
   }
+
   if (!auth || !auth.accessToken || !auth.user || !auth.user.username) {
     showEnvHelp("auth");
     notify("Pi did not return the username and access token required for sign-in.", "t-err");
