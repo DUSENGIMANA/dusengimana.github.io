@@ -448,7 +448,7 @@
       <!-- Full Ledger -->
       <div class="tbl-wrap">
         <table>
-          <thead>
+                    <thead>
             <tr>
               <th>Time</th>
               <th>Network</th>
@@ -547,7 +547,7 @@
       <div class="wp-article" id="wpArticle">
         <h3>1. Concept Note &amp; Vision (Nsobanurampamvu y'Umushinga)</h3>
         <p>
-          Many developing economies rely on foreign borrowing to build essential public infrastructure. <strong>PiCivic Legacy &mdash; Citizen Inclusion to Finance &amp; Generational Wealth</strong> explores a different model: suitable, revenue-generating public projects are published transparently, and citizens can take part in funding them with Pi. The intended outcome is less reliance on high-interest foreign borrowing for such projects and wider citizen participation. This is the project's <em>intended economic model</em>, not a legal guarantee. 
+          Many developing economies rely on foreign borrowing to build essential public infrastructure. <strong>PiCivic Legacy &mdash; Citizen Inclusion to Finance &amp; Generational Wealth</strong> explores a different model: suitable, revenue-generating public projects are published transparently, and citizens can take part in funding them with Pi. The intended outcome is less reliance on high-interest foreign borrowing for such projects and wider citizen participation. This is the project's <em>intended economic model</em>, not a legal guarantee.
         </p>
         <ul>
           <li><strong>Project lifecycle:</strong> (1) a ministry registers a project together with its daily broadcast ad; (2) Pioneers vote whether it belongs to Citizen Pi Funding or the State Tax Budget; (3) approved projects open for capped citizen funding while their ad runs; (4) at 100% funded the project leaves the open pool, its ad stops, and it moves into investors' portfolios where estimated yield accrues.</li>
@@ -1813,15 +1813,11 @@ async function doSignIn() {
   try {
     notify("Authenticating with Pi Network… tap Allow when Pi asks.", "t-info");
     auth = await withTimeout(window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound), 120000, "Pi did not respond. Open the app in Pi Browser and try again.");
-  }   } catch (e) {
+  } catch (e) {
     showEnvHelp("auth");
-    const detail = typeof e === "string"
-      ? e
-      : (e && (e.message || e.error_message)) || JSON.stringify(e) || "tap Allow in the Pi permission screen.";
-    notify("Pi sign-in was not completed: " + detail, "t-err");
+    notify("Pi sign-in was not completed: " + ((e && e.message) || "tap Allow in the Pi permission screen."), "t-err");
     return false;
   }
-
   if (!auth || !auth.accessToken || !auth.user || !auth.user.username) {
     showEnvHelp("auth");
     notify("Pi did not return the username and access token required for sign-in.", "t-err");
