@@ -16,12 +16,16 @@
     h1 { color:var(--purple); font-size:28px; line-height:1.25; margin:0 0 6px; }
     h2 { color:var(--purple); font-size:21px; margin:28px 0 8px; padding-bottom:5px; border-bottom:2px solid #f0d28a; }
     h3 { color:#4c1d95; font-size:17px; margin:18px 0 6px; }
-    p, li { font-size:15.5px; } li { margin-bottom:6px; }
+    p, li { font-size:15.5px; }
+    li { margin-bottom:6px; }
     .meta { color:#6b6280; font-size:13px; }
     .note { background:#fff4d6; border-left:4px solid #f59e0b; padding:10px 14px; border-radius:0 6px 6px 0; margin:14px 0; }
     nav.toc a { color:#5b21b6; }
     footer { text-align:center; font-family:'Segoe UI',Arial,sans-serif; font-size:12px; color:#c4b5fd; padding:20px; }
-    @media (max-width:640px) { article { padding:22px 16px; } h1 { font-size:23px; } }
+    @media (max-width:640px) {
+      article { padding:22px 16px; }
+      h1 { font-size:23px; }
+    }
   </style>
 </head>
 <body>
@@ -101,15 +105,15 @@
 
   <h2>2. Mainnet versus Demo</h2>
   <ul>
-    <li><strong>Pi Mainnet (Live)</strong> is available only on the official application. Authentication and payments there use real Pi.</li>
+    <li><strong>Pi Mainnet (Live)</strong> is available on the PiNet application, GitHub Pages frontend and Render host. In Pi Browser, authentication and payments use the Mainnet Pi SDK and real Pi.</li>
     <li><strong>Web Demo Mode</strong> is a simulation for demonstration. Demo contributions, rewards, dividends, withdrawals and ledger entries are <strong>not real Pi</strong>, move no money and have no value. Testnet is not supported.</li>
   </ul>
 
-  <h2>3. Fixed contribution amounts and funding caps</h2>
+  <h2>3. Contribution amounts and funding caps</h2>
   <ul>
-    <li>Every civic project has its own <strong>fixed contribution amount</strong>. You cannot choose a different amount, and the server rejects payments that do not match.</li>
-    <li>Every project has a funding target and a <strong>per-citizen equity cap</strong>. Contributions beyond the cap, or beyond 100% of the target, are not accepted. When the remaining funding is smaller than the fixed amount, the project closes to new contributions.</li>
-    <li>A project whose fixed contribution has not been configured is closed to contributions.</li>
+    <li>Each project defines a <strong>minimum contribution</strong>, target and maximum per-citizen cap. You may choose an amount within the remaining project capacity and your remaining cap; the payment server validates the Pi Platform payment against its project catalog.</li>
+    <li>A project's per-citizen cap cannot exceed 25% of its target. Contributions above that cap or the remaining target are rejected; once fully funded, the project closes to new contributions.</li>
+    <li>A project missing from the server's payment catalog is closed to contributions. Mainnet payments also require the server's Pi Platform API key to be configured.</li>
   </ul>
 
   <h2>4. Payment verification</h2>
