@@ -663,6 +663,13 @@
    Platform API: project id, target, minStake, maxCap, the Pioneer's running
    total (so minStake <= amount <= min(maxCap - userTotal, remaining)) and the
    100% lock. The checks in this file are for user experience only.
+
+   SIGN-IN FLOW (v2):
+   1. Pi.authenticate(["username","payments"]); on "Authentication failed" it
+      retries automatically with ["username"].
+   2. The Pioneer is shown immediately as a PROVISIONAL session.
+   3. The Render server confirms uid + username in the background (/api/verify).
+   4. Payments stay locked until the server has confirmed the identity.
    ===================================================================== */
 
 /* Official production hosts. Keep the FULL hostnames; a shortened host (for example "onrender.com")
@@ -712,6 +719,8 @@ let recoveredQueue = [];
 let paymentsScope = true;       // false when only the username permission was granted
 let lastDiag = "";              // connection diagnostics shown after a failed sign-in
 const incompletePaymentIds = new Set();
+let verifyPromise = null;       // background server verification in progress
+let scopesTried = [];           // scopes attempted during sign-in (diagnostics)
 
 /* ---------- tiny helpers ---------- */
 function escHtml(v) {
@@ -904,10 +913,13 @@ function updateSessionUI() {
     $("userSub").textContent = `Default country view (device): ${activeCountry}`;
     return;
   }
-  $("userDisplay").textContent = `@${u.username} (${u.demo ? "Web Demo — simulated" : "MAINNET • verified"})`;
+  const state = u.demo ? "Web Demo — simulated" : (u.serverVerified ? "MAINNET • verified" : "MAINNET • verifying…");
+  $("userDisplay").textContent = `@${u.username} (${state})`;
   $("authBtn").textContent = `@${u.username}`;
   $("logoutBtn").style.display = "inline-block";
-  $("userSub").textContent = u.demo ? `${u.email || ""} • Country (from email): ${homeCountry}` : `Country (auto): ${homeCountry} • Pi identity verified by secure server`;
+  $("userSub").textContent = u.demo
+    ? `${u.email || ""} • Country (from email): ${homeCountry}`
+    : `Country (auto): ${homeCountry} • ` + (u.serverVerified ? "Pi identity verified by secure server" : "waiting for secure server confirmation (payments locked until then)");
 }
 
 function applyDemoSession() {
@@ -923,16 +935,36 @@ function applyDemoSession() {
   return user;
 }
 
-function applyVerifiedSession(user) {
+/* Mainnet session. verified=false means "provisional": identity comes from the Pi SDK and the
+   server has not confirmed it yet. Payments are blocked until markServerVerified() runs. */
+function applyPiSession(user, verified) {
   if (effectiveEnv() !== "MAINNET") throw new Error("Pi sessions are only available on the Mainnet application.");
-  if (!user || !user.username || !user.uid || user.serverVerified !== true || user.demo) throw new Error("Unverified Mainnet session rejected.");
-  sessionToken = "pi-server-verified";
-  verifiedUser = { uid: String(user.uid), username: String(user.username), serverVerified: true };
+  if (!user || !user.username || !user.uid || user.demo) throw new Error("Invalid Pi session rejected.");
+  sessionToken = verified ? "pi-server-verified" : "pi-provisional";
+  verifiedUser = { uid: String(user.uid), username: String(user.username), serverVerified: verified === true };
   homeCountry = resolveUserCountry(verifiedUser);
   bindPortfolio();
   activeCountry = homeCountry;
   updateSessionUI();
   renderAll();
+}
+
+function markServerVerified() {
+  if (!verifiedUser || verifiedUser.demo) return;
+  verifiedUser.serverVerified = true;
+  sessionToken = "pi-server-verified";
+  updateSessionUI();
+  if ($("payModal").style.display === "flex") fillPayModal(true);
+}
+
+function dropSession(message) {
+  piAccessToken = null; verifiedUser = null; sessionToken = null; homeCountry = null;
+  bindPortfolio();
+  activeCountry = resolveUserCountry(null);
+  updateSessionUI();
+  renderAll();
+  showEnvHelp("verify");
+  notify(message, "t-err");
 }
 
 function ensureSession(purpose) {
@@ -1175,7 +1207,7 @@ function showEnvHelp(kind) {
   let msg;
   if (kind === "sdk") msg = "Pi SDK is still initializing. Tap Retry Pi SDK or Reload App below.";
   else if (kind === "verify") msg = "Pi accepted your sign-in, but the payment server could not confirm it. It may still be waking up: tap Retry sign-in in a few seconds.";
-  else msg = "Pi did not complete the sign-in. Tap Retry sign-in and press Allow on the Pi permission prompt. If it keeps failing, open the app from its own Pi Browser link (not Run in Sandbox) and send a screenshot of the diagnostics below.";
+  else msg = "Pi Browser refused to issue a sign-in token (this happens before our server is contacted). Tap Retry sign-in and press Allow. If it keeps failing, open the app from its own Pi Browser link (not Run in Sandbox) and check in the Pi Developer Portal that the App URL matches this page exactly and the Mainnet checklist is complete. Then send a screenshot of the diagnostics below.";
   el.innerHTML = `<div style="margin-bottom:10px;">${escHtml(msg)}</div>
     <div class="route-actions">
       ${kind === "sdk" ? `<button class="btn-gold" data-action="retrySdk">Retry Pi SDK</button>` : `<button class="btn-gold" data-action="helpConnect">Retry sign-in</button>`}
@@ -1782,7 +1814,7 @@ function addBeneficiary() {
   notify(`${name} registered as Heir (${share}%). Allocated ${heirTotal()}% of 100%.`, "t-ok");
 }
 
-/* ---------- sign-in ---------- */
+/* ---------- incomplete payments (recovery) ---------- */
 function recoverIncompletePayment(paymentId) {
   if (!paymentId) return Promise.resolve(null);
   // Only the payment identifier is sent; the backend re-reads the real payment from the Pi Platform API.
@@ -1802,13 +1834,25 @@ function recoverIncompletePayment(paymentId) {
     return null; // never block Pioneer authentication
   });
 }
+
+// MUST return immediately. A slow or rejected callback makes the Pi SDK abort authenticate() with
+// "Authentication failed", so this only remembers the payment id and recovers later, asynchronously,
+// once the session has been confirmed by the server.
 function onIncompletePaymentFound(payment) {
-  // Pi may call this before authenticate() returns the access token: remember the id and recover after sign-in.
-  const paymentId = payment && payment.identifier;
-  if (!paymentId) return Promise.resolve(null);
-  if (!piAccessToken) { incompletePaymentIds.add(paymentId); return Promise.resolve(null); }
-  return recoverIncompletePayment(paymentId).then(result => { if (result && result.completed) applyRecoveredPayments(); return result; });
+  try {
+    const paymentId = payment && payment.identifier;
+    if (paymentId) {
+      incompletePaymentIds.add(paymentId);
+      setTimeout(() => {
+        if (verifiedUser && verifiedUser.serverVerified && piAccessToken) {
+          recoverQueuedIncompletePayments().then(applyRecoveredPayments).catch(() => {});
+        }
+      }, 0);
+    }
+  } catch (e) { console.warn("[INCOMPLETE PAYMENT CALLBACK]", e); }
+  return Promise.resolve();
 }
+
 async function recoverQueuedIncompletePayments() {
   const queued = Array.from(incompletePaymentIds);
   incompletePaymentIds.clear();
@@ -1832,6 +1876,7 @@ function applyRecoveredPayments() {
   renderAll();
 }
 
+/* ---------- sign-in ---------- */
 function buildDiagnostics(err) {
   let inFrame = false;
   try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
@@ -1841,12 +1886,14 @@ function buildDiagnostics(err) {
     "window.Pi present: " + (window.Pi ? "yes" : "no"),
     "Pi.init: " + (piInitDone ? "done (version 2.0, sandbox false)" : "not done"),
     "Opened inside a frame: " + (inFrame ? "yes" : "no"),
+    "Scopes tried: " + (scopesTried.length ? scopesTried.join(" | ") : "none"),
     "Payment server: " + PAYMENT_BACKEND_URL,
     "Error: " + (err ? ((err.name || "Error") + ": " + (err.message || err) + (err.code ? " (code " + err.code + ")" : "")) : "none"),
     "Time: " + new Date().toISOString()
   ].join("\n");
 }
 
+// Used when the payments permission must be re-confirmed during an investment.
 async function verifyWithServer(token) {
   let lastErr = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -1875,10 +1922,104 @@ async function verifyWithServer(token) {
   throw lastErr || new Error("The payment server is unreachable.");
 }
 
+// Single verification request with its own timeout.
+async function verifyOnce(token, timeoutMs) {
+  const ctl = new AbortController();
+  const tm = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetch(PAYMENT_BACKEND_URL + "/api/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ network: "MAINNET" }),
+      signal: ctl.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+  } finally { clearTimeout(tm); }
+}
+
+// Runs in the background after sign-in. Never rejects. Resolves true (verified) or false.
+// First attempt: 12s. Then up to 3 longer retries to cover a Render cold start.
+function startBackgroundVerification(token, piUser) {
+  const waits = [0, 4000, 8000, 15000];
+  const p = (async () => {
+    let lastErr = null;
+    for (let i = 0; i < waits.length; i++) {
+      if (waits[i]) await sleep(waits[i]);
+      if (piAccessToken !== token) return false;            // logged out meanwhile
+      try {
+        const { res, data } = await verifyOnce(token, i === 0 ? 12000 : 30000);
+        if (piAccessToken !== token) return false;
+        if (res.ok && data.verified === true) {
+          if (String(data.uid) !== String(piUser.uid) || String(data.username) !== String(piUser.username)) {
+            lastDiag = buildDiagnostics(new Error("Server identity does not match the Pi SDK identity."));
+            dropSession("Sign-in rejected: the server identity did not match the Pi identity.");
+            return false;
+          }
+          markServerVerified();
+          lastDiag = "";
+          hideEnvHelp();
+          notify(`Pi identity verified by the Mainnet server as @${data.username}.`, "t-ok");
+          recoverQueuedIncompletePayments().then(applyRecoveredPayments).catch(() => {});
+          return true;
+        }
+        if (res.status === 401 || res.status === 403) {
+          lastDiag = buildDiagnostics(new Error("Server rejected the Pi token (HTTP " + res.status + ")."));
+          dropSession("The server rejected this Pi session. Please sign in again.");
+          return false;
+        }
+        lastErr = new Error("Server answered HTTP " + res.status);
+      } catch (e) {
+        lastErr = e && e.name === "AbortError" ? new Error("Payment server did not answer in time (it may be waking up).") : e;
+      }
+    }
+    lastDiag = buildDiagnostics(lastErr);
+    notify("Signed in, but the secure server could not confirm your identity yet. Payments stay locked; they will retry automatically when you invest.", "t-info");
+    return false;
+  })();
+  verifyPromise = p;
+  p.finally(() => { if (verifyPromise === p) verifyPromise = null; });
+  return p;
+}
+
+// Payments call this: waits for (or restarts) background verification.
+async function ensureServerVerified() {
+  if (verifiedUser && verifiedUser.serverVerified) return true;
+  if (!verifiedUser || verifiedUser.demo || !piAccessToken) return false;
+  return await (verifyPromise || startBackgroundVerification(piAccessToken, verifiedUser));
+}
+
 let signInPromise = null;
 function signInWithPi() {
   if (!signInPromise) signInPromise = doSignIn().finally(() => { signInPromise = null; });
   return signInPromise;
+}
+
+// Tries ["username","payments"] first; on "Authentication failed" retries with ["username"].
+async function authenticateWithPi() {
+  const attempts = [["username", "payments"], ["username"]];
+  scopesTried = [];
+  let lastErr = null;
+  for (const scopes of attempts) {
+    scopesTried.push(scopes.join("+"));
+    try {
+      const auth = await withTimeout(
+        window.Pi.authenticate(scopes, onIncompletePaymentFound),
+        120000, "Pi did not respond. Open the app in Pi Browser and try again."
+      );
+      if (auth && auth.accessToken && auth.user && auth.user.uid && auth.user.username) {
+        return { auth, scopes };
+      }
+      lastErr = new Error("Pi did not return the username, uid and access token required for sign-in.");
+    } catch (e) {
+      lastErr = e;
+      console.error("[PI AUTH ERROR]", scopes, e);
+      const msg = String((e && e.message) || e);
+      if (!/authentication failed/i.test(msg)) break;   // declined / timeout: do not retry
+      await sleep(400);                                  // let Pi close the first prompt before the retry
+    }
+  }
+  throw lastErr || new Error("Pi sign-in failed.");
 }
 
 async function doSignIn() {
@@ -1903,58 +2044,29 @@ async function doSignIn() {
     return false;
   }
   initPiSdk();
-
   wakeBackend().catch(() => {});   // warm up Render while the Pioneer taps Allow
-  let auth = null, authErr = null, scopesGranted = "username,payments";
+
+  let result = null, authErr = null;
   try {
     notify("Authenticating with Pi Network… tap Allow when Pi asks.", "t-info");
-    auth = await withTimeout(window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound), 120000, "Pi did not respond. Open the app in Pi Browser and try again.");
-  } catch (e) {
-    authErr = e;
-    console.error("[PI AUTH ERROR]", e);
-  }
-  if (!auth && authErr && /authentication failed/i.test(String((authErr && authErr.message) || authErr))) {
-    // Some Pi Browser sessions reject the combined scopes: retry with the username permission alone.
-    // The payments permission is requested again when the Pioneer invests.
-    try {
-      notify("Retrying sign-in with the username permission…", "t-info");
-      auth = await withTimeout(window.Pi.authenticate(["username"], onIncompletePaymentFound), 120000, "Pi did not respond. Open the app in Pi Browser and try again.");
-      scopesGranted = "username";
-    } catch (e2) {
-      console.error("[PI AUTH RETRY ERROR]", e2);
-      authErr = e2;
-    }
-  }
-  if (!auth || !auth.accessToken || !auth.user || !auth.user.username) {
+    result = await authenticateWithPi();
+  } catch (e) { authErr = e; }
+
+  if (!result) {
     lastDiag = buildDiagnostics(authErr);
     showEnvHelp("auth");
-    notify("Pi sign-in was not completed: " + (authErr ? ((authErr && authErr.message) || String(authErr)) : "Pi did not return the username and access token required for sign-in."), "t-err");
+    notify("Pi sign-in was not completed: " + ((authErr && authErr.message) || String(authErr)), "t-err");
     return false;
   }
 
-  notify("Verifying your Pi identity on the secure server (the first request can take up to a minute)…", "t-info");
-  try {
-    const { res, data } = await verifyWithServer(auth.accessToken);
-    if (!res.ok || data.verified !== true || !data.uid || !data.username) {
-      throw new Error(data.error ? JSON.stringify(data.error) : "Backend identity verification failed (HTTP " + res.status + ").");
-    }
-    piAccessToken = auth.accessToken; // memory only
-    paymentsScope = scopesGranted.indexOf("payments") >= 0;
-    applyVerifiedSession({ uid: data.uid, username: data.username, serverVerified: true });
-    lastDiag = "";
-    hideEnvHelp();
-    await recoverQueuedIncompletePayments();
-    applyRecoveredPayments();
-    notify(`Pi identity verified by the Mainnet server as @${data.username}.` + (paymentsScope ? "" : " The payments permission will be requested when you invest."), "t-ok");
-    return true;
-  } catch (err) {
-    piAccessToken = null; verifiedUser = null; sessionToken = null;
-    console.error("[PI VERIFY ERROR]", err);
-    lastDiag = buildDiagnostics(err);
-    showEnvHelp("verify");
-    notify("Mainnet sign-in failed: " + netErr(err), "t-err");
-    return false;
-  }
+  // Show the Pioneer immediately (provisional); the server confirms in the background.
+  piAccessToken = result.auth.accessToken;                 // memory only
+  paymentsScope = result.scopes.indexOf("payments") >= 0;
+  applyPiSession({ uid: result.auth.user.uid, username: result.auth.user.username }, false);
+  notify(`Signed in as @${result.auth.user.username}. Verifying securely in the background…` +
+    (paymentsScope ? "" : " (The payments permission will be requested when you invest.)"), "t-ok");
+  startBackgroundVerification(piAccessToken, verifiedUser);
+  return true;
 }
 
 function logoutPi() {
@@ -1990,7 +2102,7 @@ function fillPayModal(keepAmount) {
   const avail = Number(portfolio.withdrawableYield || 0).toFixed(3);
   const walletLine = demo
     ? `<div class="bal"><span>Demo wallet balance (simulated)</span><strong>${fmtPi(portfolio.demoWallet || 0)} Pi</strong></div>`
-    : `<div class="bal"><span>Pi Wallet status</span><strong>${verifiedUser ? "Connected as @" + escHtml(verifiedUser.username) : "Not connected"}</strong></div>
+    : `<div class="bal"><span>Pi Wallet status</span><strong>${verifiedUser ? "Connected as @" + escHtml(verifiedUser.username) + (verifiedUser.serverVerified ? "" : " (verifying…)") : "Not connected"}</strong></div>
        <div class="bal"><span>Available Pi balance</span><strong>Private to Pi Wallet — checked when you pay</strong></div>`;
   $("mBalances").innerHTML = walletLine +
     `<div class="bal"><span>Available yield balance in this app</span><strong>${avail} Pi</strong></div>` +
@@ -2056,7 +2168,12 @@ function renderRouteUI() {
     updateAmountHint();
     return;
   }
-  prompt.style.display = "none";
+  if (!verifiedUser.serverVerified) {
+    prompt.style.display = "block";
+    prompt.textContent = "Your Pi identity is being confirmed by the secure server. You can pay as soon as it is confirmed — the button below waits for it automatically.";
+  } else {
+    prompt.style.display = "none";
+  }
   actions.className = "route-actions";
   actions.innerHTML = `<button class="btn-sec" style="width:38%;" data-action="closePay">Cancel</button>
     <button id="stakeBtn" class="btn-gold" style="width:58%;" data-action="confirmStake">Confirm &amp; Pay with Pi</button>`;
@@ -2148,6 +2265,14 @@ async function confirmStake() {
   try {
     if (!(await ensurePiSdk())) throw new Error("The Pi SDK is unavailable. Retry or open the app in Pi Browser.");
     initPiSdk();
+
+    // Payments stay locked until the secure server has confirmed this Pioneer's identity.
+    if (btn) btn.textContent = "Confirming identity…";
+    if (!(await ensureServerVerified())) {
+      throw new Error("Your Pi identity is not yet confirmed by the secure server. Please wait a few seconds and try again.");
+    }
+    if (!verifiedUser || !piAccessToken) throw new Error("Your session ended. Please sign in again.");
+
     if (!paymentsScope) {
       notify("Requesting the Pi payments permission — tap Allow.", "t-info");
       const pa = await withTimeout(window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound), 120000, "Pi did not respond to the payments permission request.");
