@@ -1,66 +1,62 @@
 import React from 'react';
-import { Share2, Lock } from 'lucide-react';
-import type { CivicAsset, Portfolio, RuntimeEnv, UserProfileData } from '../types/civic';
-import { calculateAdShareReward, itemMatchesCountry, todayStr } from '../utils/civicLogic';
+import { Lock, Wallet } from 'lucide-react';
+import type { CivicAsset, Portfolio, RuntimeEnv } from '../types/civic';
+import { assetInfo, fmtPi, itemMatchesCountry } from '../utils/civicLogic';
 
-interface AdsTabProps {
+interface AssetsTabProps {
   activeCountry: string;
   assets: CivicAsset[];
   portfolio: Portfolio;
-  userProfile: UserProfileData | null;
   runtimeEnv: RuntimeEnv;
-  onStartBroadcast: (assetId: string) => void;
-  onShareCampaign: (asset: CivicAsset) => void;
+  onOpenPay: (assetId: string) => void;
 }
 
-export const AdsTab: React.FC<AdsTabProps> = ({
+export const AssetsTab: React.FC<AssetsTabProps> = ({
   activeCountry,
   assets,
   portfolio,
-  userProfile,
   runtimeEnv,
-  onStartBroadcast,
-  onShareCampaign,
+  onOpenPay,
 }) => {
   const isDemo = runtimeEnv === 'DEMO';
-  const openAssets = assets.filter(
-    (a) => itemMatchesCountry(a, activeCountry) && a.status === 'FUNDING'
-  );
-  const today = todayStr();
+  const countryAssets = assets.filter((a) => itemMatchesCountry(a, activeCountry));
+  const openAssets = countryAssets.filter((a) => a.status === 'FUNDING');
+  const operationalCount = countryAssets.filter((a) => a.status === 'OPERATIONAL').length;
 
   return (
     <div className="panel-enter flex flex-col gap-5">
       <div className="rounded-2xl border border-violet-300/20 bg-gradient-to-br from-[#2b105c] to-[#150e2b] p-5">
         <div className="text-xs font-bold text-amber-300">
-          Stage 3 · External Internet Outreach &amp; Ad Escrow Growth Engine
+          Stage 2 · Open Global Infrastructure Marketplace &amp; Sovereign Treasuries
         </div>
         <h2 className="mt-1 font-display text-xl font-extrabold text-white">
-          Daily 5-Second Sponsored Broadcast &amp; Escrow Rewards
+          Civic Asset and Fund: Global Open Citizen Co-Investment
         </h2>
         <p className="mt-1.5 text-sm text-violet-100/85">
-          Broadcast official infrastructure campaigns across the open internet and social media to
-          bring new citizens and youth into Pi KYC. Daily rewards (
-          <span className="font-mono-num">Daily Pool / Active Check-Ins</span>) accumulate safely
-          in <strong className="text-white">Escrow</strong> and unlock automatically to your
-          Available Balance the moment a project reaches{' '}
-          <strong className="text-white">100% funded</strong>—when its ad campaign closes.
+          Verified Pioneers worldwide can co-fund approved infrastructure in any country—use the{' '}
+          <strong className="text-white">Global Marketplaces</strong> switcher above to explore
+          Rwanda, the United States, Tanzania, Kenya, or All Countries. Your invested Pi goes
+          directly to each country&apos;s <strong className="text-white">Treasury Wallet</strong>{' '}
+          and locks as permanent <strong className="text-white">Irrevocable Legacy</strong>{' '}
+          paying recurring monthly dividends for life.
         </p>
       </div>
 
       {openAssets.length === 0 ? (
         <p className="rounded-xl border border-violet-300/15 bg-[#150e2b] p-5 text-sm text-slate-400">
-          No active ads in {activeCountry === 'ALL' ? 'Global view' : activeCountry} — ads stop
-          automatically when a project reaches 100% funded.
+          No projects are currently raising capital in{' '}
+          {activeCountry === 'ALL' ? 'Global view' : activeCountry} — switch countries above or
+          approve a project in <strong className="text-slate-200">1. Budget Vote</strong>.
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {openAssets.map((a) => {
-            const ad = a.ad || { title: a.title, text: '', pool: 0, users: 0 };
-            const activeUsers = ad.users || 0;
-            const estReward = calculateAdShareReward(ad.pool, activeUsers).toFixed(3);
-            const doneToday = Boolean(userProfile && userProfile.checkins[a.id] === today);
-            const escrowedHere = portfolio.lockedAdBonuses?.[a.id] || 0;
+            const info = assetInfo(a, portfolio);
             const pct = Math.min(100, Math.floor((a.raised / a.target) * 100));
+            const escrowHere = portfolio.lockedAdBonuses?.[a.id] || 0;
+            const treasuryShort = a.treasuryWallet
+              ? `${a.treasuryWallet.slice(0, 6)}...${a.treasuryWallet.slice(-5)}`
+              : `${a.country} Treasury`;
 
             return (
               <article
@@ -71,68 +67,133 @@ export const AdsTab: React.FC<AdsTabProps> = ({
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
                     <span className="font-semibold text-white">{a.country}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-amber-300 tabular-nums">
-                      Daily Pool: {Number(ad.pool).toFixed(1)} Pi
+                    <span>{a.sector}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-bold text-emerald-300 tabular-nums">
+                      {Number(a.apyPct).toFixed(1)}% Est. Yearly Return
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className={isDemo ? 'text-amber-200' : 'text-sky-300'}>
-                      Funded {pct}% (Closes at 100%)
+                    <span
+                      className={
+                        isDemo
+                          ? 'text-amber-300'
+                          : runtimeEnv === 'TESTNET'
+                          ? 'text-sky-300'
+                          : 'text-emerald-300'
+                      }
+                    >
+                      {isDemo ? 'Demo' : runtimeEnv === 'TESTNET' ? 'Pi Testnet' : 'Pi Mainnet'}
                     </span>
                   </div>
+
+                  {a.sharedCorridor && a.sharedCorridor.length > 1 && (
+                    <div className="mt-1.5 text-[11px] font-bold text-sky-300">
+                      Cross-Border Corridor: {a.sharedCorridor.join(' · ')}
+                    </div>
+                  )}
 
                   <h3 className="mt-2 font-display text-base font-extrabold text-white">
                     {a.title}
                   </h3>
 
-                  <div className="mt-3 rounded-xl border border-sky-400/30 bg-sky-950/25 p-3">
-                    <div className="text-xs font-bold text-sky-300">{ad.title}</div>
-                    <div className="mt-0.5 text-xs text-slate-200">{ad.text}</div>
-                  </div>
+                  {a.supervisingAgency && (
+                    <p className="mt-1 text-xs text-violet-200/80">
+                      Authority: <strong className="text-slate-100">{a.supervisingAgency}</strong>
+                    </p>
+                  )}
+                  {a.revenueModel && (
+                    <p className="mt-1 text-xs text-slate-300">
+                      Revenue: {a.revenueModel}
+                    </p>
+                  )}
 
-                  <div className="mt-3 space-y-1 text-xs text-slate-300 tabular-nums">
+                  <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-sky-200">
+                    <Wallet className="h-3.5 w-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+                    <span>
+                      Direct to Country Treasury:{' '}
+                      <code className="font-mono-num text-amber-300">{treasuryShort}</code>
+                    </span>
+                  </p>
+
+                  <div className="mt-2.5 space-y-1 text-xs text-slate-300 tabular-nums">
                     <p>
-                      Active Promoters:{' '}
-                      <strong className="text-white">{activeUsers} Pioneers</strong> · Today&apos;s
-                      Est. Escrow Credit:{' '}
-                      <strong className="text-emerald-300">+{estReward} Pi</strong>
+                      Min stake: <strong className="text-white">{fmtPi(a.minStake)} Pi</strong> ·
+                      Max citizen cap: <strong className="text-white">{fmtPi(a.maxCap)} Pi</strong>
                     </p>
-                    <p className="flex items-center gap-1.5 text-sky-300">
-                      <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>
-                        Your Escrowed Bonus on this project:{' '}
-                        <strong className="text-amber-300">{escrowedHere.toFixed(3)} Pi</strong>{' '}
-                        (Unlocks automatically at 100% funded)
-                      </span>
+                    <p>
+                      Target: <strong className="text-white">{fmtPi(a.target)} Pi</strong> · Raised:{' '}
+                      <strong className="text-amber-300">
+                        {fmtPi(a.raised)} Pi ({pct}%)
+                      </strong>{' '}
+                      · Remaining:{' '}
+                      <strong className="text-emerald-300">{fmtPi(info.remaining)} Pi</strong>
+                    </p>
+                    <p>
+                      Your stake: <strong className="text-white">{fmtPi(info.mine)} Pi</strong> ·
+                      Cap left: <strong className="text-white">{fmtPi(info.capLeft)} Pi</strong> ·
+                      Investors: <strong className="text-white">{a.investors || 0}</strong>
                     </p>
                   </div>
+
+                  <div
+                    className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#090614]"
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${a.title} funding progress`}
+                  >
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+
+                  <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-amber-500/20 bg-amber-950/15 px-2.5 py-2 text-[11px] text-amber-200/90">
+                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                    <span>
+                      <strong>Irrevocable Legacy:</strong> Principal permanently builds this physical
+                      asset and earns monthly dividends after 100% funded.
+                      {escrowHere > 0
+                        ? ` Your Escrowed Ad Bonus here (${escrowHere.toFixed(3)} Pi) unlocks at 100%.`
+                        : ''}
+                    </span>
+                  </div>
+
+                  {info.reason && (
+                    <p className="mt-2 text-xs font-semibold text-amber-300">{info.reason}</p>
+                  )}
                 </div>
 
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <button
-                    type="button"
-                    disabled={doneToday}
-                    onClick={() => onStartBroadcast(a.id)}
-                    className={`min-h-[42px] flex-1 rounded-xl px-4 py-2 text-xs font-extrabold transition-opacity ${
-                      doneToday
-                        ? 'border border-emerald-500/30 bg-emerald-950/30 text-emerald-300 cursor-not-allowed'
-                        : 'bg-gradient-to-br from-amber-400 to-amber-600 text-[#090614] hover:opacity-90 cursor-pointer'
-                    }`}
-                  >
-                    {doneToday ? 'Checked In Today (Escrowed)' : 'Watch 5s Ad & Escrow Bonus'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onShareCampaign(a)}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-violet-300/30 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 cursor-pointer shrink-0"
-                  >
-                    <Share2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                    Share on Internet
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenPay(a.id)}
+                  className={`min-h-[42px] rounded-xl px-4 py-2 text-xs font-extrabold transition-opacity cursor-pointer ${
+                    info.reason
+                      ? 'border border-violet-300/25 bg-white/5 text-white hover:bg-white/10'
+                      : 'bg-gradient-to-br from-amber-400 to-amber-600 text-[#090614] hover:opacity-90'
+                  }`}
+                >
+                  {info.reason
+                    ? 'View Project Details'
+                    : isDemo
+                    ? `Stake Pi into ${a.country} Asset (from ${fmtPi(info.minAllowed)} Pi · Demo)`
+                    : runtimeEnv === 'TESTNET'
+                    ? `Stake Test-Pi into ${a.country} Asset (from ${fmtPi(info.minAllowed)} Pi)`
+                    : `Stake Pi into ${a.country} Asset (from ${fmtPi(info.minAllowed)} Pi)`}
+                </button>
               </article>
             );
           })}
         </div>
+      )}
+
+      {operationalCount > 0 && (
+        <p className="text-xs font-medium text-emerald-300/90">
+          {operationalCount} fully funded project(s) reached 100% hard-lock and moved into{' '}
+          <strong className="text-white">4. Investments &amp; Ledger</strong> (earning recurring
+          monthly dividends).
+        </p>
       )}
     </div>
   );
