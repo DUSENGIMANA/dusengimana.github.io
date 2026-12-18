@@ -1,0 +1,8 @@
+{
+  "name": "Picivic Legacy",
+  "description": "Citizen Inclusion to Finance & Generational Wealth — Pi Network civic infrastructure equity, participatory budget voting, capped asset funding, and household heritage vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
