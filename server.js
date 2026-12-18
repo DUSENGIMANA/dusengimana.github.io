@@ -136,26 +136,48 @@ function bearerToken(req) {
   return match && match[1].trim();
 }
 
+/*
+  Confirms the Pioneer's identity with the Pi Platform (GET /v2/me).
+  Retries once on network errors / 5xx (short blips), but never on 401/403,
+  because an invalid or expired token will not improve on retry.
+*/
 async function getPiUser(accessToken) {
-  const response = await axios.get(`${PI_API_BASE}/me`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    timeout: API_TIMEOUT_MS
-  });
+  let lastError = null;
 
-  const user = response.data;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await axios.get(`${PI_API_BASE}/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        timeout: API_TIMEOUT_MS
+      });
 
-  if (!user || !user.uid || !user.username) {
-    const error = new Error(
-      'Pi Platform returned an incomplete Pioneer identity.'
-    );
-    error.status = 401;
-    throw error;
+      const user = response.data;
+
+      if (!user || !user.uid || !user.username) {
+        const error = new Error(
+          'Pi Platform returned an incomplete Pioneer identity.'
+        );
+        error.status = 401;
+        throw error;
+      }
+
+      return {
+        uid: String(user.uid),
+        username: String(user.username)
+      };
+    } catch (error) {
+      lastError = error;
+      const status = error.status || error.response?.status;
+
+      if (status === 401 || status === 403) break;
+
+      if (attempt < 2) {
+        await new Promise(resolve => setTimeout(resolve, 800));
+      }
+    }
   }
 
-  return {
-    uid: String(user.uid),
-    username: String(user.username)
-  };
+  throw lastError;
 }
 
 async function requirePiUser(req, res) {
@@ -676,7 +698,15 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+/*
+  POST /api/verify
+  Authorization: Bearer <Pi accessToken>
+  -> asks the Pi Platform (GET /v2/me) who the token belongs to
+  -> { verified: true, uid, username }
+*/
 app.post('/api/verify', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
   const user =
     await requirePiUser(
       req,
