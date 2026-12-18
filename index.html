@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.minepi.com https://*.minepi.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https:; img-src 'self' data: blob: https:; connect-src 'self' https://dusengimana-github-io.onrender.com https://*.onrender.com https://*.minepi.com https://*.pinet.com; frame-src https:; child-src https: blob:; base-uri 'self'; object-src 'none';" />
   <title>PiCivic Legacy | Citizen Inclusion to Finance &amp; Generational Wealth</title>
   <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
@@ -664,9 +663,10 @@
    total (so minStake <= amount <= min(maxCap - userTotal, remaining)) and the
    100% lock. The checks in this file are for user experience only.
 
-   SIGN-IN FLOW (v2):
-   1. Pi.authenticate(["username","payments"]); on "Authentication failed" it
-      retries automatically with ["username"].
+   SIGN-IN FLOW (v3):
+   1. Pi.authenticate(["username"]) - the same call that worked in the
+      minimal auth test. The "payments" permission is requested later,
+      only when the Pioneer actually invests.
    2. The Pioneer is shown immediately as a PROVISIONAL session.
    3. The Render server confirms uid + username in the background (/api/verify).
    4. Payments stay locked until the server has confirmed the identity.
@@ -1244,7 +1244,7 @@ function wakeBackend(force) {
 function netErr(e) {
   const m = (e && e.message) || String(e);
   return /failed to fetch|networkerror|load failed|aborted/i.test(m)
-    ? "could not reach the server (it may still be waking up, CORS may not allow " + window.location.origin + ", or the page CSP blocks the request)"
+    ? "could not reach the server (it may still be waking up, CORS may not allow " + window.location.origin + ", or the request was blocked)"
     : m;
 }
 function authHeaders() {
@@ -1880,6 +1880,8 @@ function applyRecoveredPayments() {
 function buildDiagnostics(err) {
   let inFrame = false;
   try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+  let errDetail = "";
+  try { errDetail = err ? JSON.stringify(err, Object.getOwnPropertyNames(err)) : ""; } catch (e) {}
   return [
     "Page origin: " + window.location.origin,
     "Pi Browser user-agent: " + (isPiBrowserUA() ? "yes" : "no"),
@@ -1889,8 +1891,9 @@ function buildDiagnostics(err) {
     "Scopes tried: " + (scopesTried.length ? scopesTried.join(" | ") : "none"),
     "Payment server: " + PAYMENT_BACKEND_URL,
     "Error: " + (err ? ((err.name || "Error") + ": " + (err.message || err) + (err.code ? " (code " + err.code + ")" : "")) : "none"),
+    errDetail ? "Error detail: " + errDetail : "",
     "Time: " + new Date().toISOString()
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 }
 
 // Used when the payments permission must be re-confirmed during an investment.
@@ -1995,9 +1998,10 @@ function signInWithPi() {
   return signInPromise;
 }
 
-// Tries ["username","payments"] first; on "Authentication failed" retries with ["username"].
+// Signs in with the "username" permission only (the exact call that worked in the minimal test).
+// The "payments" permission is requested later, in confirmStake(), only when the Pioneer invests.
 async function authenticateWithPi() {
-  const attempts = [["username", "payments"], ["username"]];
+  const attempts = [["username"]];
   scopesTried = [];
   let lastErr = null;
   for (const scopes of attempts) {
@@ -2016,7 +2020,7 @@ async function authenticateWithPi() {
       console.error("[PI AUTH ERROR]", scopes, e);
       const msg = String((e && e.message) || e);
       if (!/authentication failed/i.test(msg)) break;   // declined / timeout: do not retry
-      await sleep(400);                                  // let Pi close the first prompt before the retry
+      await sleep(400);
     }
   }
   throw lastErr || new Error("Pi sign-in failed.");
@@ -2273,6 +2277,7 @@ async function confirmStake() {
     }
     if (!verifiedUser || !piAccessToken) throw new Error("Your session ended. Please sign in again.");
 
+    // Sign-in only asks for "username". The payments permission is requested here, when it is needed.
     if (!paymentsScope) {
       notify("Requesting the Pi payments permission — tap Allow.", "t-info");
       const pa = await withTimeout(window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound), 120000, "Pi did not respond to the payments permission request.");
