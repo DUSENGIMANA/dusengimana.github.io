@@ -10,12 +10,25 @@ const app = express();
 const PI_API_BASE = 'https://api.minepi.com/v2';
 const PI_API_KEY = process.env.PI_API_KEY;
 
-const BASE_ALLOWED_ORIGINS = [
-  'https://apppiciviclegacy0989.pinet.com',
-  'https://apppiciviclegacy0618.pinet.com',
-  'https://dusengimana.github.io',
-  'https://dusengimana-github-io.onrender.com'
-];
+/*
+  NETWORK selects which Pi network this server instance talks to. Set it on Render:
+    NETWORK=mainnet   (default)  -> use the Mainnet app's PI_API_KEY and Mainnet wallet seed
+    NETWORK=testnet              -> use the Testnet app's PI_API_KEY and Testnet wallet seed
+  Run Mainnet and Testnet as TWO separate Render services; never mix keys or seeds.
+*/
+const NETWORK =
+  String(process.env.NETWORK || 'mainnet').trim().toLowerCase() === 'testnet'
+    ? 'testnet'
+    : 'mainnet';
+
+const BASE_ALLOWED_ORIGINS = NETWORK === 'testnet'
+  ? ['https://picivic-testnet.github.io']
+  : [
+      'https://apppiciviclegacy0989.pinet.com',
+      'https://apppiciviclegacy0618.pinet.com',
+      'https://dusengimana.github.io',
+      'https://dusengimana-github-io.onrender.com'
+    ];
 
 /*
   Extra origins can be added WITHOUT editing code: set the ALLOWED_ORIGINS
@@ -44,8 +57,12 @@ const API_TIMEOUT_MS = 15000;
     DAILY_PAYOUT_CAP_PI    largest total of manual bonus payouts per UTC day (default 50)
 */
 const PI_WALLET_SEED = process.env.PI_WALLET_SEED || '';
-const PI_HORIZON_URL = 'https://api.mainnet.minepi.com';
-const PI_NETWORK_PASSPHRASE = 'Pi Network';
+const PI_HORIZON_URL = NETWORK === 'testnet'
+  ? 'https://api.testnet.minepi.com'
+  : 'https://api.mainnet.minepi.com';
+const PI_NETWORK_PASSPHRASE = NETWORK === 'testnet'
+  ? 'Pi Testnet'
+  : 'Pi Network';
 const ADMIN_USERNAMES = String(process.env.ADMIN_PI_USERNAMES || 'duseismael')
   .split(',')
   .map(name => name.trim().replace(/^@/, '').toLowerCase())
@@ -426,6 +443,22 @@ function validatePayment(
     throw error;
   }
 
+  /*
+    Network guard: if the Pi Platform reports which network the payment is on,
+    it must match this server's NETWORK. (Never trusts a flag sent by the browser.)
+  */
+  if (
+    payment &&
+    typeof payment.network === 'string' &&
+    payment.network !== PI_NETWORK_PASSPHRASE
+  ) {
+    const error = new Error(
+      `This server accepts ${PI_NETWORK_PASSPHRASE} payments only.`
+    );
+    error.status = 409;
+    throw error;
+  }
+
   if (
     !details.identifier ||
     !details.uid ||
@@ -800,7 +833,7 @@ app.get('/api/health', (req, res) => {
     paymentApiKeyConfigured:
       Boolean(PI_API_KEY),
     storageMode: 'in-memory',
-    network: 'mainnet',
+    network: NETWORK,
     payoutsEnabled: payoutsEnabled(),
     pilotAutoRefund: PILOT_AUTO_REFUND,
     settlement:
@@ -1599,7 +1632,7 @@ async function walletBalance() {
 app.get('/api/config', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.status(200).json({
-    network: 'mainnet',
+    network: NETWORK,
     pilotAutoRefund: PILOT_AUTO_REFUND,
     payoutsEnabled: payoutsEnabled(),
     maxPayoutPi: MAX_PAYOUT_PI
@@ -1795,7 +1828,7 @@ if (require.main === module) {
     () => {
       console.log(
         `PiCivic Legacy Server listening on port ${PORT} ` +
-        `(Pi API: ${PI_API_BASE}; storage: in-memory)`
+        `(network: ${NETWORK}; Pi API: ${PI_API_BASE}; storage: in-memory)`
       );
     }
   );
@@ -1803,6 +1836,7 @@ if (require.main === module) {
 
 module.exports = {
   app,
+  NETWORK,
   PI_API_BASE,
   ALLOWED_ORIGINS,
   projectCatalog,
