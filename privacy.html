@@ -56,6 +56,7 @@
     <li><strong>Pioneer identity:</strong> uid and username, as above.</li>
     <li><strong>Activity records:</strong> your votes on budget lines, daily check-ins, projects you contribute to and the amounts, and entries shown in your ledger.</li>
     <li><strong>Beneficiary information:</strong> names, relationship (spouse, daughter, son, next of kin), declared skills/qualifications and inheritance share percentages you type into the Heritage Vault. Heirs may include children, so please enter the minimum needed. Do <strong>not</strong> type national ID numbers, passport numbers or other identity-document numbers into the Heritage Vault; if a future version adds document references for heirs, they will be encrypted, never shown publicly and collected only with the Pioneer's consent and, for minors, a parent or guardian's consent.</li>
+    <li><strong>Payout records:</strong> when the app wallet sends Pi to you (a bonus or a pilot-phase return), the payment server keeps the payout ID, your Pi uid and username, the amount, the memo, the status and the blockchain transaction ID so you can see it and so it can be audited.</li>
     <li><strong>Approximate country:</strong> used only to pick which country's projects are shown first. It is derived from the account data available, the device time zone and the device language.</li>
     <li><strong>Technical data:</strong> standard request information (such as IP address and timestamps) is processed by our hosting providers when the app and payment server are used.</li>
   </ul>
@@ -132,8 +133,11 @@
   <h2>4B. Principal is committed to the project</h2>
   <p>A contribution is a permanent commitment to the project. <strong>Principal cannot be withdrawn</strong> after payment. What you may receive instead is an <em>intended</em>, not guaranteed, share of the project's real net revenue, and you may register heirs. Before you pay, the application shows this notice and asks you to confirm that you understand it.</p>
 
+  <h2>4C. Outgoing payments and the pilot phase</h2>
+  <p>The application has an outgoing App-to-User wallet. The operator can send Pi from the app wallet to a Pioneer (for example a bonus or a grant), up to published safety limits. In a <strong>pilot phase</strong>, which is switched on only by the operator and is announced in the contribution notice before you pay, each verified contribution is automatically returned in full to the Pioneer's Pi wallet. A pilot contribution is recorded and clearly marked as a pilot participation, is <strong>not</strong> counted as real project funding, and does not create any yield or dividend right. Outgoing payments are recorded with their blockchain transaction ID, and a payout that fails is held for operator review. Outgoing payments require the app wallet to hold enough Pi, and the operator may pause them. Outside the pilot phase, contributed principal is not returned.</p>
+
   <h2>5. Refunds and cancellations</h2>
-  <p>A payment you cancel in Pi Wallet before it is approved is not charged. Completed Pi blockchain transactions are generally irreversible. The application does not currently include an automatic refund feature; any refund would be handled case by case under the rules of the relevant project and applicable law.</p>
+  <p>A payment you cancel in Pi Wallet before it is approved is not charged. Completed Pi blockchain transactions are generally irreversible. Except for the automatic pilot-phase returns described in section 4C, the application does not include an automatic refund feature; any other refund would be handled case by case under the rules of the relevant project and applicable law.</p>
 
   <h2>6. Project risks and no guaranteed returns</h2>
   <p>Infrastructure projects can be delayed, partly funded, changed or cancelled. Yields, dividends and "APY" figures shown in the application are <strong>intended or estimated figures, not promises</strong>. Pi Network does not guarantee dividends or investment returns. Only contribute what you can afford to lose.</p>
@@ -142,7 +146,7 @@
   <p>A non-redeemable contribution that may produce income can be treated as an investment contract or security in some countries, and fundraising for public projects can require a licence or a regulated partner. PiCivic Legacy is not a bank, a government bond (it is not comparable to a regulated retail government bond) or a licensed investment product, and a legal review is planned for each pilot country. You must be an adult under the laws of your country to contribute. Do not borrow money to contribute.</p>
 
   <h2>7. Daily check-in rewards and withdrawals</h2>
-  <p>Daily check-in amounts on Mainnet are estimates and are not paid automatically. Real outgoing Pi payouts are not enabled in the current version. Demo rewards are simulated.</p>
+  <p>Daily check-in amounts on Mainnet are estimates and are not paid automatically. Outgoing Pi payouts exist as an operator-controlled App-to-User wallet (section 4C): the operator decides if, when and how much to send, and a payout appears in your payout list only after it is sent. Check-in rewards are not paid automatically, and no payout is promised. Demo rewards are simulated.</p>
 
   <h2>8. No guaranteed employment</h2>
   <p>The Recruitment Noticeboard and skill matching are tools for shortlisting. Appearing on the board does not guarantee a job, role or contract.</p>
