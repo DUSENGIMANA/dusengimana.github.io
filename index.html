@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://picivic-backend-1.onrender.com https://sdk.minepi.com https://api.minepi.com https://*.pinet.com; frame-src https://*.minepi.com https://*.pinet.com; base-uri 'self'; object-src 'none';" />
   <title>PiCivic Legacy | Citizen Inclusion to Finance &amp; Generational Wealth</title>
   <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
@@ -61,6 +60,7 @@
     .c-gold { color: var(--gold2); }
     .c-green { color: #34d399; }
     .c-blue { color: #38bdf8; }
+    .c-rose { color: #fda4af; }
 
     /* Tabs */
     .tabs { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--bdr); }
@@ -80,7 +80,7 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
     .card { background: var(--card); border: 1px solid var(--bdr); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
     .card h3 { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 6px; }
-    .card p { font-size: 12.5px; color: var(--muted); }
+    .card p { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
 
     .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(139,92,246,.22); color: #ddd6fe; border: 1px solid rgba(139,92,246,.35); }
@@ -100,11 +100,14 @@
     .field label { font-size: 12px; font-weight: 700; color: #e9d5ff; }
     select, input, textarea { background: #0c081c; border: 1px solid rgba(167,139,250,.45); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 13px; width: 100%; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--gold); }
+    .form-hint { font-size: 11.5px; color: #a5b4fc; }
 
     .tbl-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--bdr); border-radius: 14px; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
     th, td { padding: 11px 14px; border-bottom: 1px solid rgba(167,139,250,.15); }
     th { background: rgba(88,28,135,.35); color: var(--gold2); font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tr.total-row td { font-weight: 800; background: rgba(245,158,11,.08); }
 
     /* Whitepaper Concept Wall */
     .wp-article { background: var(--card); border: 1px solid var(--bdr); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
@@ -121,6 +124,7 @@
     .chip.active { background: linear-gradient(135deg, var(--gold), #d97706); color: #080512; border-color: var(--gold); }
     .cb-hint { font-size: 11.5px; color: #a5b4fc; margin-left: auto; }
     .m-sub { font-size: 11px; color: #a5b4fc; margin-top: 2px; word-break: break-all; }
+    .m-note { font-size: 11px; color: #a5b4fc; margin-top: 3px; }
     .stat-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .mini-list { padding-left: 18px; font-size: 12px; color: #e2e8f0; display: flex; flex-direction: column; gap: 4px; }
     .empty-note { font-size: 13px; color: #94a3b8; }
@@ -130,6 +134,27 @@
     .route-actions.col button { width: 100%; }
     .route-notice { display: none; font-size: 12px; color: #fcd34d; background: rgba(0,0,0,.25); border-radius: 10px; padding: 10px 12px; word-break: break-all; }
     .route-notice a { color: #fbbf24; }
+
+    /* Ad preview + vote bar */
+    .ad-box { background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.35); border-radius: 12px; padding: 10px 12px; }
+    .ad-box strong { color: #7dd3fc; font-size: 13px; }
+    .ad-box span { display: block; font-size: 12px; color: #e2e8f0; margin-top: 2px; }
+    .vote-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #080512; margin: 6px 0 4px; }
+    .vote-bar .vc { background: linear-gradient(90deg, #10b981, #34d399); }
+    .vote-bar .vs { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .vote-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .vote-row button { flex: 1 1 140px; }
+
+    /* Investment modal extras */
+    .bal-grid { display: flex; flex-direction: column; gap: 6px; }
+    .bal { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: rgba(255,255,255,.05); border: 1px solid var(--bdr); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; }
+    .bal span { color: var(--muted); }
+    .bal strong { color: var(--gold2); text-align: right; }
+    .limits { font-size: 12.5px; color: #e2e8f0; background: rgba(139,92,246,.12); border: 1px solid rgba(139,92,246,.35); border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; }
+    .mini-btns { display: flex; gap: 8px; }
+    .hint { font-size: 12px; min-height: 18px; }
+    .hint.ok { color: #6ee7b7; }
+    .hint.bad { color: #fda4af; }
 
     /* Documents library & paper reader */
     #docReader { display: none; flex-direction: column; gap: 14px; }
@@ -165,9 +190,9 @@
 
     /* Modals */
     .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.84); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px; }
-    .modal-box { background: #191036; border: 1px solid var(--gold); border-radius: 18px; max-width: 440px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.75); max-height: 92vh; overflow-y: auto; }
+    .modal-box { background: #191036; border: 1px solid var(--gold); border-radius: 18px; max-width: 460px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.75); max-height: 92vh; overflow-y: auto; }
 
-    /* ---- v3 polish ---- */
+    /* Polish */
     #toast { position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 90; max-width: 720px; margin: 0 auto; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
     button:disabled { cursor: not-allowed; opacity: .55; }
     button:focus-visible, .tab:focus-visible, .chip:focus-visible, a:focus-visible { outline: 2px solid var(--gold2); outline-offset: 2px; }
@@ -178,7 +203,6 @@
     .bar-fill { transition: width .5s ease; }
     .heir-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
     #envHelp { margin-bottom: 4px; }
-    #piAmt[readonly] { background: #120c26; color: var(--gold2); font-weight: 800; cursor: not-allowed; }
     .tabs { scrollbar-width: thin; }
     @media (max-width: 640px) { main { padding: 14px 12px 40px; } .grid { grid-template-columns: 1fr; } .brand h1 { font-size: 17px; } th, td { padding: 9px 10px; } }
     footer { border-top: 1px solid var(--bdr); padding: 22px 18px; text-align: center; font-size: 12px; color: #c4b5fd; background: #06040e; }
@@ -199,8 +223,8 @@
 
       <div class="controls">
         <span id="envBadge" class="env-badge env-demo">Detecting Environment...</span>
-        <button id="authBtn" onclick="signInWithPi()" class="btn-gold">Connect to Pi Wallet</button>
-        <button id="logoutBtn" onclick="logoutPi()" class="btn-sec" style="display:none;">Logout</button>
+        <button id="authBtn" data-action="connect" class="btn-gold">Connect to Pi Wallet</button>
+        <button id="logoutBtn" data-action="logout" class="btn-sec" style="display:none;">Logout</button>
       </div>
     </div>
   </header>
@@ -221,8 +245,12 @@
         <div id="equityVal" class="m-val c-gold">0.00 Pi</div>
       </div>
       <div class="m-card">
-        <div class="m-lbl">Withdrawable Project Yields</div>
+        <div class="m-lbl">Available Yield Balance</div>
         <div id="yieldVal" class="m-val c-green">0.000 Pi</div>
+      </div>
+      <div class="m-card">
+        <div class="m-lbl">Projected Daily Yield</div>
+        <div id="dailyVal" class="m-val c-blue">0.00000 Pi/day</div>
       </div>
       <div class="m-card">
         <div class="m-lbl" id="adLbl">Daily Broadcast Bonuses</div>
@@ -237,65 +265,95 @@
       <span id="countryHint" class="cb-hint"></span>
     </div>
 
-    <!-- 7 Complete Platform Modules -->
-    <nav class="tabs">
-      <button class="tab active" onclick="openTab('t1',this)">1. Registered Countries</button>
-      <button class="tab" onclick="openTab('t2',this)">2. Budget Vote &amp; Routing</button>
-      <button class="tab" onclick="openTab('t3',this)">3. Civic Asset and Fund</button>
-      <button class="tab" onclick="openTab('t4',this)">4. Daily Ad Check-In</button>
-      <button class="tab" onclick="openTab('t5',this)">5. My Investments &amp; Withdraw</button>
-      <button class="tab" onclick="openTab('t6',this)">6. Heritage &amp; Shortlist Board</button>
-      <button class="tab" onclick="openTab('t7',this)">7. Whitepaper &amp; Rules</button>
+    <!-- 7 Platform Modules -->
+    <nav class="tabs" role="tablist" aria-label="Platform modules">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="t1">1. Registered Countries</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t2">2. Budget Vote &amp; Routing</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t3">3. Civic Asset and Fund</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t4">4. Daily Ad Check-In</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t5">5. My Investments &amp; Withdraw</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t6">6. Heritage &amp; Shortlist Board</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="t7">7. Whitepaper &amp; Rules</button>
     </nav>
 
-    <!-- TAB 1: REGISTERED COUNTRIES & REGISTRATION PORTAL -->
-    <section id="t1" class="panel active">
+    <!-- TAB 1: REGISTERED COUNTRIES & REGISTRATION (STAGE 1) -->
+    <section id="t1" class="panel active" role="tabpanel">
       <div class="hero">
-        <span class="eye">Sovereign &amp; Municipal Onboarding Registry</span>
+        <span class="eye">Stage 1 &bull; Sovereign &amp; Municipal Onboarding Registry</span>
         <h2>Registered Countries &amp; Public Infrastructure Pipelines</h2>
-        <p>View participating governments registered on PiCivic Legacy, inspect the public projects they have published, or submit a new sovereign/municipal infrastructure pipeline for citizen verification.</p>
+        <p>View participating governments registered on PiCivic Legacy, inspect the public projects they have published, or submit a new infrastructure project together with its <strong>sponsored Daily Broadcast Ad</strong>. A registered project goes straight to the Budget Ballot in Tab 2. Registry entries are pending independent verification.</p>
       </div>
 
       <div id="countriesGrid" class="grid"></div>
 
       <div class="box">
-        <h3 style="color:var(--gold2); font-size:16px;">Register New Country / Ministry Infrastructure Pipeline</h3>
+        <h3 style="color:var(--gold2); font-size:16px;">Register New Country / Ministry Project + Daily Ad</h3>
         <div class="f-grid">
           <div class="field">
-            <label>Country / Sovereign Entity</label>
+            <label for="regCountry">Country / Sovereign Entity</label>
             <input id="regCountry" placeholder="e.g., Uganda, Ghana, Rwanda" />
           </div>
           <div class="field">
-            <label>Ministry / Implementing Agency</label>
+            <label for="regMinistry">Ministry / Implementing Agency</label>
             <input id="regMinistry" placeholder="e.g., Ministry of Infrastructure" />
           </div>
           <div class="field">
-            <label>Announced Project Title</label>
+            <label for="regProjTitle">Announced Project Title</label>
             <input id="regProjTitle" placeholder="e.g., District Solar Cold-Storage Hub" />
           </div>
           <div class="field">
-            <label>Target Capital (Pi)</label>
-            <input id="regTargetPi" type="number" min="10" value="400" />
+            <label for="regTargetPi">Target Capital (Pi)</label>
+            <input id="regTargetPi" type="number" min="10" step="any" value="400" />
+          </div>
+          <div class="field">
+            <label for="regMinStake">Minimum Investment per Citizen (Pi)</label>
+            <input id="regMinStake" type="number" min="0.0000001" step="any" value="5" />
+          </div>
+          <div class="field">
+            <label for="regMaxCap">Maximum Equity Cap per Citizen (Pi)</label>
+            <input id="regMaxCap" type="number" min="0.0000001" step="any" value="40" />
+          </div>
+          <div class="field">
+            <label for="regApy">Projected Yield % per year (declared estimate)</label>
+            <input id="regApy" type="number" min="0" max="30" step="any" value="10" />
+          </div>
+          <div class="field">
+            <label for="regAdPool">Sponsor Daily Reward Pool (Pi)</label>
+            <input id="regAdPool" type="number" min="0" max="1000" step="any" value="5" />
+          </div>
+          <div class="field">
+            <label for="regVoteDays">Public voting period (days)</label>
+            <input id="regVoteDays" type="number" min="1" max="30" step="1" value="3" />
+          </div>
+          <div class="field">
+            <label for="regAdTitle">Daily Broadcast Ad &mdash; Headline</label>
+            <input id="regAdTitle" maxlength="80" placeholder="e.g., Power your district with solar" />
+          </div>
+          <div class="field">
+            <label for="regAdText">Daily Broadcast Ad &mdash; Message</label>
+            <input id="regAdText" maxlength="200" placeholder="Short message citizens see during the 5-second check-in" />
           </div>
         </div>
+        <div class="form-hint">Anti-monopoly rule: the maximum cap per citizen cannot exceed 25% of the target, so at least 4 citizens co-own every project.</div>
+        <div class="form-hint">Honest status: registry entries are demonstration data stored in your browser and are <strong>not yet verified</strong> governments. Verification of authorities (KYB) is planned to be done server-side by the operator or Pi Core Team, never by a self-declared form. The default public voting period is 3 days (majority decides; a tie returns the line to the State).</div>
         <div>
-          <button onclick="registerCountryPipeline()" class="btn-gold">Publish Country &amp; Project to Ballot</button>
+          <button data-action="register" class="btn-gold">Publish Project + Ad to Budget Ballot</button>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: BUDGET VOTE & ROUTING (IN VOTING / APPROVED FOR CITIZENS / RETURNED TO STATE) -->
-    <section id="t2" class="panel">
+    <!-- TAB 2: BUDGET VOTE & ROUTING (STAGE 2) -->
+    <section id="t2" class="panel" role="tabpanel">
       <div class="hero">
-        <span class="eye">Participatory Fiscal Governance &amp; Budget Routing</span>
-        <h2>Public Budget Ballot: Citizen Investment vs. State Tax Budget</h2>
-        <p>Verified Pioneers vote on national budget lines. Revenue-generating assets approved by citizens move into <strong>Citizen Pi Funding</strong>, while non-revenue recurrent expenses (salaries, administration) are routed back to the <strong>State Tax Budget</strong>.</p>
+        <span class="eye">Stage 2 &bull; Participatory Fiscal Governance &amp; Budget Routing</span>
+        <h2>Public Budget Ballot: Citizen Pi Funding vs. State Tax Budget</h2>
+        <p>Verified Pioneers vote on whether a project belongs to <strong>Citizen Pi Funding</strong> or the <strong>State Tax Budget</strong>. When the voting period ends and the votes are counted, the majority decides: Citizen Funding moves the project <em>and its Daily Ad</em> to Tab 3 and Tab 4; State Tax returns it to the Treasury.</p>
       </div>
 
       <div style="display:flex; flex-wrap:wrap; gap:10px;">
-        <select id="filterBallotStatus" style="max-width:290px;" onchange="renderAll()">
+        <select id="filterBallotStatus" aria-label="Filter budget lines" style="max-width:290px;">
           <option value="ALL">Filter: All Budget Lines</option>
-          <option value="VOTING">1. Currently In Voting (Mu Matora)</option>
+          <option value="VOTING">1. Currently In Voting</option>
           <option value="CITIZEN_APPROVED">2. Approved for Citizen Pi Funding</option>
           <option value="RETURNED_STATE">3. Returned to State Tax Budget</option>
         </select>
@@ -304,57 +362,141 @@
       <div id="ballotList" class="grid"></div>
     </section>
 
-    <!-- TAB 3: CIVIC ASSETS (ACTIVE FUNDING VS FULL FUNDED & OPERATIONAL) -->
-    <section id="t3" class="panel">
+    <!-- TAB 3: CIVIC ASSETS (STAGE 3: OPEN FUNDING ONLY) -->
+    <section id="t3" class="panel" role="tabpanel">
       <div class="hero">
-        <span class="eye">Capped Digital Civic Asset Marketplace</span>
-        <h2>Civic Asset and Fund: Active Funding Pools &amp; Full-Funded Projects</h2>
-        <p>Contribute Pi to infrastructure projects. Each project has its own <strong>fixed contribution amount</strong>, a per-citizen equity cap and a funding target. At <strong>100% funded</strong> contributions lock automatically. Returns are not guaranteed.</p>
+        <span class="eye">Stage 3 &bull; Capped Digital Civic Asset Marketplace</span>
+        <h2>Civic Asset and Fund: Projects Open for Citizen Funding</h2>
+        <p>Invest Pi in projects that are still seeking capital. Every project sets a <strong>minimum investment</strong> and a <strong>maximum equity cap per citizen</strong> so no single Pioneer can dominate. At <strong>100% funded</strong>, the project leaves this pool automatically and moves into the investors' portfolios (Tab 5). Returns are not guaranteed.</p>
       </div>
 
       <div id="assetList" class="grid"></div>
+      <div id="fundedNote" class="empty-note"></div>
     </section>
 
     <!-- TAB 4: DAILY AD CHECK-IN -->
-    <section id="t4" class="panel">
+    <section id="t4" class="panel" role="tabpanel">
       <div class="hero">
         <span class="eye">Citizen-Powered Daily Sponsored Broadcast</span>
         <h2>Daily 5-Second Ad Check-In &amp; Dynamic Bonus Engine</h2>
-        <p>Complete one 5-second civic broadcast check-in per day to share active infrastructure campaigns via PiNet and claim your dynamic share of the daily sponsor Pi reward pool.</p>
+        <p>Each project's sponsored ad stays active only while the project is still seeking funding. Complete one 5-second check-in per day per project. When a project reaches 100% funded, its ad is removed from this tab automatically.</p>
       </div>
 
       <div id="adList" class="grid"></div>
     </section>
 
-    <!-- TAB 5: MY INVESTMENTS, YIELDS & WITHDRAW TO PI WALLET -->
-    <section id="t5" class="panel">
+    <!-- TAB 5: PORTFOLIO (STAGE 4), YIELD GROWTH, HERITAGE, WITHDRAW -->
+    <section id="t5" class="panel" role="tabpanel">
       <div class="hero">
-        <span class="eye">Investor Portfolio, Dividend Accounting &amp; Pi Wallet Payouts</span>
-        <h2>Manage Your Stakes &amp; Withdraw Project Yields to Your Pi Wallet</h2>
-        <p>Monitor your active equity across projects, track real-time dividends earned from <strong>100% Full-Funded Operational Projects</strong>, and withdraw your available Pi yields directly back to your personal Pi Network Wallet.</p>
+        <span class="eye">Stage 4 &bull; Investor Portfolio, Daily Yield Growth &amp; Pi Wallet Payouts</span>
+        <h2>My Investments, Daily Yield Growth &amp; Heritage Distribution</h2>
+        <p>Projects you funded appear here. Once a project reaches <strong>100% funded</strong> it becomes operational and starts accruing <strong>estimated</strong> daily yield. Pending (unreleased) yield is shown separately from your available balance. Yield figures are projections, not guarantees.</p>
+      </div>
+
+      <!-- Total Portfolio Wealth Overview -->
+      <div>
+        <span class="eye">Total Portfolio Wealth Overview</span>
+        <div id="wealthGrid" class="metrics"></div>
+      </div>
+
+      <!-- Daily income growth -->
+      <div>
+        <span class="eye">Daily Income Growth Rate</span>
+        <div id="growthGrid" class="metrics"></div>
+        <p id="growthNote" class="m-note"></p>
       </div>
 
       <!-- Withdraw Yield Box -->
       <div class="box" style="border-color: var(--green);">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
           <div>
-            <span class="eye" style="color:#34d399;">Instant Pi Dividend Payout</span>
-            <h3 style="font-size:17px;">Available Yield Balance: <span id="withdrawAvailText" class="c-green">0.000 Pi</span></h3>
-            <p style="font-size:12px; color:#cbd5e1;">Earnings generated from completed infrastructure operations &amp; daily broadcast rewards can be withdrawn anytime to your Pi Wallet.</p>
+            <span class="eye" style="color:#34d399;">Pi Dividend Payout</span>
+            <h3 style="font-size:17px;">Available Balance: <span id="withdrawAvailText" class="c-green">0.000 Pi</span></h3>
+            <p style="font-size:12px; color:#cbd5e1;">Only the available balance can be withdrawn. Pending yield stays separate until it is released.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="simBtn" onclick="simulateYieldHarvest()" class="btn-sec">+ Simulate Operational Dividend (+0.25 Pi)</button>
-            <button onclick="withdrawYieldToWallet()" class="btn-green">Withdraw Pi to My Wallet</button>
+            <button id="simBtn" data-action="simulate" class="btn-sec">+ Simulate Operational Dividend (+0.25 Pi)</button>
+            <button id="releaseBtn" data-action="release" class="btn-sec">Release Pending Yield to Available (Demo)</button>
+            <button data-action="withdraw" class="btn-green">Withdraw Pi to My Wallet</button>
           </div>
         </div>
       </div>
 
       <!-- Investor Positions -->
       <div class="box">
-        <h3 style="font-size:16px; color:var(--gold2);">Your Active Infrastructure Investments</h3>
-        <div id="myPositionsList" class="grid">
-          <p style="font-size:13px; color:#94a3b8;">You have not staked Pi into an asset yet. Go to <strong>3. Civic Asset and Fund</strong> to contribute.</p>
+        <h3 style="font-size:16px; color:var(--gold2);">Your Infrastructure Investments</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Status</th>
+                <th class="num">Principal (Pi)</th>
+                <th class="num">Est. Yield</th>
+                <th class="num">Pi / day</th>
+                <th class="num">Pi / month</th>
+                <th class="num">Pending (Pi)</th>
+              </tr>
+            </thead>
+            <tbody id="positionsBody"></tbody>
+          </table>
         </div>
+      </div>
+
+      <!-- Pi sent to the Pioneer by the app (outgoing wallet, A2U) -->
+      <div class="box" style="border-color: var(--blue);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <span class="eye" style="color:var(--blue);">Outgoing Wallet &bull; App-to-User</span>
+            <h3 style="font-size:16px;">Pi sent to you by PiCivic Legacy</h3>
+            <p style="font-size:12px;color:#cbd5e1;">Bonuses and pilot-phase returns sent from the app wallet to your Pi wallet appear here with their blockchain TxID.</p>
+          </div>
+          <button class="btn-sec" data-action="refreshPayouts">Refresh</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Type</th><th>Description</th><th class="num">Amount (Pi)</th><th>Status / TxID</th></tr></thead>
+            <tbody id="payoutsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Operator console (visible only to operators verified by the server) -->
+      <div id="adminBox" class="box" style="border-color: var(--rose); display:none;">
+        <span class="eye" style="color:#fda4af;">Operator only &bull; Outgoing Wallet</span>
+        <h3 style="font-size:16px;">Send Pi from the app wallet to a Pioneer</h3>
+        <p id="adminStatus" class="m-note"></p>
+        <div class="f-grid">
+          <div class="field">
+            <label for="adminUser">Pioneer (signed in to the app)</label>
+            <select id="adminUser"></select>
+          </div>
+          <div class="field">
+            <label for="adminUid">Or paste a Pi user ID (uid)</label>
+            <input id="adminUid" placeholder="optional" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="adminAmt">Amount (Pi)</label>
+            <input id="adminAmt" type="number" min="0.01" step="any" value="1" />
+          </div>
+          <div class="field">
+            <label for="adminMemo">Memo the Pioneer will see</label>
+            <input id="adminMemo" maxlength="100" placeholder="e.g., PiCivic Legacy daily bonus" />
+          </div>
+        </div>
+        <div><button id="adminPayBtn" class="btn-gold" data-action="adminPay">Send Pi now</button></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Type</th><th>Pioneer</th><th class="num">Amount (Pi)</th><th>Status</th><th></th></tr></thead>
+            <tbody id="adminPayoutsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Heritage breakdown (mirror) -->
+      <div class="box" style="border-color: var(--gold);">
+        <span class="eye">Generational Heritage Yield Breakdown</span>
+        <div id="heritageBox5"></div>
       </div>
 
       <!-- Full Ledger -->
@@ -377,23 +519,23 @@
     </section>
 
     <!-- TAB 6: HERITAGE VAULT & RECRUITMENT NOTICEBOARD -->
-    <section id="t6" class="panel">
+    <section id="t6" class="panel" role="tabpanel">
       <div class="hero">
         <span class="eye">Generational Family Inheritance &amp; Merit-Based Shortlist Wall</span>
         <h2>Household Heritage Vault &amp; Official Recruitment Noticeboard</h2>
-        <p>Designate your legal spouse, children, or next of kin to inherit your lifetime infrastructure yields, and check the official automated shortlist assigning qualified investors &amp; heirs to project roles.</p>
+        <p>Designate your spouse, children, or next of kin to share your lifetime infrastructure yields (total up to 100%), and see the shortlist assigning qualified investors &amp; heirs to project roles. Your heirs appear on the wall only to you.</p>
       </div>
 
       <!-- Beneficiary Form -->
       <div class="box">
-        <h3 style="font-size:16px; color:var(--gold2);">1. Register Household Beneficiary (Umuzungura / Heirs)</h3>
+        <h3 style="font-size:16px; color:var(--gold2);">1. Register Household Beneficiary (Heirs)</h3>
         <div class="f-grid">
           <div class="field">
-            <label>Beneficiary Full Name</label>
+            <label for="bName">Beneficiary Full Name</label>
             <input id="bName" placeholder="e.g., Keza Ketty Mireille" />
           </div>
           <div class="field">
-            <label>Relationship</label>
+            <label for="bRel">Relationship</label>
             <select id="bRel">
               <option value="Spouse">Spouse</option>
               <option value="Daughter">Daughter</option>
@@ -402,18 +544,24 @@
             </select>
           </div>
           <div class="field">
-            <label>Skills / Academic Qualification</label>
+            <label for="bQual">Skills / Academic Qualification</label>
             <input id="bQual" placeholder="e.g., Electrical Technician / ICT / Civil Eng" />
           </div>
           <div class="field">
-            <label>Inheritance Share (%)</label>
-            <input id="bShare" type="number" min="1" max="100" value="50" />
+            <label for="bShare">Inheritance Share (%)</label>
+            <input id="bShare" type="number" min="0.01" max="100" step="any" value="50" />
           </div>
         </div>
         <div>
-          <button onclick="addBeneficiary()" class="btn-gold">Register Heir &amp; Run Skill Match</button>
+          <button data-action="addHeir" class="btn-gold">Register Heir &amp; Run Skill Match</button>
         </div>
         <div id="bList" style="font-size:13px; color:#cbd5e1;">No beneficiaries registered yet.</div>
+      </div>
+
+      <!-- Heritage breakdown -->
+      <div class="box" style="border-color: var(--gold);">
+        <span class="eye">Live Yield Distribution: Pioneer &amp; Heirs</span>
+        <div id="heritageBox6"></div>
       </div>
 
       <!-- Official Shortlist & Job Placement Noticeboard -->
@@ -423,7 +571,7 @@
             <span class="eye" style="color:var(--blue);">Automated Merit &amp; Equity Placement Wall</span>
             <h3 style="font-size:17px;">Official Noticeboard: Shortlisted Candidates &amp; Assigned Project Roles</h3>
           </div>
-          <span class="tag tag-blue">Live Recruitment Wall</span>
+          <span class="tag tag-blue">Recruitment Wall</span>
         </div>
         <div class="tbl-wrap">
           <table>
@@ -443,7 +591,7 @@
     </section>
 
     <!-- TAB 7: WHITEPAPER / CONCEPT NOTE & GOVERNANCE WALL -->
-    <section id="t7" class="panel">
+    <section id="t7" class="panel" role="tabpanel">
       <div class="hero" id="t7Hero">
         <span class="eye">Concept Note, Fiscal Architecture &amp; Legal Transparency</span>
         <h2>PiCivic Legacy Whitepaper &amp; Governance Charter</h2>
@@ -451,13 +599,13 @@
       </div>
 
       <div class="wp-article" id="wpArticle">
-        <h3>1. Concept Note &amp; Vision (Nsobanurampamvu y'Umushinga)</h3>
+        <h3>1. Concept Note &amp; Vision</h3>
         <p>
-          Many developing economies rely on foreign borrowing to build essential public infrastructure. <strong>PiCivic Legacy — Citizen Inclusion to Finance &amp; Generational Wealth</strong> explores a different model: suitable, revenue-generating public projects are published transparently, and citizens can take part in funding them with Pi. The intended outcome is less reliance on high-interest foreign borrowing for such projects and wider citizen participation. This is the project's <em>intended economic model</em>, not a legal guarantee.
+          Many developing economies rely on foreign borrowing to build essential public infrastructure. <strong>PiCivic Legacy &mdash; Citizen Inclusion to Finance &amp; Generational Wealth</strong> explores a different model: suitable, revenue-generating public projects are published transparently, and citizens can take part in funding them with Pi. The intended outcome is less reliance on high-interest foreign borrowing for such projects and wider citizen participation. This is the project's <em>intended economic model</em>, not a legal guarantee.
         </p>
         <ul>
-          <li><strong>Citizen-funded infrastructure:</strong> Governments or agencies publish projects (solar grids, clean water kiosks, agro-processing hubs). Citizens contribute a <strong>fixed amount per contribution</strong> set for each project.</li>
-          <li><strong>Participatory budget routing:</strong> Pioneers vote on budget lines. Revenue-generating projects can route to Citizen Pi Funding; recurrent administration costs (e.g., salaries) stay under the State Tax Budget.</li>
+          <li><strong>Project lifecycle:</strong> (1) a ministry registers a project together with its daily broadcast ad; (2) Pioneers vote whether it belongs to Citizen Pi Funding or the State Tax Budget; (3) approved projects open for capped citizen funding while their ad runs; (4) at 100% funded the project leaves the open pool, its ad stops, and it moves into investors' portfolios where estimated yield accrues.</li>
+          <li><strong>Participatory budget routing:</strong> Revenue-generating projects can route to Citizen Pi Funding; recurrent administration costs (e.g., salaries) stay under the State Tax Budget.</li>
           <li><strong>Household beneficiaries:</strong> A Pioneer may register family beneficiaries and inheritance shares (total up to 100%). Whether these wishes are legally enforceable depends on the laws of each country.</li>
           <li><strong>Merit-based recruitment:</strong> Registered investors and heirs can be shortlisted for project roles based on declared skills. Employment is not guaranteed.</li>
         </ul>
@@ -465,23 +613,33 @@
         <h3>2. Core Governance &amp; Anti-Monopoly Rules</h3>
         <ul>
           <li><strong>One Pioneer, one vote:</strong> Voting requires a connected account; each Pioneer can vote once per budget line.</li>
-          <li><strong>Fixed contribution per project:</strong> Each project has its own exact contribution amount. It cannot be edited by the Pioneer and is verified again by the server.</li>
-          <li><strong>Per-citizen equity cap:</strong> Every project limits the total one Pioneer can contribute, so no single person can dominate a community project.</li>
+          <li><strong>Minimum investment and per-citizen cap:</strong> Each project sets its own minimum investment and maximum equity cap per citizen (never above 25% of the target). Amounts outside these limits are blocked and must be verified again by the server.</li>
           <li><strong>100% funding lock:</strong> Total funding can never exceed the project's target; when funding is complete, new contributions close.</li>
         </ul>
 
         <h3>3. Mainnet and Demo</h3>
         <ul>
-          <li><strong>Pi Mainnet (Live):</strong> Available only on the official application. Real Pi authentication and real Pi payments; a payment is recorded only after the server confirms its completion with the Pi Platform.</li>
-          <li><strong>Web Demo:</strong> Everything is simulated. Demo balances, rewards and dividends are not real Pi and cannot be withdrawn. Testnet is not supported.</li>
+          <li><strong>Pi Mainnet (Live):</strong> Available on the official application and inside Pi Browser. Real Pi authentication and real Pi payments; a payment is recorded only after the server confirms its completion with the Pi Platform.</li>
+          <li><strong>Web Demo:</strong> Everything is simulated. Demo balances, rewards and dividends are not real Pi and cannot be withdrawn.</li>
+          <li><strong>Pi Testnet (test application):</strong> a separate test application with its own server, used only for testing payments and App-to-User payouts with test-Pi. Test-Pi has no value. The Mainnet application is unaffected.</li>
         </ul>
 
         <h3>4. Important limits</h3>
         <ul>
-          <li>No guaranteed returns, dividends or employment. Projects carry risk, including delay, partial funding or failure.</li>
+          <li>No guaranteed returns, dividends or employment. Yield figures are projections declared by project sponsors. Projects carry risk, including delay, partial funding or failure.</li>
           <li>Pi authentication does not by itself prove legal KYC status.</li>
           <li>Pi Network does not guarantee or officially endorse this project unless documented evidence is published.</li>
           <li>The app does not by itself grant legal ownership of public infrastructure; any rights depend on agreements and applicable law.</li>
+        </ul>
+
+        <h3>5. Where your Pi goes, and what is live today</h3>
+        <ul>
+          <li><strong>Settlement:</strong> a Pi payment settles to the app wallet registered in the Pi Developer Portal. It is not sent directly to a ministry or treasury. Funds are intended to be released to a project recipient through a documented, auditable disbursement with milestone approvals.</li>
+          <li><strong>Principal is committed:</strong> contributed Pi cannot be withdrawn. Any income depends on real project revenue and a legal structure reviewed for each country. A non-redeemable, income-bearing contribution may be treated as an investment contract in some places.</li>
+          <li><strong>Live and verified:</strong> Pi sign-in with server identity check; server-verified payments (approve, complete, incomplete-payment recovery) with per-citizen caps and the 100% lock.</li>
+          <li><strong>Simulated (stored in your browser, not yet enforceable across users):</strong> budget votes, daily check-ins and ad pools, heirs, the recruitment shortlist and the country registry. Figures such as APY, vote tallies and investor counts are illustrative.</li>
+          <li><strong>Planned:</strong> a persistent database with server-side votes, check-ins and heirs; operator-managed verification of authorities; a verified public payroll roster; App-to-User dividend payouts; automated tests; and a legally reviewed pilot with a real partner.</li>
+          <li><strong>Sybil risk:</strong> a person with several Pi accounts could try to bypass votes and caps. Pi sign-in alone does not prove legal KYC status.</li>
         </ul>
 
         <div style="padding-top:8px;">
@@ -491,7 +649,7 @@
 
       <!-- Project Documents Library (fed automatically from documents.js) -->
       <div id="docsLibrary" class="wp-article" style="border-color: var(--gold);">
-        <h3>Project Documents Library (Inyandiko z'Umushinga)</h3>
+        <h3>Project Documents Library</h3>
         <p>Executive summary, problem statement, mission &amp; vision, baseline &amp; targets and system blueprints. Each document opens in a clean page view &mdash; when you finish reading, use the buttons to go back to the list or to the home page.</p>
         <div id="docsGrid" class="grid"></div>
       </div>
@@ -505,22 +663,41 @@
     </section>
   </main>
 
-  <!-- Stake Payment Modal -->
-  <div id="payModal" class="modal-bg">
+  <!-- Investment Modal -->
+  <div id="payModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:flex-start;">
         <div>
           <span id="modalModeTag" class="eye">Pi Network Payment</span>
-          <h3 id="mTitle" style="font-size:18px;">Stake Pi</h3>
+          <h3 id="mTitle" style="font-size:18px;">Invest Pi</h3>
         </div>
-        <button onclick="closePayModal()" aria-label="Close" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">&times;</button>
+        <button data-action="closePay" aria-label="Close" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">&times;</button>
       </div>
       <p id="mSub" style="font-size:12px; color:#cbd5e1;"></p>
       <div id="routePrompt" class="route-box" style="display:none;"></div>
       <div id="mDetails"></div>
+      <div id="mBalances" class="bal-grid"></div>
+      <div id="mLimits" class="limits"></div>
+      <div class="limits" id="riskBox" style="border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08);">
+        <strong style="color:#fcd34d;">Before you pay &mdash; please read</strong>
+        <div id="riskPrincipal">&bull; <strong>Principal is committed to the project and cannot be withdrawn.</strong> You may receive an intended (not guaranteed) share of real project revenue, and you may register heirs.</div>
+        <div id="riskPilot" style="display:none;">&bull; <strong>Pilot phase:</strong> the system will automatically send the <strong>same amount back to your Pi wallet</strong> from the app wallet (App-to-User payment), normally within minutes. Your participation is recorded and clearly marked as a pilot return in your ledger, and it is <strong>not counted as real project funding</strong>. In the real phase that follows, a contribution is committed and cannot be withdrawn; only yield could be paid out, and it is not guaranteed.</div>
+        <div>&bull; Returns, yield and APY figures are estimates. Projects can be delayed, partly funded or cancelled. Only contribute what you can afford to lose.</div>
+        <div>&bull; Your payment goes to the app wallet registered in the Pi Developer Portal, not directly to a ministry or treasury. Release to the project is a separate, documented process.</div>
+        <div>&bull; You must be an adult in your country. Check the rules on digital assets that apply to you. See the <a href="privacy.html" style="color:#fbbf24;">Privacy Policy &amp; Terms</a>.</div>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;font-weight:700;color:#fff;margin-top:4px;">
+          <input type="checkbox" id="ackRisk" style="width:auto;margin-top:3px;" />
+          <span id="ackText">I am an adult, and I understand that my principal cannot be withdrawn and that returns are not guaranteed.</span>
+        </label>
+      </div>
       <div class="field">
-        <label for="piAmt">Fixed Contribution for this project (Pi) — set by the project, not editable</label>
-        <input id="piAmt" type="text" readonly aria-readonly="true" />
+        <label for="piAmt">Your investment amount (Pi)</label>
+        <input id="piAmt" type="number" inputmode="decimal" step="any" autocomplete="off" />
+        <div class="mini-btns">
+          <button type="button" class="btn-sec" data-action="setMin">Use Minimum</button>
+          <button type="button" class="btn-sec" data-action="setMax">Use Maximum</button>
+        </div>
+        <div id="amtHint" class="hint" aria-live="polite"></div>
       </div>
       <div id="routeActions" class="route-actions"></div>
       <div id="routeNotice" class="route-notice"></div>
@@ -528,20 +705,20 @@
   </div>
 
   <!-- 5-Second Broadcast Modal -->
-  <div id="adModal" class="modal-bg">
+  <div id="adModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="adTitle">
     <div class="modal-box" style="text-align:center;">
       <span class="eye">Sponsored PiNet Civic Broadcast</span>
       <h3 id="adTitle">Project Broadcast</h3>
       <p id="adDesc" style="font-size:13px; color:#e2e8f0;"></p>
       <div id="adCountdown" style="font-size:22px; font-weight:900; color:var(--gold2); padding:8px 0;">5s remaining...</div>
-      <button onclick="cancelBroadcast()" class="btn-sec">Cancel</button>
+      <button data-action="cancelAd" class="btn-sec">Cancel</button>
     </div>
   </div>
 
   <footer>
-    <p>&copy; 2026 <strong>PiCivic Legacy</strong> — Citizen Inclusion to Finance &amp; Generational Wealth. Powered by Pi Network.</p>
+    <p>&copy; 2026 <strong>PiCivic Legacy</strong> &mdash; Citizen Inclusion to Finance &amp; Generational Wealth. Powered by Pi Network.</p>
     <p style="margin-top:6px;">
-      <a href="privacy.html">Privacy Policy &amp; Terms of Service</a> &nbsp;•&nbsp;
+      <a href="privacy.html">Privacy Policy &amp; Terms of Service</a> &nbsp;&bull;&nbsp;
       <span>Founder: Ismaël Dusengimana (@duseismael)</span>
     </p>
   </footer>
@@ -552,31 +729,69 @@
 
 /* =====================================================================
    PiCivic Legacy — Citizen Inclusion to Finance & Generational Wealth
-   Environments: MAINNET (real Pi) and DEMO (simulated). Testnet is DISABLED.
+   Environments: MAINNET (real Pi) and DEMO (simulated).
+   The SAME file also runs the separate TESTNET test application: it is chosen ONLY by the
+   page host (TESTNET_HOSTS below), uses Pi.init sandbox:true and its own backend. The former
+   Netlify Testnet host stays blocked. Pi Testnet uses test-Pi with no real value.
+
+   IMPORTANT (server contract): the Render server (server.js) must own the
+   authoritative project catalog and re-verify EVERY payment from the Pi
+   Platform API: project id, target, minStake, maxCap, the Pioneer's running
+   total (so minStake <= amount <= min(maxCap - userTotal, remaining)) and the
+   100% lock. The checks in this file are for user experience only.
+
+   SIGN-IN FLOW (v3):
+   1. Pi.authenticate(["username"]) - the same call that worked in the
+      minimal auth test. The "payments" permission is requested later,
+      only when the Pioneer actually invests.
+   2. The Pioneer is shown immediately as a PROVISIONAL session.
+   3. The Render server confirms uid + username in the background (/api/verify).
+   4. Payments stay locked until the server has confirmed the identity.
    ===================================================================== */
 
-const PAYMENT_BACKEND_URL = "https://picivic-backend-1.onrender.com";
+/* Official production hosts. Keep the FULL hostnames; a shortened host (for example "onrender.com")
+   points to a different site and breaks sign-in and payments. */
+const HOST_DEV_PORTAL = "apppiciviclegacy0989.pinet.com";            // Pi Developer Portal Mainnet app
+const HOST_APP_STUDIO = "apppiciviclegacy0618.pinet.com";            // Pi App Studio converted app
+const HOST_GITHUB = "dusengimana.github.io";                         // GitHub Pages frontend
+const HOST_RENDER = "dusengimana-github-io.onrender.com";            // Render backend + web host
+const MAINNET_BACKEND_URL = "https://dusengimana-github-io.onrender.com";
+const TESTNET_BACKEND_URL = "https://picivic-testnet-backend.onrender.com";
+/* Pi Testnet test application (separate Developer Portal app + separate backend + separate API key). */
+const TESTNET_HOSTS = ["picivic-testnet.github.io"];
+/* The Testnet app's own Pi Browser link ends with its app number (…1588.pinet.com). The Mainnet apps end with 0989 / 0618. */
+const TESTNET_PINET_SUFFIX = "1588.pinet.com";
+const IS_TESTNET_APP = (function () {
+  const hn = (window.location.hostname || "").toLowerCase();
+  return TESTNET_HOSTS.indexOf(hn) >= 0 || hn.endsWith(TESTNET_PINET_SUFFIX);
+})();
+const NET_NAME = IS_TESTNET_APP ? "Pi Testnet" : "Pi Mainnet";
+const NET_UPPER = IS_TESTNET_APP ? "TESTNET" : "MAINNET";
+const PAYMENT_BACKEND_URL = IS_TESTNET_APP ? TESTNET_BACKEND_URL : MAINNET_BACKEND_URL;
 const MAINNET_APP_URL = "https://apppiciviclegacy0618.pinet.com";
+const MAINNET_DEVPORTAL_URL = "https://apppiciviclegacy0989.pinet.com";
 const MAINNET_FRONTEND_URL = "https://dusengimana.github.io/";
 const PI_SDK_URL = "https://sdk.minepi.com/pi-sdk.js";
 
-/* ---------------------------------------------------------------------
-   FIXED CONTRIBUTION PER PROJECT (in Pi) — BUSINESS CONFIGURATION
-   One exact amount per project id. null = NOT CONFIGURED YET: the project is
-   closed to contributions until you set it here AND in server.js
-   (PROJECT_CATALOG.contributionPi). The two values must be identical.
-   --------------------------------------------------------------------- */
-const PROJECT_CONTRIBUTION_PI = {
-  a1: null, // Nyamagabe Solar Mini-Grid Phase I
-  a2: null, // Southern Province Clean Water Kiosks
-  a3: null  // Kigali Innovation District Fiber Ring (already 100% funded)
-};
+const MAINNET_HOSTS = [
+  "apppiciviclegacy0989.pinet.com",
+  "apppiciviclegacy0618.pinet.com",
+  "dusengimana.github.io",
+  "dusengimana-github-io.onrender.com"
+];
+
+const FORMER_TESTNET_HOSTS = ["incomparable-cucurucho-fcbcb1.netlify.app"];
+const MAX_CAP_SHARE = 0.25;      // no Pioneer may hold more than 25% of any project (>= 4 co-owners)
+const DAY_MS = 86400000;
+const DEFAULT_VOTE_DAYS = 7;     // default voting period for a newly registered project
+const DAYS_PER_YEAR = 365;
+const PAYMENT_WATCHDOG_MS = 180000;
 
 let piInitDone = false;
 let sdkState = "idle"; // idle | loading | ready | error
 let sdkPromise = null;
 
-let runtimeEnv = "DEMO"; // MAINNET | DEMO | DISABLED   (never TESTNET)
+let runtimeEnv = "DEMO"; // MAINNET | DEMO | DISABLED. "MAINNET" means "live Pi": on the Testnet host it is the Pi Testnet (IS_TESTNET_APP).
 let sessionToken = null;
 let verifiedUser = null;
 let piAccessToken = null; // memory only — never written to any storage
@@ -590,6 +805,15 @@ let listenersBound = false;
 const creditedPaymentIds = new Set();
 const completionJobs = new Map();
 let recoveredQueue = [];
+let paymentsScope = true;       // false when only the username permission was granted
+let lastDiag = "";              // connection diagnostics shown after a failed sign-in
+let lastVerifyError = "";       // plain reason why the server could not confirm the identity
+const incompletePaymentIds = new Set();
+let verifyPromise = null;       // background server verification in progress
+let serverConfig = { pilotAutoRefund: false, payoutsEnabled: false, maxPayoutPi: 0 };
+let myPayouts = [];
+let adminInfo = null;
+let scopesTried = [];           // scopes attempted during sign-in (diagnostics)
 
 /* ---------- tiny helpers ---------- */
 function escHtml(v) {
@@ -597,14 +821,22 @@ function escHtml(v) {
 }
 function r7(n) { return Math.round(n * 1e7) / 1e7; }
 function fmtPi(n) { return String(r7(Number(n))); }
-function parseBudget(s) { const n = parseFloat(String(s == null ? "" : s).replace(/,/g, "")); return isFinite(n) && n > 0 ? n : NaN; }
-function todayStr() { return new Date().toISOString().slice(0, 10); }
+function fmtY(n, d) { return Number(n || 0).toFixed(d == null ? 5 : d); }
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function dayDiff(a, b) {
+  const pa = String(a).split("-").map(Number), pb = String(b).split("-").map(Number);
+  return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+}
 function withTimeout(promise, ms, msg) {
   let t;
   const timeout = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(msg || "Timed out")), ms); });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(t));
 }
 function $(id) { return document.getElementById(id); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 let toastTimer = null;
 function notify(msg, cls = "t-info") {
@@ -616,41 +848,52 @@ function notify(msg, cls = "t-info") {
   toastTimer = setTimeout(() => { el.style.display = "none"; }, cls === "t-err" ? 14000 : 8000);
 }
 
-/* ---------- application data (project data preserved from the original) ---------- */
+/* ---------- application data ---------- */
 function freshPortfolio(kind) {
   if (kind === "DEMO") {
     return {
-      equity: 0,
       withdrawableYield: 0.450,
       adBonuses: 0,
-      positions: [{ assetId: "a3", title: "Kigali Innovation District Fiber Ring (Operational)", staked: 15.0, status: "Full Funded & Generating Yield", earned: 0.450, sample: true, demo: true }],
+      demoWallet: 500,
+      positions: [{ assetId: "a3", title: "Kigali Innovation District Fiber Ring (Operational)", staked: 15.0, earned: 0.450, pending: 0, lastAccrual: todayStr(), sample: true, demo: true }],
       txs: []
     };
   }
-  return { equity: 0, withdrawableYield: 0, adBonuses: 0, positions: [], txs: [] };
+  return { withdrawableYield: 0, adBonuses: 0, demoWallet: 0, positions: [], txs: [] };
 }
 let portfolio = freshPortfolio("GUEST");
 let portfolioStore = {}; // ownerKey -> portfolio
 let userData = {};       // ownerKey -> { votes:{}, heirs:[], checkins:{} }
 
 const registeredCountries = [
-  { country: "Rwanda", ministry: "Ministry of Infrastructure (MININFRA)", status: "Verified Sovereign Partner", announcedCount: 3, projects: ["Nyamagabe Solar Mini-Grid", "Southern Province Clean Water Kiosks", "Kigali Innovation Fiber Ring"] },
-  { country: "Tanzania", ministry: "Ministry of Agriculture & Energy", status: "Verified Sovereign Partner", announcedCount: 2, projects: ["Morogoro Agro-Processing Hub", "Dodoma Solar Irrigation Grid"] },
-  { country: "Kenya", ministry: "State Department for Transport", status: "Verified Sovereign Partner", announcedCount: 2, projects: ["Regional Commuter Rail Feeder Hub", "Naivasha Geothermal Cold Chain"] }
+  { country: "Rwanda", ministry: "Ministry of Infrastructure (MININFRA)", status: "Pilot Registry • verification pending", announcedCount: 3, projects: ["Nyamagabe Solar Mini-Grid", "Southern Province Clean Water Kiosks", "Kigali Innovation Fiber Ring"] },
+  { country: "Tanzania", ministry: "Ministry of Agriculture & Energy", status: "Pilot Registry • verification pending", announcedCount: 2, projects: ["Morogoro Agro-Processing Hub", "Dodoma Solar Irrigation Grid"] },
+  { country: "Kenya", ministry: "State Department for Transport", status: "Pilot Registry • verification pending", announcedCount: 2, projects: ["Regional Commuter Rail Feeder Hub", "Naivasha Geothermal Cold Chain"] }
 ];
 
+/* Ballot status: VOTING | CITIZEN_APPROVED | RETURNED_STATE */
 const ballots = [
-  { id: "b1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Mini-Hydro & Solar Grid", budget: "45,000 Pi", status: "VOTING", votes: 1420 },
-  { id: "b2", country: "Tanzania", sector: "Agriculture", title: "Morogoro Agro-Processing Hub", budget: "60,000 Pi", status: "VOTING", votes: 1150 },
-  { id: "b3", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", budget: "28,000 Pi", status: "CITIZEN_APPROVED", votes: 2340 },
-  { id: "b4", country: "Kenya", sector: "Transport", title: "Regional Commuter Rail Feeder Hub", budget: "85,000 Pi", status: "CITIZEN_APPROVED", votes: 3110 },
-  { id: "b5", country: "Rwanda", sector: "Public Payroll", title: "Civil Servant & School Recurrent Salaries", budget: "State Tax", status: "RETURNED_STATE", votes: 2890 }
+  { id: "b1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Mini-Hydro & Solar Grid", budget: "45,000 Pi", targetPi: 45000, minStake: 5, maxCap: 500, apyPct: 11.5, status: "VOTING", citizenVotes: 1380, stateVotes: 119, closesAt: Date.now() + 5 * DAY_MS,
+    ad: { title: "Clean power for Nyamagabe", text: "Help fund a community mini-hydro and solar grid with a small citizen stake.", pool: 10 } },
+  { id: "b2", country: "Tanzania", sector: "Agriculture", title: "Morogoro Agro-Processing Hub", budget: "60,000 Pi", targetPi: 60000, minStake: 5, maxCap: 600, apyPct: 12, status: "VOTING", citizenVotes: 1090, stateVotes: 60, closesAt: Date.now() + 3 * DAY_MS,
+    ad: { title: "Add value to Morogoro harvests", text: "A processing hub so farmers keep more of the value of their crops.", pool: 10 } },
+  { id: "b3", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", budget: "300 Pi", targetPi: 300, minStake: 4, maxCap: 40, apyPct: 11, status: "CITIZEN_APPROVED", citizenVotes: 2100, stateVotes: 240, closesAt: Date.now() - 4 * DAY_MS,
+    ad: { title: "Clean water, close to home", text: "Fund community water kiosks across the Southern Province.", pool: 8.5 } },
+  { id: "b4", country: "Kenya", sector: "Transport", title: "Regional Commuter Rail Feeder Hub", budget: "85,000 Pi", targetPi: 85000, minStake: 10, maxCap: 850, apyPct: 9.5, status: "CITIZEN_APPROVED", citizenVotes: 2900, stateVotes: 210, closesAt: Date.now() - 2 * DAY_MS,
+    ad: { title: "Connect your commute", text: "Co-fund a feeder hub that links neighbourhoods to the commuter rail.", pool: 15 } },
+  { id: "b5", country: "Rwanda", sector: "Public Payroll", title: "Civil Servant & School Recurrent Salaries", budget: "State Tax", targetPi: 0, minStake: 0, maxCap: 0, apyPct: 0, status: "RETURNED_STATE", citizenVotes: 310, stateVotes: 2580, closesAt: Date.now() - 6 * DAY_MS, ad: null }
 ];
 
+/* Asset status: FUNDING | OPERATIONAL. apyPct is a sponsor-declared projection. */
 const assets = [
-  { id: "a1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Solar Mini-Grid Phase I", apy: "12.5%", cap: 50, raised: 385.5, target: 500, status: "FUNDING", pool: 12.0, users: 24 },
-  { id: "a2", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", apy: "11.0%", cap: 40, raised: 210.0, target: 300, status: "FUNDING", pool: 8.5, users: 17 },
-  { id: "a3", country: "Rwanda", sector: "Digital Infra", title: "Kigali Innovation District Fiber Ring", apy: "14.2%", cap: 30, raised: 400.0, target: 400, status: "OPERATIONAL", pool: 0, users: 42 }
+  { id: "a1", country: "Rwanda", sector: "Energy", title: "Nyamagabe Solar Mini-Grid Phase I", apyPct: 12.5, minStake: 5, maxCap: 50, raised: 385.5, target: 500, status: "FUNDING", investors: 24,
+    ad: { title: "Power Nyamagabe with the sun", text: "Co-fund Phase I of the solar mini-grid. Every citizen stake counts.", pool: 12.0, users: 24 } },
+  { id: "a2", ballotId: "b3", country: "Rwanda", sector: "Water", title: "Southern Province Clean Water Kiosks", apyPct: 11.0, minStake: 4, maxCap: 40, raised: 210.0, target: 300, status: "FUNDING", investors: 17,
+    ad: { title: "Clean water, close to home", text: "Fund community water kiosks across the Southern Province.", pool: 8.5, users: 17 } },
+  { id: "a3", country: "Rwanda", sector: "Digital Infra", title: "Kigali Innovation District Fiber Ring", apyPct: 14.2, minStake: 3, maxCap: 30, raised: 400.0, target: 400, status: "OPERATIONAL", investors: 42,
+    ad: { title: "Fiber for Kigali innovators", text: "Fully funded.", pool: 0, users: 42 } },
+  { id: "a4", ballotId: "b4", country: "Kenya", sector: "Transport", title: "Regional Commuter Rail Feeder Hub", apyPct: 9.5, minStake: 10, maxCap: 850, raised: 1200, target: 85000, status: "FUNDING", investors: 31,
+    ad: { title: "Connect your commute", text: "Co-fund a feeder hub that links neighbourhoods to the commuter rail.", pool: 15, users: 31 } }
 ];
 
 const shortlistRecords = [
@@ -660,7 +903,7 @@ const shortlistRecords = [
 ];
 
 /* ---------- persistence (browser localStorage; never stores Pi tokens) ---------- */
-const STATE_VERSION = 4;
+const STATE_VERSION = 6;
 function stateKey() { return "picivic_state_v" + STATE_VERSION + "_" + runtimeEnv; }
 function saveState() {
   try {
@@ -670,7 +913,7 @@ function saveState() {
     }));
   } catch (e) {}
 }
-function replaceArr(target, src) { if (Array.isArray(src) && src.length) { target.length = 0; src.forEach(x => target.push(x)); } }
+function replaceArr(target, src) { if (Array.isArray(src)) { target.length = 0; src.forEach(x => target.push(x)); } }
 function loadState() {
   try {
     const raw = localStorage.getItem(stateKey());
@@ -698,6 +941,8 @@ function bindPortfolio() {
   if (!k) { portfolio = freshPortfolio("GUEST"); return; }
   if (!portfolioStore[k]) portfolioStore[k] = freshPortfolio(verifiedUser.demo ? "DEMO" : "MAINNET");
   portfolio = portfolioStore[k];
+  portfolio.positions.forEach(p => { if (p.pending == null) p.pending = 0; if (p.earned == null) p.earned = 0; });
+  accrueYields();
 }
 
 /* ---------- country detection (KYC country > email > device) ---------- */
@@ -761,10 +1006,13 @@ function updateSessionUI() {
     $("userSub").textContent = `Default country view (device): ${activeCountry}`;
     return;
   }
-  $("userDisplay").textContent = `@${u.username} (${u.demo ? "Web Demo — simulated" : "MAINNET • verified"})`;
+  const state = u.demo ? "Web Demo — simulated" : (u.serverVerified ? NET_UPPER + " • verified" : NET_UPPER + " • verifying…");
+  $("userDisplay").textContent = `@${u.username} (${state})`;
   $("authBtn").textContent = `@${u.username}`;
   $("logoutBtn").style.display = "inline-block";
-  $("userSub").textContent = u.demo ? `${u.email || ""} • Country (from email): ${homeCountry}` : `Country (auto): ${homeCountry} • Pi identity verified by secure server`;
+  $("userSub").textContent = u.demo
+    ? `${u.email || ""} • Country (from email): ${homeCountry}`
+    : `Country (auto): ${homeCountry} • ` + (u.serverVerified ? "Pi identity verified by secure server" : "waiting for secure server confirmation (payments locked until then)");
 }
 
 function applyDemoSession() {
@@ -780,16 +1028,38 @@ function applyDemoSession() {
   return user;
 }
 
-function applyVerifiedSession(user) {
-  if (effectiveEnv() !== "MAINNET") throw new Error("Pi sessions are only available on the official Mainnet application.");
-  if (!user || !user.username || !user.uid || user.serverVerified !== true || user.demo) throw new Error("Unverified Mainnet session rejected.");
-  sessionToken = "pi-server-verified";
-  verifiedUser = { uid: String(user.uid), username: String(user.username), serverVerified: true };
+/* Mainnet session. verified=false means "provisional": identity comes from the Pi SDK and the
+   server has not confirmed it yet. Payments are blocked until markServerVerified() runs. */
+function applyPiSession(user, verified) {
+  if (effectiveEnv() !== "MAINNET") throw new Error("Pi sessions are only available on the Mainnet application.");
+  if (!user || !user.username || !user.uid || user.demo) throw new Error("Invalid Pi session rejected.");
+  sessionToken = verified ? "pi-server-verified" : "pi-provisional";
+  verifiedUser = { uid: String(user.uid), username: String(user.username), serverVerified: verified === true };
   homeCountry = resolveUserCountry(verifiedUser);
   bindPortfolio();
   activeCountry = homeCountry;
   updateSessionUI();
   renderAll();
+}
+
+function markServerVerified() {
+  if (!verifiedUser || verifiedUser.demo) return;
+  verifiedUser.serverVerified = true;
+  sessionToken = "pi-server-verified";
+  updateSessionUI();
+  refreshMyPayouts(); refreshAdmin();
+  if ($("payModal").style.display === "flex") fillPayModal(true);
+}
+
+function dropSession(message) {
+  adminInfo = null; myPayouts = [];
+  piAccessToken = null; verifiedUser = null; sessionToken = null; homeCountry = null;
+  bindPortfolio();
+  activeCountry = resolveUserCountry(null);
+  updateSessionUI();
+  renderAll();
+  showEnvHelp("verify");
+  notify(message, "t-err");
 }
 
 function ensureSession(purpose) {
@@ -803,7 +1073,8 @@ function ensureSession(purpose) {
 function inlineFmt(t) {
   let h = escHtml(t);
   h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  // No target="_blank": links must stay inside the Pi Browser frame.
+  h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" rel="noopener">$1</a>');
   return h;
 }
 function renderDocText(raw) {
@@ -858,16 +1129,16 @@ function renderDocsLibrary() {
         <h3>${escHtml(d.title)}</h3>
         <p>${escHtml(d.summary || "")}</p>
       </div>
-      <button class="btn-gold" onclick="openDoc(${i})">Read Document</button>
+      <button class="btn-gold" data-action="openDoc" data-i="${i}">Read Document</button>
     </div>`).join("");
 }
 function docNavHtml(i) {
   const hasPrev = i > 0, hasNext = i < docsList.length - 1;
-  return `<button class="btn-sec" onclick="closeDoc()">&larr; Back to Overview</button>
-    <button class="btn-gold" onclick="goHome()">&#8962; Back to Home Page</button>
+  return `<button class="btn-sec" data-action="closeDoc">&larr; Back to Overview</button>
+    <button class="btn-gold" data-action="goHome">&#8962; Back to Home Page</button>
     <span class="spacer"></span>
-    <button class="btn-sec" ${hasPrev ? "" : "disabled"} onclick="openDoc(${i - 1})">&#9664; Previous Doc</button>
-    <button class="btn-sec" ${hasNext ? "" : "disabled"} onclick="openDoc(${i + 1})">Next Doc &#9654;</button>`;
+    <button class="btn-sec" ${hasPrev ? "" : "disabled"} data-action="openDoc" data-i="${i - 1}">&#9664; Previous Doc</button>
+    <button class="btn-sec" ${hasNext ? "" : "disabled"} data-action="openDoc" data-i="${i + 1}">Next Doc &#9654;</button>`;
 }
 function openDoc(i) {
   const d = docsList[i];
@@ -893,20 +1164,24 @@ function closeDoc() {
 }
 function goHome() {
   closeDoc();
-  openTab("t1", document.querySelectorAll(".tab")[0]);
+  openTab("t1");
 }
-function openTab(id, btn) {
+function openTab(id) {
   document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
   document.querySelectorAll(".tab").forEach(t => { t.classList.remove("active"); t.setAttribute("aria-selected", "false"); });
-  $(id).classList.add("active");
+  const panel = $(id);
+  if (!panel) return;
+  panel.classList.add("active");
+  const btn = document.querySelector('.tab[data-tab="' + id + '"]');
   if (btn) { btn.classList.add("active"); btn.setAttribute("aria-selected", "true"); }
   const cb = $("countryBar");
   if (cb) cb.style.display = (id === "t5" || id === "t7") ? "none" : "flex";
   try { sessionStorage.setItem("picivic_tab", id); } catch (e) {}
 }
-function tabButtonFor(id) { return Array.from(document.querySelectorAll(".tab")).find(b => (b.getAttribute("onclick") || "").indexOf("'" + id + "'") >= 0); }
 
 /* ---------- environment (MAINNET / DEMO / DISABLED — never TESTNET) ---------- */
+function isPiBrowserUA() { return /PiBrowser/i.test(navigator.userAgent || ""); }
+
 function detectEnvironment() {
   const host = (window.location.hostname || "").toLowerCase();
   const path = (window.location.pathname || "/").toLowerCase();
@@ -914,21 +1189,22 @@ function detectEnvironment() {
 
   // Former Testnet applications are blocked BEFORE the general GitHub host is accepted as Mainnet.
   const isFormerTestnet =
-    host === "incomparable-cucurucho-fcbcb1.netlify.app" ||
+    FORMER_TESTNET_HOSTS.indexOf(host) >= 0 ||
     (host === "dusengimana.github.io" && path.startsWith("/picivic_heritage"));
-  const isMainnetOrigin =
-    host === "dusengimana.github.io" || host === "apppiciviclegacy0618.pinet.com";
+  const isMainnetOrigin = MAINNET_HOSTS.indexOf(host) >= 0 || /\.pinet\.com$/.test(host) || IS_TESTNET_APP;
 
   if (isFormerTestnet) runtimeEnv = "DISABLED";
-  else if (isMainnetOrigin) runtimeEnv = "MAINNET";
+  // Inside Pi Browser the app is ALWAYS Mainnet — it never falls back to Demo.
+  else if (isMainnetOrigin || isPiBrowserUA()) runtimeEnv = "MAINNET";
   else runtimeEnv = "DEMO";
 
   if (badge) {
-    if (runtimeEnv === "MAINNET") { badge.className = "env-badge env-mainnet"; badge.textContent = "Environment: Pi Mainnet (Live)"; }
+    if (runtimeEnv === "MAINNET" && IS_TESTNET_APP) { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Pi Testnet (Sandbox • test-Pi, no real value)"; }
+    else if (runtimeEnv === "MAINNET") { badge.className = "env-badge env-mainnet"; badge.textContent = "Environment: Pi Mainnet (Live)"; }
     else if (runtimeEnv === "DISABLED") { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Testnet Disabled"; }
     else { badge.className = "env-badge env-demo"; badge.textContent = "Environment: Web Demo Mode (simulated)"; }
   }
-  console.log("[PiCivic Environment]", { host, path, runtimeEnv });
+  console.log("[PiCivic Environment]", { host, path, piBrowser: isPiBrowserUA(), runtimeEnv });
 
   if (runtimeEnv === "DISABLED") {
     document.body.innerHTML = `
@@ -986,7 +1262,7 @@ function ensurePiSdk(force) {
 function initPiSdk() {
   if (piInitDone || !window.Pi || runtimeEnv !== "MAINNET") return;
   try {
-    window.Pi.init({ version: "2.0", sandbox: false });
+    window.Pi.init({ version: "2.0", sandbox: IS_TESTNET_APP });
     piInitDone = true;
   } catch (e) { console.error("Pi.init error", e); }
 }
@@ -1000,7 +1276,7 @@ async function retrySdk() {
     notify("Pi SDK loaded. You can now connect your Pi Wallet.", "t-ok");
   } else {
     showEnvHelp("sdk");
-    notify("The Pi SDK still could not be loaded. Open the official app in Pi Browser.", "t-err");
+    notify("The Pi SDK still could not be loaded. Open the app in Pi Browser.", "t-err");
   }
   if ($("payModal").style.display === "flex") renderRouteUI();
   return ok;
@@ -1011,88 +1287,345 @@ function saveResume() {
 }
 function clearResume() { try { sessionStorage.removeItem("picivic_resume"); } catch (e) {} }
 
-// Reloads the SAME approved origin; project context is kept (no Pi tokens or demo data are touched).
+// Reloads the SAME origin; project context is kept (no Pi tokens or demo data are touched).
 function reloadApp() {
   saveResume();
   window.location.reload();
 }
 
-function isPiBrowserUA() { return /PiBrowser/i.test(navigator.userAgent || ""); }
-
 function hideEnvHelp() { const el = $("envHelp"); if (el) { el.style.display = "none"; el.innerHTML = ""; } }
 function showEnvHelp(kind) {
   const el = $("envHelp"); if (!el) return;
-  const openBtn = `<a class="btn-green" style="text-decoration:none;" href="${MAINNET_APP_URL}" target="_blank" rel="noopener">Open official Mainnet app</a>`;
+  // Links never use target="_blank", so they stay inside Pi Browser.
+  const openBtn = isPiBrowserUA()
+    ? `<button class="btn-green" data-action="helpConnect">Connect Pi Wallet Now</button>`
+    : `<a class="btn-green" style="text-decoration:none;" href="${MAINNET_APP_URL}">Open official Mainnet app</a>`;
   let msg;
-  if (kind === "sdk") msg = "The Pi SDK could not be loaded. Real Pi sign-in and payments need the official app opened in Pi Browser.";
-  else msg = "Pi sign-in was not completed. " + (isPiBrowserUA() ? "Tap Connect again and press Allow in the Pi permission screen." : "Real Pi sign-in only works when this app is opened in Pi Browser.");
+  if (kind === "sdk") msg = "Pi SDK is still initializing. Tap Retry Pi SDK or Reload App below.";
+  else if (kind === "verify") msg = "Pi accepted your sign-in, but the payment server could not confirm it. It may still be waking up: tap Retry sign-in in a few seconds.";
+  else msg = "Pi Browser refused to issue a sign-in token (this happens before our server is contacted). Tap Retry sign-in and press Allow. If it keeps failing, open the app from its own Pi Browser link (not Run in Sandbox) and check in the Pi Developer Portal that the App URL matches this page exactly and the Mainnet checklist is complete. Then send a screenshot of the diagnostics below.";
   el.innerHTML = `<div style="margin-bottom:10px;">${escHtml(msg)}</div>
     <div class="route-actions">
-      ${kind === "sdk" ? `<button class="btn-gold" onclick="retrySdk()">Retry Pi SDK</button>` : `<button class="btn-gold" onclick="hideEnvHelp();signInWithPi()">Retry sign-in</button>`}
-      <button class="btn-sec" onclick="reloadApp()">Reload App</button>
+      ${kind === "sdk" ? `<button class="btn-gold" data-action="retrySdk">Retry Pi SDK</button>` : `<button class="btn-gold" data-action="helpConnect">Retry sign-in</button>`}
+      <button class="btn-sec" data-action="reloadApp">Reload App</button>
       ${openBtn}
-    </div>`;
+    </div>${lastDiag ? `<details open style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;">Connection diagnostics</summary><pre style="white-space:pre-wrap;word-break:break-all;font-size:11px;margin-top:6px;color:#fde68a;">${escHtml(lastDiag)}</pre></details>` : ""}`;
   el.style.display = "block";
 }
 
 /* ---------- backend ---------- */
-async function wakeBackend() {
-  if (effectiveEnv() !== "MAINNET") return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60000);
-  try {
-    const response = await fetch(PAYMENT_BACKEND_URL + "/", { method: "GET", mode: "cors", cache: "no-store", signal: controller.signal });
-    if (!response.ok) throw new Error("Payment server returned HTTP " + response.status);
-    const health = await response.json().catch(() => ({}));
-    if (health.status !== "online") throw new Error("Payment server health check did not return online status.");
-    return health;
-  } catch (error) {
-    if (error.name === "AbortError") throw new Error("Payment server did not respond within 60 seconds. Check the Render service.");
-    throw new Error(netErr(error));
-  } finally { clearTimeout(timer); }
+let backendWake = null;
+function wakeBackend(force) {
+  if (effectiveEnv() !== "MAINNET") return Promise.resolve(null);
+  if (backendWake && !force) return backendWake;
+  backendWake = (async () => {
+    let lastErr = null;
+    for (const path of ["/api/health", "/"]) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 60000);
+      try {
+        const response = await fetch(PAYMENT_BACKEND_URL + path, { method: "GET", mode: "cors", cache: "no-store", signal: controller.signal });
+        // Any answer below 500 proves the Render service is awake.
+        if (response.status < 500) return await response.json().catch(() => ({}));
+        lastErr = new Error("Payment server returned HTTP " + response.status);
+      } catch (error) {
+        lastErr = error && error.name === "AbortError" ? new Error("Payment server did not respond within 60 seconds. Check the Render service.") : new Error(netErr(error));
+      } finally { clearTimeout(timer); }
+    }
+    throw lastErr || new Error("Payment server unreachable.");
+  })();
+  backendWake.catch(() => { backendWake = null; });
+  return backendWake;
 }
 function netErr(e) {
   const m = (e && e.message) || String(e);
   return /failed to fetch|networkerror|load failed|aborted/i.test(m)
-    ? "could not reach the server (it may still be waking up, or CORS is not enabled for " + window.location.origin + ")"
+    ? "could not reach the server (it may still be waking up, CORS may not allow " + window.location.origin + ", or the request was blocked)"
     : m;
 }
+/* ---------- outgoing wallet (App-to-User) ---------- */
+function fmtTime(ts) { return new Date(ts).toLocaleString([], { dateStyle: "short", timeStyle: "short" }); }
+const PAYOUT_KIND = { "pilot-refund": "Pilot return", "bonus": "Bonus" };
+function payoutStatusText(x) {
+  if (x.status === "completed") return "Sent • TxID: " + String(x.txid || "").slice(0, 10) + "...";
+  if (x.status === "queued" || x.status === "sending") return "Sending…";
+  return "Pending operator review";
+}
+
+async function loadServerConfig() {
+  if (effectiveEnv() !== "MAINNET") return;
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/config", { cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json();
+    serverConfig = { pilotAutoRefund: d.pilotAutoRefund === true, payoutsEnabled: d.payoutsEnabled === true, maxPayoutPi: d.maxPayoutPi };
+    applyPilotNotice();
+  } catch (e) { console.warn("[CONFIG]", e); }
+}
+
+// The pre-payment notice must match what the server really does with the money.
+function applyPilotNotice() {
+  const principal = $("riskPrincipal"), pilot = $("riskPilot"), ack = $("ackText");
+  if (!principal || !pilot || !ack) return;
+  const isPilot = effectiveEnv() === "MAINNET" && serverConfig.pilotAutoRefund === true;
+  principal.style.display = isPilot ? "none" : "";
+  pilot.style.display = isPilot ? "" : "none";
+  ack.textContent = isPilot
+    ? "I am an adult. I understand this is a pilot-phase participation: the system returns my Pi to my wallet, it is not counted as real project funding, and in the real phase principal cannot be withdrawn and returns are not guaranteed."
+    : "I am an adult, and I understand that my principal cannot be withdrawn and that returns are not guaranteed.";
+}
+
+function renderPayouts() {
+  const b = $("payoutsBody"); if (!b) return;
+  const empty = (msg) => '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">' + msg + '</td></tr>';
+  if (!verifiedUser || verifiedUser.demo) { b.innerHTML = empty("Connect your Pi Wallet on " + (IS_TESTNET_APP ? "Testnet" : "Mainnet") + " to see payouts sent to you."); return; }
+  b.innerHTML = myPayouts.length ? myPayouts.map(x => `
+    <tr>
+      <td>${escHtml(fmtTime(x.createdAt))}</td>
+      <td><span class="tag tag-gold">${escHtml(PAYOUT_KIND[x.kind] || x.kind)}</span></td>
+      <td>${escHtml(x.memo)}</td>
+      <td class="c-green"><strong>+${escHtml(fmtPi(x.amount))}</strong></td>
+      <td style="font-size:11px; color:#6ee7b7;">${escHtml(payoutStatusText(x))}</td>
+    </tr>`).join("") : empty("No payouts have been sent to you yet.");
+}
+
+async function refreshMyPayouts() {
+  if (effectiveEnv() !== "MAINNET" || !verifiedUser || verifiedUser.demo || !verifiedUser.serverVerified || !piAccessToken) return;
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/payouts/mine", { method: "GET", headers: authHeaders(), cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json();
+    myPayouts = Array.isArray(d.payouts) ? d.payouts : [];
+    renderPayouts();
+  } catch (e) { console.warn("[PAYOUTS]", e); }
+}
+
+function renderAdmin() {
+  const box = $("adminBox"); if (!box) return;
+  if (!adminInfo) { box.style.display = "none"; return; }
+  box.style.display = "flex";
+  const bal = adminInfo.walletBalance == null ? "unknown" : fmtPi(adminInfo.walletBalance) + " Pi";
+  $("adminStatus").textContent =
+    (adminInfo.payoutsEnabled ? "Outgoing wallet READY" : "Outgoing wallet NOT READY (set PI_WALLET_SEED and install the Stellar package on the server)") +
+    " • App wallet: " + (adminInfo.walletPublicKey || "n/a") + " • Balance: " + bal +
+    " • Max per payout: " + adminInfo.maxPayoutPi + " Pi • Daily limit: " + adminInfo.dailyCapPi + " Pi • Pilot auto-return: " + (adminInfo.pilotAutoRefund ? "ON" : "OFF");
+  const sel = $("adminUser"), keep = sel.value;
+  sel.innerHTML = '<option value="">— choose a Pioneer —</option>' + (adminInfo.users || []).map(u => `<option value="${escHtml(u.uid)}">@${escHtml(u.username)}</option>`).join("");
+  sel.value = keep;
+  const rows = (adminInfo.payouts || []).map(x => `
+    <tr>
+      <td>${escHtml(fmtTime(x.createdAt))}</td>
+      <td><span class="tag tag-gold">${escHtml(PAYOUT_KIND[x.kind] || x.kind)}</span></td>
+      <td>${escHtml(x.username ? "@" + x.username : x.uid)}</td>
+      <td class="num">${escHtml(fmtPi(x.amount))}</td>
+      <td style="font-size:11px;">${escHtml(x.status)}${x.txid ? " • " + escHtml(String(x.txid).slice(0, 10)) + "..." : ""}${x.error ? '<br><span style="color:#fda4af;">' + escHtml(x.error) + "</span>" : ""}</td>
+      <td>${(x.status === "failed" || x.status === "needs_completion") ? `<button class="btn-sec" data-action="adminRetry" data-id="${escHtml(x.id)}">Retry</button>` : ""}</td>
+    </tr>`).join("");
+  $("adminPayoutsBody").innerHTML = rows || '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">No payouts yet.</td></tr>';
+}
+
+async function refreshAdmin() {
+  if (effectiveEnv() !== "MAINNET" || !verifiedUser || verifiedUser.demo || !piAccessToken) { adminInfo = null; renderAdmin(); return; }
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/admin/status", { method: "POST", headers: authHeaders(), body: "{}", cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    adminInfo = (r.ok && d.admin === true) ? d : null;
+  } catch (e) { adminInfo = null; }
+  renderAdmin();
+}
+
+async function adminSendPayout() {
+  if (!adminInfo) return;
+  const uid = $("adminUid").value.trim() || $("adminUser").value;
+  const amount = Number($("adminAmt").value);
+  const memo = $("adminMemo").value.trim();
+  if (!uid) { notify("Choose a Pioneer or paste a Pi user ID.", "t-err"); return; }
+  if (!isFinite(amount) || amount < 0.01) { notify("Amount must be at least 0.01 Pi.", "t-err"); return; }
+  if (!window.confirm("Send " + fmtPi(amount) + " Pi from the app wallet to this Pioneer?\n\nReal Pi will leave the app wallet and cannot be recalled.")) return;
+  const btn = $("adminPayBtn"); btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/admin/payout", { method: "POST", headers: authHeaders(), body: JSON.stringify({ uid, amount, memo }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.sent === true) {
+      notify("Sent " + fmtPi(amount) + " Pi. TxID: " + String(d.payout && d.payout.txid || "").slice(0, 12) + "...", "t-ok");
+      $("adminUid").value = "";
+    } else {
+      notify("Payout not completed: " + (d.error || ("HTTP " + r.status)) + ". Check the payout list before sending again.", "t-err");
+    }
+  } catch (e) {
+    notify("Payout request error: " + netErr(e) + ". Check the payout list before sending again.", "t-err");
+  } finally {
+    btn.disabled = false; btn.textContent = "Send Pi now";
+    refreshAdmin();
+  }
+}
+
+async function adminRetryPayout(id) {
+  if (!adminInfo || !id) return;
+  if (!window.confirm("Retry this payout?")) return;
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/admin/payout/retry", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id }) });
+    const d = await r.json().catch(() => ({}));
+    notify(r.ok && d.sent ? "Payout completed." : "Retry did not complete: " + (d.error || (d.payout && d.payout.error) || ("HTTP " + r.status)), r.ok && d.sent ? "t-ok" : "t-err");
+  } catch (e) { notify("Retry error: " + netErr(e), "t-err"); }
+  refreshAdmin();
+}
+
+function applyPilotPosition(asset, amount) {
+  // Pilot participation: shown to the Pioneer, but NOT added to the project's raised capital.
+  portfolio.positions.unshift({ assetId: asset.id, title: asset.title, staked: amount, earned: 0, pending: 0, lastAccrual: null, demo: false, pilot: true });
+}
+
 function authHeaders() {
   const h = { "Content-Type": "application/json" };
   if (piAccessToken) h["Authorization"] = "Bearer " + piAccessToken;
   return h;
 }
 
+/* ---------- funding rules (minStake / maxCap) ---------- */
+function userStaked(assetId) {
+  return r7(portfolio.positions.filter(p => p.assetId === assetId && !p.sample && !p.pilot).reduce((s, p) => s + p.staked, 0));
+}
+function assetInfo(a) {
+  const remaining = r7(Math.max(0, a.target - a.raised));
+  const mine = userStaked(a.id);
+  const capLeft = r7(Math.max(0, a.maxCap - mine));
+  const maxAllowed = r7(Math.min(capLeft, remaining));
+  // The minimum only relaxes when less than minStake can still be accepted (last slice or last cap room).
+  const minAllowed = r7(Math.min(a.minStake, maxAllowed));
+  const isFull = a.status === "OPERATIONAL" || a.raised >= a.target - 1e-9;
+  let reason = null;
+  if (isFull) reason = "Funding complete (100%) — contributions are locked.";
+  else if (capLeft <= 1e-9) reason = "You have reached your per-citizen equity cap for this project.";
+  else if (maxAllowed <= 1e-9) reason = "No funding capacity remains for this project.";
+  return { remaining, mine, capLeft, maxAllowed, minAllowed, isFull, reason };
+}
+function validateAmount(a, raw) {
+  const info = assetInfo(a);
+  if (info.reason) return { ok: false, error: info.reason, info };
+  const s = String(raw == null ? "" : raw).trim();
+  if (!/^\d+(\.\d{1,7})?$/.test(s)) return { ok: false, error: "Enter a valid amount (up to 7 decimals).", info };
+  const amount = r7(Number(s));
+  if (amount < info.minAllowed - 1e-9) return { ok: false, error: "Minimum investment is " + fmtPi(info.minAllowed) + " Pi.", info };
+  if (amount > info.maxAllowed + 1e-9) {
+    const why = info.capLeft <= info.remaining ? "your equity cap" : "the remaining funding target";
+    return { ok: false, error: "Maximum you can invest now is " + fmtPi(info.maxAllowed) + " Pi (limited by " + why + ").", info };
+  }
+  if (effectiveEnv() === "DEMO" && amount > Number(portfolio.demoWallet || 0) + 1e-9) {
+    return { ok: false, error: "Not enough demo wallet balance (" + fmtPi(portfolio.demoWallet || 0) + " Pi).", info };
+  }
+  return { ok: true, amount, info };
+}
+
+// Returns true when this contribution made the project 100% funded.
+function applyStake(asset, amount, isDemo) {
+  asset.raised = r7(asset.raised + amount);
+  const pos = portfolio.positions.find(p => p.assetId === asset.id && !p.sample && !p.pilot);
+  if (pos) pos.staked = r7(pos.staked + amount);
+  else {
+    portfolio.positions.unshift({ assetId: asset.id, title: asset.title, staked: amount, earned: 0, pending: 0, lastAccrual: null, demo: !!isDemo });
+    asset.investors = (asset.investors || 0) + 1;
+  }
+  if (asset.raised >= asset.target - 1e-9) {
+    asset.raised = asset.target;
+    asset.status = "OPERATIONAL";   // Stage 4: leaves Tab 3 + Tab 4 automatically
+    const t = todayStr();
+    Object.keys(portfolioStore).forEach(k => portfolioStore[k].positions.forEach(p => { if (p.assetId === asset.id && !p.lastAccrual) p.lastAccrual = t; }));
+    portfolio.positions.forEach(p => { if (p.assetId === asset.id && !p.lastAccrual) p.lastAccrual = t; });
+    return true;
+  }
+  return false;
+}
+
+/* ---------- yield engine (estimates) ---------- */
+function posDaily(p, a) { return p.staked * a.apyPct / 100 / DAYS_PER_YEAR; }
+function posMonthly(p, a) { return p.staked * a.apyPct / 100 / 12; }
+function posYearly(p, a) { return p.staked * a.apyPct / 100; }
+
+function accrueYields() {
+  const today = todayStr();
+  portfolio.positions.forEach(p => {
+    const a = assets.find(x => x.id === p.assetId);
+    if (p.pilot || !a || a.status !== "OPERATIONAL") return;
+    if (!p.lastAccrual) { p.lastAccrual = today; return; }
+    const days = Math.min(dayDiff(p.lastAccrual, today), DAYS_PER_YEAR);
+    if (days > 0) { p.pending = r7((p.pending || 0) + posDaily(p, a) * days); p.lastAccrual = today; }
+  });
+}
+
+function computeTotals() {
+  const t = { principal: 0, daily: 0, monthly: 0, yearly: 0, pending: 0, operational: 0, funding: 0 };
+  portfolio.positions.forEach(p => {
+    if (p.pilot) return;
+    const a = assets.find(x => x.id === p.assetId);
+    t.principal = r7(t.principal + p.staked);
+    t.pending = r7(t.pending + (p.pending || 0));
+    if (a && a.status === "OPERATIONAL") {
+      t.operational++;
+      t.daily += posDaily(p, a); t.monthly += posMonthly(p, a); t.yearly += posYearly(p, a);
+    } else t.funding++;
+  });
+  return t;
+}
+
 /* ---------- dashboard ---------- */
 function updateDashboardNumbers() {
   const demo = effectiveEnv() === "DEMO";
-  $("equityVal").textContent = Number(portfolio.equity).toFixed(2) + " Pi";
-  $("yieldVal").textContent = portfolio.withdrawableYield.toFixed(3) + " Pi";
-  $("withdrawAvailText").textContent = portfolio.withdrawableYield.toFixed(3) + " Pi";
-  $("adVal").textContent = portfolio.adBonuses.toFixed(3) + " Pi" + (demo ? " (simulated)" : " (pending)");
+  const t = computeTotals();
+  const avail = Number(portfolio.withdrawableYield || 0);
+  $("equityVal").textContent = t.principal.toFixed(2) + " Pi";
+  $("yieldVal").textContent = avail.toFixed(3) + " Pi";
+  $("dailyVal").textContent = fmtY(t.daily, 5) + " Pi/day";
+  $("withdrawAvailText").textContent = avail.toFixed(3) + " Pi";
+  $("adVal").textContent = Number(portfolio.adBonuses || 0).toFixed(3) + " Pi" + (demo ? " (simulated)" : " (pending)");
   const lbl = $("adLbl"); if (lbl) lbl.textContent = demo ? "Daily Broadcast Bonuses (Demo)" : "Daily Broadcast Bonuses (estimated, unpaid)";
   const sim = $("simBtn"); if (sim) sim.style.display = demo ? "" : "none";
+  const rel = $("releaseBtn"); if (rel) rel.style.display = demo ? "" : "none";
 
-  $("myPositionsList").innerHTML = portfolio.positions.length ? portfolio.positions.map(pos => `
-    <div class="card">
-      <div>
-        <div class="tags">
-          <span class="tag ${/Full Funded/.test(pos.status) ? 'tag-green' : 'tag-gold'}">${escHtml(pos.status)}</span>
-          ${pos.demo ? '<span class="tag tag-rose">Demo • simulated</span>' : '<span class="tag tag-blue">Pi Mainnet</span>'}
-        </div>
-        <h3>${escHtml(pos.title)}</h3>
-        <p>Principal Staked: <strong>${Number(pos.staked).toFixed(2)} Pi</strong> • Dividends Earned: <strong class="c-green">${Number(pos.earned).toFixed(3)} Pi</strong></p>
-      </div>
-    </div>`).join("") : `<p style="font-size:13px; color:#94a3b8;">You have not contributed Pi to a project yet. Go to <strong>3. Civic Asset and Fund</strong> to contribute.</p>`;
+  // Total portfolio wealth overview
+  const wealth = r7(t.principal + t.pending + avail);
+  $("wealthGrid").innerHTML = `
+    <div class="m-card"><div class="m-lbl">Principal Staked</div><div class="m-val c-gold">${t.principal.toFixed(2)} Pi</div><div class="m-note">${portfolio.positions.length} project(s)</div></div>
+    <div class="m-card"><div class="m-lbl">Pending Yield (unreleased)</div><div class="m-val c-blue">${t.pending.toFixed(4)} Pi</div><div class="m-note">${demo ? "Accrued daily • simulated" : "Estimated • not paid"}</div></div>
+    <div class="m-card"><div class="m-lbl">Available Balance</div><div class="m-val c-green">${avail.toFixed(3)} Pi</div><div class="m-note">Separate from pending yield</div></div>
+    <div class="m-card"><div class="m-lbl">Total Portfolio Wealth</div><div class="m-val">${wealth.toFixed(3)} Pi</div><div class="m-note">Principal + pending + available</div></div>`;
 
-  $("txBody").innerHTML = portfolio.txs.length ? portfolio.txs.map(t => `
+  // Daily income growth
+  $("growthGrid").innerHTML = `
+    <div class="m-card"><div class="m-lbl">Daily Yield Growth</div><div class="m-val c-green">+${fmtY(t.daily, 5)} Pi/day</div><div class="m-note">Across ${t.operational} operational project(s)</div></div>
+    <div class="m-card"><div class="m-lbl">Monthly Projected Yield</div><div class="m-val c-green">+${fmtY(t.monthly, 4)} Pi/month</div></div>
+    <div class="m-card"><div class="m-lbl">Yearly Projected Yield</div><div class="m-val c-gold">+${fmtY(t.yearly, 3)} Pi/year</div></div>
+    <div class="m-card"><div class="m-lbl">Projects Still Funding</div><div class="m-val c-blue">${t.funding}</div><div class="m-note">Start earning at 100% funded</div></div>`;
+  $("growthNote").textContent = demo
+    ? "Demo: yields are simulated projections from each project's declared yield rate."
+    : "Estimates from sponsor-declared yield rates. They are not guaranteed and are not paid automatically.";
+
+  // Positions table
+  $("positionsBody").innerHTML = portfolio.positions.length ? portfolio.positions.map(p => {
+    const a = assets.find(x => x.id === p.assetId);
+    const op = !!(a && a.status === "OPERATIONAL");
+    const pctF = a ? Math.min(100, Math.floor((a.raised / a.target) * 100)) : 0;
+    return `<tr>
+      <td><strong>${escHtml(p.title)}</strong> ${p.pilot ? '<span class="tag tag-gold">Pilot • Pi returned</span>' : (p.demo ? '<span class="tag tag-rose">Demo</span>' : '<span class="tag tag-blue">' + (IS_TESTNET_APP ? "Testnet" : "Mainnet") + '</span>')}</td>
+      <td>${op ? '<span class="tag tag-green">Operational • 100%</span>' : '<span class="tag tag-gold">Funding ' + pctF + '%</span>'}</td>
+      <td class="num">${Number(p.staked).toFixed(2)}</td>
+      <td class="num">${op ? a.apyPct.toFixed(1) + "%" : "—"}</td>
+      <td class="num c-green">${op ? fmtY(posDaily(p, a), 5) : "—"}</td>
+      <td class="num c-green">${op ? fmtY(posMonthly(p, a), 4) : "—"}</td>
+      <td class="num">${Number(p.pending || 0).toFixed(4)}</td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="7" style="text-align:center;color:#94a3b8;">You have not invested Pi in a project yet. Go to <strong>3. Civic Asset and Fund</strong> to invest.</td></tr>`;
+
+  $("txBody").innerHTML = portfolio.txs.length ? portfolio.txs.map(x => `
     <tr>
-      <td>${escHtml(t.time)}</td>
-      <td><span class="tag tag-gold">${escHtml(t.env)}</span></td>
-      <td><strong>${escHtml(t.act)}</strong></td>
-      <td class="c-gold"><strong>${escHtml(t.amt)}</strong></td>
-      <td style="font-size:11px; color:#6ee7b7;">${escHtml(t.st)}</td>
+      <td>${escHtml(x.time)}</td>
+      <td><span class="tag tag-gold">${escHtml(x.env)}</span></td>
+      <td><strong>${escHtml(x.act)}</strong></td>
+      <td class="c-gold"><strong>${escHtml(x.amt)}</strong></td>
+      <td style="font-size:11px; color:#6ee7b7;">${escHtml(x.st)}</td>
     </tr>`).join("") : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No transactions recorded yet.</td></tr>`;
+
+  renderHeritage();
   saveState();
 }
 
@@ -1104,39 +1637,43 @@ function recordTx(act, amt, st, envLabel) {
   updateDashboardNumbers();
 }
 
-/* ---------- funding rules ---------- */
-function fixedAmount(a) {
-  const v = PROJECT_CONTRIBUTION_PI[a.id];
-  return (typeof v === "number" && isFinite(v) && v > 0) ? r7(v) : null;
+/* ---------- generational heritage breakdown ---------- */
+function heirTotal() { const u = ud(); return u ? r7(u.heirs.reduce((s, h) => s + h.share, 0)) : 0; }
+
+function heritageHtml() {
+  const u = ud();
+  if (!u) return '<p class="empty-note">Connect your wallet to see how your wealth and daily yield are shared with your family.</p>';
+  const t = computeTotals();
+  const own = r7(100 - heirTotal());
+  const rows = [{ name: "You (Pioneer)", rel: "Owner", share: own }].concat(u.heirs.map(h => ({ name: h.name, rel: h.rel, share: h.share })));
+  const body = rows.map(r => {
+    const f = r.share / 100;
+    return `<tr>
+      <td><strong>${escHtml(r.name)}</strong></td>
+      <td>${escHtml(r.rel)}</td>
+      <td class="num">${r7(r.share)}%</td>
+      <td class="num">${(t.principal * f).toFixed(2)}</td>
+      <td class="num c-green">${fmtY(t.daily * f, 5)}</td>
+      <td class="num c-green">${fmtY(t.monthly * f, 4)}</td>
+      <td class="num">${(t.pending * f).toFixed(4)}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="tbl-wrap"><table>
+      <thead><tr><th>Beneficiary</th><th>Relationship</th><th class="num">Share</th><th class="num">Principal (Pi)</th><th class="num">Pi / day</th><th class="num">Pi / month</th><th class="num">Pending (Pi)</th></tr></thead>
+      <tbody>${body}
+      <tr class="total-row"><td colspan="2">Total</td><td class="num">100%</td><td class="num">${t.principal.toFixed(2)}</td><td class="num">${fmtY(t.daily, 5)}</td><td class="num">${fmtY(t.monthly, 4)}</td><td class="num">${t.pending.toFixed(4)}</td></tr></tbody>
+    </table></div>
+    <p class="m-note">${u.heirs.length ? "Shares follow your registered inheritance percentages (total never above 100%)." : "No heirs registered yet — you keep 100%. Add beneficiaries in Tab 6."} Whether these wishes are legally enforceable depends on the laws of each country.</p>`;
 }
-function userStaked(assetId) {
-  return r7(portfolio.positions.filter(p => p.assetId === assetId && !p.sample).reduce((s, p) => s + p.staked, 0));
-}
-function assetInfo(a) {
-  const fixed = fixedAmount(a);
-  const remaining = r7(Math.max(0, a.target - a.raised));
-  const mine = userStaked(a.id);
-  const capLeft = r7(Math.max(0, a.cap - mine));
-  const isFull = a.status === "OPERATIONAL" || a.raised >= a.target - 1e-9;
-  let reason = null;
-  if (isFull) reason = "Funding complete (100%) — contributions are locked.";
-  else if (fixed == null) reason = "Fixed contribution amount not configured for this project yet.";
-  else if (remaining < fixed - 1e-9) reason = "Remaining funding is below the fixed contribution — project closed to new contributions.";
-  else if (capLeft < fixed - 1e-9) reason = "You have reached your per-citizen equity cap for this project.";
-  return { fixed, remaining, mine, capLeft, isFull, reason };
-}
-function applyStake(asset, amount, status, isDemo) {
-  asset.raised = r7(asset.raised + amount);
-  if (asset.raised >= asset.target - 1e-9) { asset.raised = asset.target; asset.status = "OPERATIONAL"; }
-  portfolio.equity = r7(portfolio.equity + amount);
-  const pos = portfolio.positions.find(p => p.assetId === asset.id && !p.sample);
-  if (pos) pos.staked = r7(pos.staked + amount);
-  else portfolio.positions.unshift({ assetId: asset.id, title: asset.title, staked: amount, status, earned: 0, demo: !!isDemo });
-  if (asset.status === "OPERATIONAL") portfolio.positions.forEach(p => { if (p.assetId === asset.id) p.status = "Full Funded & Generating Yield"; });
+function renderHeritage() {
+  const html = heritageHtml();
+  ["heritageBox5", "heritageBox6"].forEach(id => { const el = $(id); if (el) el.innerHTML = html; });
 }
 
 /* ---------- rendering ---------- */
 function renderAll() {
+  settleDueBallots();
+  accrueYields();
   renderCountryBar();
   const cur = activeCountry;
   const demo = effectiveEnv() === "DEMO";
@@ -1149,11 +1686,13 @@ function renderAll() {
   const nState = cBallots.filter(b => b.status === "RETURNED_STATE").length;
   const nFunding = cAssets.filter(a => a.status === "FUNDING").length;
   const nOperational = cAssets.filter(a => a.status === "OPERATIONAL").length;
+
+  // 1. Registered countries
   $("countriesGrid").innerHTML = cEntry ? `
     <div class="card">
       <div>
         <div class="tags">
-          <span class="tag tag-green">${escHtml(cEntry.status)}</span>
+          <span class="tag tag-gold">${escHtml(cEntry.status)}</span>
           <span class="tag">${cEntry.projects.length} Announced Projects</span>
           ${cur === homeCountry ? '<span class="tag tag-gold">★ Your country</span>' : ""}
         </div>
@@ -1177,71 +1716,96 @@ function renderAll() {
   const fStatus = $("filterBallotStatus").value;
   const shownBallots = cBallots.filter(b => fStatus === "ALL" || b.status === fStatus);
   $("ballotList").innerHTML = shownBallots.length ? shownBallots.map(b => {
-    let badgeHtml = `<span class="tag tag-gold">In Voting (Mu Matora)</span>`;
+    let badgeHtml = `<span class="tag tag-gold">In Voting</span>`;
     if (b.status === "CITIZEN_APPROVED") badgeHtml = `<span class="tag tag-green">Moved to Citizen Pi Funding</span>`;
     if (b.status === "RETURNED_STATE") badgeHtml = `<span class="tag tag-rose">Returned to State Tax Budget</span>`;
-    const voted = hasVoted(b.id);
+    const total = b.citizenVotes + b.stateVotes;
+    const pc = total ? Math.round((b.citizenVotes / total) * 100) : 0;
+    const myVote = (ud() && ud().votes[b.id]) || null;
+    const linked = assets.find(a => a.ballotId === b.id);
+    let actions;
+    if (b.status === "VOTING") {
+      actions = myVote
+        ? `<button class="btn-sec" disabled>✓ You voted: ${myVote === "CITIZEN" ? "Citizen Pi Funding" : "State Tax Budget"} (one Pioneer = one vote)</button>`
+        : `<div class="vote-row">
+             <button class="btn-gold" data-action="vote" data-id="${escHtml(b.id)}" data-choice="CITIZEN">Vote: Citizen Pi Funding</button>
+             <button class="btn-sec" data-action="vote" data-id="${escHtml(b.id)}" data-choice="STATE">Vote: State Tax Budget</button>
+           </div>`;
+      if (demo) actions += `<button class="btn-sec" data-action="closeVote" data-id="${escHtml(b.id)}">Demo: close voting now</button>`;
+    } else if (b.status === "CITIZEN_APPROVED") {
+      actions = `<button class="btn-sec" disabled>${linked && linked.status === "OPERATIONAL" ? "100% funded — now in investors' portfolios (Tab 5)" : "Open for funding in Tab 3 • Ad live in Tab 4"}</button>`;
+    } else {
+      actions = `<button class="btn-sec" disabled>Managed by State Treasury</button>`;
+    }
+    const money = b.targetPi > 0
+      ? `Target: <strong>${escHtml(b.budget)}</strong> • Min per citizen: <strong>${fmtPi(b.minStake)} Pi</strong> • Max per citizen: <strong>${fmtPi(b.maxCap)} Pi</strong> • Declared yield: <strong>${Number(b.apyPct).toFixed(1)}%</strong>`
+      : `Allocation: <strong>${escHtml(b.budget)}</strong>`;
     return `
       <div class="card">
         <div>
           <div class="tags"><span class="tag">${escHtml(b.country)}</span><span class="tag">${escHtml(b.sector)}</span>${badgeHtml}</div>
           <h3>${escHtml(b.title)}</h3>
-          <p>Allocation: <strong>${escHtml(b.budget)}</strong> • Votes: <strong>${Number(b.votes).toLocaleString()}</strong></p>
+          <p>${money}</p>
+          ${b.ad ? `<div class="ad-box"><strong>📣 Daily Ad: ${escHtml(b.ad.title)}</strong><span>${escHtml(b.ad.text)}</span></div>` : ""}
+          <p style="margin-top:8px;">Citizen Pi Funding: <strong>${Number(b.citizenVotes).toLocaleString()}</strong> (${pc}%) • State Tax Budget: <strong>${Number(b.stateVotes).toLocaleString()}</strong> • ${b.status === "VOTING" ? "Voting closes: " + fmtClose(b.closesAt) : "Final result"}</p>
+          <div class="vote-bar" aria-hidden="true"><div class="vc" style="width:${pc}%"></div><div class="vs" style="width:${total ? 100 - pc : 0}%"></div></div>
         </div>
-        ${b.status === "VOTING"
-          ? `<button class="${voted ? 'btn-sec' : 'btn-gold'}" onclick="castVote('${escHtml(b.id)}')" ${voted ? 'disabled' : ''}>${voted ? '✓ You voted (one Pioneer = one vote)' : 'Vote to Approve for Citizen Pi Funding'}</button>`
-          : `<button class="btn-sec" disabled>${b.status === 'CITIZEN_APPROVED' ? 'Active in Tab 3: Civic Asset and Fund' : 'Managed by State Treasury'}</button>`}
+        ${actions}
       </div>`;
   }).join("") : `<p class="empty-note">No budget lines for ${escHtml(cur)} in this filter.</p>`;
 
-  // 3. Civic Asset and Fund
-  $("assetList").innerHTML = cAssets.length ? cAssets.map(a => {
+  // 3. Civic Asset and Fund — only projects still seeking funding
+  const openAssets = cAssets.filter(a => a.status === "FUNDING");
+  $("assetList").innerHTML = openAssets.length ? openAssets.map(a => {
     const info = assetInfo(a);
     const pct = Math.min(100, Math.floor((a.raised / a.target) * 100));
-    const fixedTxt = info.fixed == null ? '<span class="c-gold">Not configured yet</span>' : `<strong>${fmtPi(info.fixed)} Pi</strong> per contribution`;
     let btn;
-    if (info.isFull) btn = `<button class="btn-sec" disabled>100% Funded — Contributions Locked</button>`;
-    else if (info.reason) btn = `<button class="btn-sec" onclick="openPayModal('${escHtml(a.id)}')">View Project Details</button>`;
-    else btn = `<button class="btn-gold" onclick="openPayModal('${escHtml(a.id)}')">${demo ? "Contribute " + fmtPi(info.fixed) + " Pi (Demo)" : "Contribute " + fmtPi(info.fixed) + " Pi"}</button>`;
+    if (info.reason) btn = `<button class="btn-sec" data-action="openPay" data-id="${escHtml(a.id)}">View Project Details</button>`;
+    else btn = `<button class="btn-gold" data-action="openPay" data-id="${escHtml(a.id)}">${demo ? "Invest from " + fmtPi(info.minAllowed) + " Pi (Demo)" : "Invest from " + fmtPi(info.minAllowed) + " Pi"}</button>`;
     return `
       <div class="card">
         <div>
           <div class="tags">
             <span class="tag">${escHtml(a.country)}</span><span class="tag">${escHtml(a.sector)}</span>
-            <span class="tag tag-green">${escHtml(a.apy)} Yield</span>
-            ${info.isFull ? `<span class="tag tag-blue">100% Full Funded • Operational</span>` : `<span class="tag tag-gold">Open Citizen Funding</span>`}
-            <span class="tag ${demo ? 'tag-rose' : 'tag-green'}">${demo ? "Demo • simulated" : "Pi Mainnet"}</span>
+            <span class="tag tag-green">${Number(a.apyPct).toFixed(1)}% Est. Yield</span>
+            <span class="tag tag-gold">Open Citizen Funding</span>
+            <span class="tag ${demo ? 'tag-rose' : 'tag-green'}">${demo ? "Demo • simulated" : NET_NAME}</span>
           </div>
           <h3>${escHtml(a.title)}</h3>
-          <p>Fixed contribution: ${fixedTxt}</p>
+          <p>Minimum investment: <strong>${fmtPi(a.minStake)} Pi</strong> • Max per citizen (equity cap): <strong>${fmtPi(a.maxCap)} Pi</strong></p>
           <p>Funding target: <strong>${fmtPi(a.target)} Pi</strong> • Raised: <strong>${fmtPi(a.raised)} Pi (${pct}%)</strong> • Remaining: <strong>${fmtPi(info.remaining)} Pi</strong></p>
-          <p>Max per citizen (equity cap): <strong>${fmtPi(a.cap)} Pi</strong> • Your total: <strong>${fmtPi(info.mine)} Pi</strong> • Investors: <strong>${a.users}</strong></p>
-          <div class="bar-bg" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill ${info.isFull ? 'bar-full' : ''}" style="width:${pct}%"></div></div>
-          ${info.reason && !info.isFull ? `<p class="c-gold" style="font-size:12px;">${escHtml(info.reason)}</p>` : ""}
+          <p>Your total: <strong>${fmtPi(info.mine)} Pi</strong> • Your remaining allowance: <strong>${fmtPi(info.capLeft)} Pi</strong> • Investors: <strong>${a.investors || 0}</strong></p>
+          <div class="bar-bg" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill" style="width:${pct}%"></div></div>
+          ${info.reason ? `<p class="c-gold" style="font-size:12px;">${escHtml(info.reason)}</p>` : ""}
         </div>
         ${btn}
       </div>`;
-  }).join("") : `<p class="empty-note">No civic assets for ${escHtml(cur)} yet — vote on a budget line in Tab 2 to move one here.</p>`;
+  }).join("") : `<p class="empty-note">No projects are open for funding in ${escHtml(cur)} right now — vote on a budget line in Tab 2 to move one here.</p>`;
+  $("fundedNote").textContent = nOperational
+    ? `✔ ${nOperational} fully funded project(s) in ${cur} have left the open pool and now sit in their investors' portfolios (Tab 5).`
+    : "";
 
-  // 4. Daily ad check-in
-  const adAssets = cAssets.filter(a => a.status === "FUNDING");
+  // 4. Daily ad check-in — ads of projects still seeking funding only
   const myU = ud();
-  $("adList").innerHTML = adAssets.length ? adAssets.map(a => {
-    const est = (a.pool / a.users).toFixed(3);
+  $("adList").innerHTML = openAssets.length ? openAssets.map(a => {
+    const ad = a.ad || { title: a.title, text: "", pool: 0, users: 0 };
+    const est = (ad.pool / Math.max(1, ad.users)).toFixed(3);
     const done = !!(myU && myU.checkins[a.id] === todayStr());
     return `
       <div class="card">
         <div>
-          <div class="tags"><span class="tag">${escHtml(a.country)}</span><span class="tag tag-gold">Daily Pool: ${a.pool.toFixed(1)} Pi</span><span class="tag ${demo ? 'tag-rose' : 'tag-blue'}">${demo ? "Demo reward (simulated)" : "Estimate — not paid automatically"}</span></div>
+          <div class="tags"><span class="tag">${escHtml(a.country)}</span><span class="tag tag-gold">Daily Pool: ${Number(ad.pool).toFixed(1)} Pi</span><span class="tag ${demo ? 'tag-rose' : 'tag-blue'}">${demo ? "Demo reward (simulated)" : "Estimate — not paid automatically"}</span></div>
           <h3>${escHtml(a.title)}</h3>
-          <p>Active Check-Ins: <strong>${a.users} Pioneers</strong> • Today's Est. Reward: <strong>+${est} Pi</strong></p>
+          <div class="ad-box"><strong>📣 ${escHtml(ad.title)}</strong><span>${escHtml(ad.text)}</span></div>
+          <p style="margin-top:8px;">Active Check-Ins: <strong>${ad.users} Pioneers</strong> • Today's Est. Reward: <strong>+${est} Pi</strong></p>
         </div>
-        <button class="${done ? 'btn-sec' : 'btn-gold'}" onclick="startBroadcast('${escHtml(a.id)}')" ${done ? 'disabled' : ''}>${done ? '✓ Broadcast Completed Today' : 'Watch 5s Broadcast & Check In'}</button>
+        <button class="${done ? 'btn-sec' : 'btn-gold'}" data-action="startAd" data-id="${escHtml(a.id)}" ${done ? 'disabled' : ''}>${done ? '✓ Broadcast Completed Today' : 'Watch 5s Broadcast & Check In'}</button>
       </div>`;
-  }).join("") : `<p class="empty-note">No projects are open for funding in ${escHtml(cur)} right now.</p>`;
+  }).join("") : `<p class="empty-note">No active ads in ${escHtml(cur)} — ads stop automatically when a project reaches 100% funded.</p>`;
 
-  // 6. Shortlist
-  const cShort = shortlistRecords.filter(r => r.country === cur);
+  // 6. Shortlist — public seed rows + only my own heirs
+  const mine = ownerKey();
+  const cShort = shortlistRecords.filter(r => r.country === cur && (!r.owner || r.owner === mine));
   $("shortlistBody").innerHTML = cShort.length ? cShort.map(r => `
     <tr>
       <td><strong>${escHtml(r.name)}</strong></td>
@@ -1252,49 +1816,116 @@ function renderAll() {
     </tr>`).join("") : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No shortlisted candidates for ${escHtml(cur)} yet.</td></tr>`;
 
   renderHeirs();
+  renderPayouts();
+  renderAdmin();
   updateDashboardNumbers();
 }
 
-/* ---------- registry & voting ---------- */
+/* ---------- Stage 1: registration (project + ad) ---------- */
 function registerCountryPipeline() {
   const country = $("regCountry").value.trim();
   const ministry = $("regMinistry").value.trim();
   const title = $("regProjTitle").value.trim();
-  const target = parseFloat($("regTargetPi").value);
+  const adTitle = $("regAdTitle").value.trim();
+  let adText = $("regAdText").value.trim();
+  const target = Number($("regTargetPi").value);
+  const minStake = Number($("regMinStake").value);
+  const maxCap = Number($("regMaxCap").value);
+  const apy = Number($("regApy").value);
+  const pool = Number($("regAdPool").value);
+  const voteDays = Number($("regVoteDays").value);
+
   if (!country || !ministry || !title) { notify("Please enter Country, Ministry, and Project Title.", "t-err"); return; }
-  if (country.length > 60 || ministry.length > 100 || title.length > 120) { notify("One of the fields is too long.", "t-err"); return; }
+  if (!adTitle) { notify("Please enter the Daily Broadcast Ad headline — every project is registered together with its ad.", "t-err"); return; }
+  if (country.length > 60 || ministry.length > 100 || title.length > 120 || adTitle.length > 80 || adText.length > 200) { notify("One of the fields is too long.", "t-err"); return; }
   if (!isFinite(target) || target < 10) { notify("Target capital must be at least 10 Pi.", "t-err"); return; }
+  if (!isFinite(minStake) || minStake <= 0 || minStake > target) { notify("Minimum investment must be greater than 0 and not above the target.", "t-err"); return; }
+  if (!isFinite(maxCap) || maxCap < minStake) { notify("Maximum equity cap must be at least the minimum investment.", "t-err"); return; }
+  if (maxCap > target * MAX_CAP_SHARE + 1e-9) { notify("Anti-monopoly rule: the maximum cap per citizen cannot exceed 25% of the target (" + fmtPi(target * MAX_CAP_SHARE) + " Pi).", "t-err"); return; }
+  if (!isFinite(apy) || apy < 0 || apy > 30) { notify("Projected yield must be between 0% and 30%.", "t-err"); return; }
+  if (!isFinite(pool) || pool < 0 || pool > 1000) { notify("Sponsor daily pool must be between 0 and 1000 Pi.", "t-err"); return; }
+  if (!isFinite(voteDays) || voteDays < 1 || voteDays > 30 || Math.floor(voteDays) !== voteDays) { notify("The public voting period must be a whole number of days between 1 and 30.", "t-err"); return; }
+  if (!adText) adText = "Support " + title + " as a citizen co-investor.";
+
   const existing = registeredCountries.find(c => c.country.toLowerCase() === country.toLowerCase());
   let name = country;
   if (existing) { existing.projects.push(title); existing.announcedCount += 1; name = existing.country; }
-  else registeredCountries.push({ country, ministry, status: "Newly Registered", announcedCount: 1, projects: [title] });
-  ballots.unshift({ id: "b_" + Date.now(), country: name, sector: "Infrastructure", title, budget: target.toLocaleString("en-US") + " Pi", status: "VOTING", votes: 0 });
-  $("regCountry").value = ""; $("regMinistry").value = ""; $("regProjTitle").value = "";
+  else registeredCountries.push({ country, ministry, status: "Newly Registered • verification pending", announcedCount: 1, projects: [title] });
+
+  ballots.unshift({
+    id: "b_" + Date.now(), country: name, sector: "Infrastructure", title,
+    budget: r7(target).toLocaleString("en-US") + " Pi", targetPi: r7(target), minStake: r7(minStake), maxCap: r7(maxCap), apyPct: r7(apy),
+    status: "VOTING", citizenVotes: 0, stateVotes: 0, closesAt: Date.now() + voteDays * DAY_MS,
+    ad: { title: adTitle, text: adText, pool: r7(pool) }
+  });
+  ["regCountry", "regMinistry", "regProjTitle", "regAdTitle", "regAdText"].forEach(id => { $(id).value = ""; });
   activeCountry = name;
+  $("filterBallotStatus").value = "ALL";
   renderAll();
-  notify(`${name} (${ministry}) registered! Project "${title}" is now live in Tab 2: Budget Vote.`, "t-ok");
+  openTab("t2");
+  notify(`${name} (${ministry}) registered! "${title}" and its Daily Ad are now on the Budget Ballot (Tab 2). Voting closes in ${voteDays} day(s).`, "t-ok");
 }
 
-function hasVoted(id) { const u = ud(); return !!(u && u.votes[id]); }
+/* ---------- Stage 2: budget vote ---------- */
+function fmtClose(ts) {
+  const t = Number(ts || 0);
+  const left = t - Date.now();
+  const when = new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  if (left <= 0) return when + " (ending now)";
+  const d = Math.floor(left / DAY_MS), h = Math.floor((left % DAY_MS) / 3600000), m = Math.floor((left % 3600000) / 60000);
+  return when + " (" + (d > 0 ? d + "d " + h + "h" : h > 0 ? h + "h " + m + "m" : m + "m") + " left)";
+}
 
-function castVote(id) {
+// Votes are counted when the voting period ends (force = demo shortcut).
+function settleDueBallots() {
+  let changed = false;
+  ballots.forEach(b => { if (settleBallot(b, false)) changed = true; });
+  return changed;
+}
+
+function demoCloseVote(id) {
+  if (effectiveEnv() !== "DEMO") { notify("Voting closes automatically when the voting period ends.", "t-info"); return; }
+  const b = ballots.find(x => x.id === id);
+  if (!b || b.status !== "VOTING") return;
+  const outcome = settleBallot(b, true);
+  renderAll();
+  if (outcome === "CITIZEN_APPROVED") notify(`[Web Demo] Voting closed: "${b.title}" and its Daily Ad moved to Tab 3 and Tab 4 (Citizen Pi Funding).`, "t-ok");
+  else notify(`[Web Demo] Voting closed: "${b.title}" was returned to the State Tax Budget.`, "t-info");
+}
+
+function settleBallot(b, force) {
+  if (b.status !== "VOTING") return null;
+  if (!force && Date.now() < Number(b.closesAt || 0)) return null;
+  if (b.citizenVotes > b.stateVotes) {
+    b.status = "CITIZEN_APPROVED";
+    if (!assets.some(a => a.ballotId === b.id)) {
+      // The project AND its ad move to Tab 3 and Tab 4.
+      assets.unshift({
+        id: "a_" + b.id, ballotId: b.id, country: b.country, sector: b.sector, title: b.title,
+        apyPct: b.apyPct, minStake: b.minStake, maxCap: b.maxCap, raised: 0, target: b.targetPi,
+        status: "FUNDING", investors: 0,
+        ad: { title: (b.ad && b.ad.title) || b.title, text: (b.ad && b.ad.text) || "", pool: (b.ad && b.ad.pool) || 0, users: 0 }
+      });
+    }
+    return "CITIZEN_APPROVED";
+  }
+  b.status = "RETURNED_STATE";   // tie or State majority: conservative default
+  return "RETURNED_STATE";
+}
+
+function castVote(id, choice) {
   const b = ballots.find(x => x.id === id);
   if (!b) return;
+  if (b.status === "VOTING" && Date.now() >= Number(b.closesAt || 0)) { settleDueBallots(); renderAll(); notify("The voting period for this budget line has just ended and the votes were counted.", "t-info"); return; }
   if (b.status !== "VOTING") { notify("Voting on this budget line is closed.", "t-err"); return; }
+  if (choice !== "CITIZEN" && choice !== "STATE") return;
   if (!ensureSession("1 Pioneer = 1 vote")) return;
   const u = ud();
   if (u.votes[id]) { notify("You have already voted on this budget line.", "t-err"); return; }
-  u.votes[id] = true;
-  b.votes += 1;
-  b.status = "CITIZEN_APPROVED";
-  if (!assets.some(a => a.ballotId === id)) {
-    assets.unshift({
-      id: "a_" + id, ballotId: id, country: b.country, sector: b.sector, title: b.title, apy: "12.0%",
-      cap: 50, raised: 0, target: parseBudget(b.budget) || 300, status: "FUNDING", pool: 10, users: 10
-    });
-  }
+  u.votes[id] = choice;
+  if (choice === "CITIZEN") b.citizenVotes += 1; else b.stateVotes += 1;
   renderAll();
-  notify(`Vote confirmed! "${b.title}" moved to Tab 3: Civic Asset and Fund (a fixed contribution must be configured before contributions open).`, "t-ok");
+  notify(`Vote recorded for ${choice === "CITIZEN" ? "Citizen Pi Funding" : "State Tax Budget"}. Voting closes ${fmtClose(b.closesAt)}; the majority then decides the route.`, "t-ok");
 }
 
 /* ---------- daily broadcast ---------- */
@@ -1303,12 +1934,15 @@ function cancelBroadcast() { clearInterval(adTimer); adTimer = null; $("adModal"
 function startBroadcast(id) {
   const a = assets.find(x => x.id === id);
   if (!a) return;
+  if (a.status !== "FUNDING") { notify("This project is 100% funded — its ad is no longer active.", "t-info"); renderAll(); return; }
   if (!ensureSession("daily check-in")) return;
   const u = ud();
   if (u.checkins[a.id] === todayStr()) { notify("You already checked in on this project today.", "t-info"); return; }
+  const startOwner = ownerKey();
+  const ad = a.ad || { title: a.title, text: "", pool: 0, users: 0 };
   clearInterval(adTimer);
-  $("adTitle").textContent = a.title;
-  $("adDesc").textContent = `Official PiNet Broadcast for ${a.country}. Stay 5 seconds to complete your daily check-in.`;
+  $("adTitle").textContent = ad.title || a.title;
+  $("adDesc").textContent = (ad.text ? ad.text + " — " : "") + `Official PiNet Broadcast for ${a.country}. Stay 5 seconds to complete your daily check-in.`;
   $("adModal").style.display = "flex";
   let s = 5;
   $("adCountdown").textContent = s + "s remaining...";
@@ -1317,8 +1951,9 @@ function startBroadcast(id) {
     if (s > 0) { $("adCountdown").textContent = s + "s remaining..."; return; }
     clearInterval(adTimer); adTimer = null;
     $("adModal").style.display = "none";
+    if (ownerKey() !== startOwner) return;   // logged out / switched during the broadcast: no reward
     u.checkins[a.id] = todayStr();
-    const reward = +(a.pool / a.users).toFixed(3);
+    const reward = +(ad.pool / Math.max(1, ad.users)).toFixed(3);
     portfolio.adBonuses = +(portfolio.adBonuses + reward).toFixed(3);
     if (effectiveEnv() === "DEMO") {
       portfolio.withdrawableYield = +(portfolio.withdrawableYield + reward).toFixed(3);
@@ -1332,20 +1967,33 @@ function startBroadcast(id) {
   }, 1000);
 }
 
+/* ---------- yields: demo helpers & withdraw ---------- */
 function simulateYieldHarvest() {
   if (effectiveEnv() !== "DEMO") { notify("Dividend simulation is only available in Web Demo Mode.", "t-err"); return; }
-  const pos = portfolio.positions.find(p => /Full Funded/.test(p.status));
+  const pos = portfolio.positions.find(p => { const a = assets.find(x => x.id === p.assetId); return a && a.status === "OPERATIONAL"; });
   if (!pos) { notify("You need a fully funded (operational) position to simulate a dividend.", "t-err"); return; }
   portfolio.withdrawableYield = +(portfolio.withdrawableYield + 0.250).toFixed(3);
-  pos.earned = +(pos.earned + 0.250).toFixed(3);
+  pos.earned = +((pos.earned || 0) + 0.250).toFixed(3);
   recordTx("Simulated Operational Dividend: " + pos.title, "+0.250 Pi", "Demo only — no real Pi", "DEMO");
   notify("Simulated dividend (+0.250 Pi) credited in Demo.", "t-ok");
 }
 
+function releasePending() {
+  if (effectiveEnv() !== "DEMO") { notify("Releasing yield is only simulated in Web Demo Mode.", "t-err"); return; }
+  accrueYields();
+  const total = portfolio.positions.reduce((s, p) => s + (p.pending || 0), 0);
+  if (total <= 0) { notify("No pending yield to release yet. Yield accrues daily on fully funded projects.", "t-info"); return; }
+  portfolio.positions.forEach(p => { p.earned = r7((p.earned || 0) + (p.pending || 0)); p.pending = 0; });
+  portfolio.withdrawableYield = r7(portfolio.withdrawableYield + total);
+  recordTx("Pending yield released to available balance (simulated)", "+" + total.toFixed(4) + " Pi", "Demo only — no real Pi", "DEMO");
+  renderAll();
+  notify(`${total.toFixed(4)} Pi of pending yield released to your available balance (Demo).`, "t-ok");
+}
+
 function withdrawYieldToWallet() {
-  if (portfolio.withdrawableYield <= 0) { notify("No available yield balance to withdraw right now.", "t-err"); return; }
+  if (portfolio.withdrawableYield <= 0) { notify("No available balance to withdraw right now.", "t-err"); return; }
   if (effectiveEnv() !== "DEMO") {
-    notify("Real Pi payouts are not enabled yet. App-to-User transfers need an approved Pi payout wallet and a secure server-side implementation. Your balance has not been changed.", "t-err");
+    notify("Real Pi payouts are sent by the operator from the app wallet (App-to-User). Your balance has not been changed here; watch “Pi sent to you by PiCivic Legacy” for payouts.", "t-err");
     return;
   }
   const amt = portfolio.withdrawableYield.toFixed(3);
@@ -1356,7 +2004,6 @@ function withdrawYieldToWallet() {
 }
 
 /* ---------- heritage vault ---------- */
-function heirTotal() { const u = ud(); return u ? r7(u.heirs.reduce((s, h) => s + h.share, 0)) : 0; }
 function renderHeirs() {
   const box = $("bList"); if (!box) return;
   const u = ud();
@@ -1365,8 +2012,8 @@ function renderHeirs() {
   const total = heirTotal();
   box.innerHTML = u.heirs.map(h => `
     <div class="heir-row"><span>✓ <strong>${escHtml(h.name)}</strong> (${escHtml(h.rel)} • ${h.share}% Share) — Skill: ${escHtml(h.qual)}</span>
-    <button class="btn-sec" onclick="removeHeir('${escHtml(h.id)}')">Remove</button></div>`).join("") +
-    `<div style="padding-top:8px;font-weight:700;">Allocated: ${total}% • Remaining: ${r7(100 - total)}%</div>`;
+    <button class="btn-sec" data-action="removeHeir" data-id="${escHtml(h.id)}">Remove</button></div>`).join("") +
+    `<div style="padding-top:8px;font-weight:700;">Allocated: ${total}% • Remaining (yours): ${r7(100 - total)}%</div>`;
 }
 function removeHeir(hid) {
   const u = ud(); if (!u) return;
@@ -1393,31 +2040,55 @@ function addBeneficiary() {
   u.heirs.push({ id, name, rel, qual, share });
   const cEntry = registeredCountries.find(c => c.country === activeCountry);
   const firstProject = cEntry && cEntry.projects[0] ? cEntry.projects[0] : "Infrastructure Project";
-  shortlistRecords.unshift({ heirId: id, name: `${name} (${rel})`, country: activeCountry, project: `${activeCountry} • ${firstProject}`, skill: qual, role: "Priority Project Specialist (" + qual + ")", status: "Shortlisted — Auto-Matched" });
+  shortlistRecords.unshift({ heirId: id, owner: ownerKey(), name: `${name} (${rel})`, country: activeCountry, project: `${activeCountry} • ${firstProject}`, skill: qual, role: "Priority Project Specialist (" + qual + ")", status: "Shortlisted — Auto-Matched" });
   $("bName").value = ""; $("bQual").value = "";
   renderAll();
   notify(`${name} registered as Heir (${share}%). Allocated ${heirTotal()}% of 100%.`, "t-ok");
 }
 
-/* ---------- sign-in ---------- */
-function onIncompletePaymentFound(payment) {
-  // Only the payment identifier is sent; the backend re-reads the real payment from the Pi Platform API.
-  const paymentId = payment && payment.identifier;
+/* ---------- incomplete payments (recovery) ---------- */
+function recoverIncompletePayment(paymentId) {
   if (!paymentId) return Promise.resolve(null);
-  return fetch(PAYMENT_BACKEND_URL + "/api/payments/incomplete", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+  // Only the payment identifier is sent; the backend re-reads the real payment from the Pi Platform API.
+  return wakeBackend().catch(() => null).then(() => fetch(PAYMENT_BACKEND_URL + "/api/payments/incomplete", {
+    method: "POST", headers: authHeaders(),
     body: JSON.stringify({ paymentId, network: "MAINNET" })
-  }).then(async response => {
+  })).then(async response => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error ? JSON.stringify(data.error) : "Incomplete-payment recovery failed (HTTP " + response.status + ")");
     if (data.completed === true && data.payment) recoveredQueue.push(data.payment);
     if (data.pending) notify("An earlier Pi payment is still pending: " + (data.message || "it will be re-checked later."), "t-info");
+    if (data.cancelled) notify("An earlier unfinished Pi payment was cancelled so you can start a new one.", "t-info");
     return data;
   }).catch(error => {
     console.error("Incomplete-payment recovery error:", error);
     notify("An earlier Pi payment needs attention: " + netErr(error), "t-err");
     return null; // never block Pioneer authentication
   });
+}
+
+// MUST return immediately. A slow or rejected callback makes the Pi SDK abort authenticate() with
+// "Authentication failed", so this only remembers the payment id and recovers later, asynchronously,
+// once the session has been confirmed by the server.
+function onIncompletePaymentFound(payment) {
+  try {
+    const paymentId = payment && payment.identifier;
+    if (paymentId) {
+      incompletePaymentIds.add(paymentId);
+      setTimeout(() => {
+        if (verifiedUser && verifiedUser.serverVerified && piAccessToken) {
+          recoverQueuedIncompletePayments().then(applyRecoveredPayments).catch(() => {});
+        }
+      }, 0);
+    }
+  } catch (e) { console.warn("[INCOMPLETE PAYMENT CALLBACK]", e); }
+  return Promise.resolve();
+}
+
+async function recoverQueuedIncompletePayments() {
+  const queued = Array.from(incompletePaymentIds);
+  incompletePaymentIds.clear();
+  await Promise.all(queued.map(id => recoverIncompletePayment(id)));
 }
 
 function applyRecoveredPayments() {
@@ -1429,18 +2100,165 @@ function applyRecoveredPayments() {
     const asset = assets.find(a => a.id === p.projectId);
     if (!asset) return;
     creditedPaymentIds.add(p.identifier);
-    applyStake(asset, Number(p.amount), "On-Chain Co-Investor", false);
+    const funded = p.pilot === true ? (applyPilotPosition(asset, Number(p.amount)), false) : applyStake(asset, Number(p.amount), false);
     recordTx("Recovered stake: " + asset.title, "+" + fmtPi(p.amount) + " Pi", "Pi verified • TxID: " + String(p.txid).slice(0, 10) + "...", "MAINNET");
-    notify(`An earlier payment of ${fmtPi(p.amount)} Pi was completed and recorded.`, "t-ok");
+    notify(`An earlier payment of ${fmtPi(p.amount)} Pi was completed and recorded.` + (funded ? " The project is now 100% funded." : ""), "t-ok");
   });
   recoveredQueue = rest;
   renderAll();
+}
+
+/* ---------- sign-in ---------- */
+function buildDiagnostics(err) {
+  let inFrame = false;
+  try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+  let errDetail = "";
+  try { errDetail = err ? JSON.stringify(err, Object.getOwnPropertyNames(err)) : ""; } catch (e) {}
+  return [
+    "Page origin: " + window.location.origin,
+    "Pi Browser user-agent: " + (isPiBrowserUA() ? "yes" : "no"),
+    "window.Pi present: " + (window.Pi ? "yes" : "no"),
+    "Pi.init: " + (piInitDone ? "done (version 2.0, sandbox " + IS_TESTNET_APP + ")" : "not done"),
+    "Network: " + NET_NAME,
+    "Opened inside a frame: " + (inFrame ? "yes" : "no"),
+    "Scopes tried: " + (scopesTried.length ? scopesTried.join(" | ") : "none"),
+    "Payment server: " + PAYMENT_BACKEND_URL,
+    "Error: " + (err ? ((err.name || "Error") + ": " + (err.message || err) + (err.code ? " (code " + err.code + ")" : "")) : "none"),
+    errDetail ? "Error detail: " + errDetail : "",
+    "Time: " + new Date().toISOString()
+  ].filter(Boolean).join("\n");
+}
+
+// Used when the payments permission must be re-confirmed during an investment.
+async function verifyWithServer(token) {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const res = await fetch(PAYMENT_BACKEND_URL + "/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ network: "MAINNET" }),
+        signal: ctl.signal
+      });
+      if ([502, 503, 504].indexOf(res.status) >= 0 && attempt < 3) {   // Render is still cold-starting
+        lastErr = new Error("The payment server is waking up (HTTP " + res.status + ").");
+        notify("Waiting for the payment server to wake up… (attempt " + (attempt + 1) + " of 3)", "t-info");
+        await sleep(4000);
+        continue;
+      }
+      const data = await res.json().catch(() => ({}));
+      return { res, data };
+    } catch (e) {
+      lastErr = e && e.name === "AbortError" ? new Error("The payment server did not answer within 60 seconds.") : e;
+      if (attempt < 3) { notify("Waiting for the payment server to wake up… (attempt " + (attempt + 1) + " of 3)", "t-info"); await sleep(3000); }
+    } finally { clearTimeout(tm); }
+  }
+  throw lastErr || new Error("The payment server is unreachable.");
+}
+
+// Single verification request with its own timeout.
+async function verifyOnce(token, timeoutMs) {
+  const ctl = new AbortController();
+  const tm = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetch(PAYMENT_BACKEND_URL + "/api/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ network: "MAINNET" }),
+      signal: ctl.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+  } finally { clearTimeout(tm); }
+}
+
+// Runs in the background after sign-in. Never rejects. Resolves true (verified) or false.
+// First attempt: 12s. Then up to 3 longer retries to cover a Render cold start.
+function startBackgroundVerification(token, piUser) {
+  const waits = [0, 4000, 8000, 15000];
+  const p = (async () => {
+    let lastErr = null;
+    for (let i = 0; i < waits.length; i++) {
+      if (waits[i]) await sleep(waits[i]);
+      if (piAccessToken !== token) return false;            // logged out meanwhile
+      try {
+        const { res, data } = await verifyOnce(token, i === 0 ? 12000 : 30000);
+        if (piAccessToken !== token) return false;
+        if (res.ok && data.verified === true) {
+          if (String(data.uid) !== String(piUser.uid) || String(data.username) !== String(piUser.username)) {
+            lastDiag = buildDiagnostics(new Error("Server identity does not match the Pi SDK identity."));
+            dropSession("Sign-in rejected: the server identity did not match the Pi identity.");
+            return false;
+          }
+          markServerVerified();
+          lastDiag = ""; lastVerifyError = "";
+          hideEnvHelp();
+          notify(`Pi identity verified by the ${IS_TESTNET_APP ? "Testnet" : "Mainnet"} server as @${data.username}.`, "t-ok");
+          recoverQueuedIncompletePayments().then(applyRecoveredPayments).catch(() => {});
+          return true;
+        }
+        if (res.status === 401 || res.status === 403) {
+          lastDiag = buildDiagnostics(new Error("Server rejected the Pi token (HTTP " + res.status + ")."));
+          dropSession("The server rejected this Pi session. Please sign in again.");
+          return false;
+        }
+        lastErr = new Error("Server answered HTTP " + res.status + (data && data.error ? ": " + data.error : ""));
+      } catch (e) {
+        lastErr = e && e.name === "AbortError" ? new Error("Payment server did not answer in time (it may be waking up).") : e;
+      }
+    }
+    lastVerifyError = lastErr ? String(lastErr.message || lastErr) : "unknown";
+    lastDiag = buildDiagnostics(lastErr);
+    showEnvHelp("verify");
+    notify("Signed in, but the secure server could not confirm your identity yet. Payments stay locked; they will retry automatically when you invest.", "t-info");
+    return false;
+  })();
+  verifyPromise = p;
+  p.finally(() => { if (verifyPromise === p) verifyPromise = null; });
+  return p;
+}
+
+// Payments call this: waits for (or restarts) background verification.
+async function ensureServerVerified() {
+  if (verifiedUser && verifiedUser.serverVerified) return true;
+  if (!verifiedUser || verifiedUser.demo || !piAccessToken) return false;
+  return await (verifyPromise || startBackgroundVerification(piAccessToken, verifiedUser));
 }
 
 let signInPromise = null;
 function signInWithPi() {
   if (!signInPromise) signInPromise = doSignIn().finally(() => { signInPromise = null; });
   return signInPromise;
+}
+
+// Signs in with the "username" permission only (the exact call that worked in the minimal test).
+// The "payments" permission is requested later, in confirmStake(), only when the Pioneer invests.
+async function authenticateWithPi() {
+  const attempts = [["username"]];
+  scopesTried = [];
+  let lastErr = null;
+  for (const scopes of attempts) {
+    scopesTried.push(scopes.join("+"));
+    try {
+      const auth = await withTimeout(
+        window.Pi.authenticate(scopes, onIncompletePaymentFound),
+        120000, "Pi did not respond. Open the app in Pi Browser and try again."
+      );
+      if (auth && auth.accessToken && auth.user && auth.user.uid && auth.user.username) {
+        return { auth, scopes };
+      }
+      lastErr = new Error("Pi did not return the username, uid and access token required for sign-in.");
+    } catch (e) {
+      lastErr = e;
+      console.error("[PI AUTH ERROR]", scopes, e);
+      const msg = String((e && e.message) || e);
+      if (!/authentication failed/i.test(msg)) break;   // declined / timeout: do not retry
+      await sleep(400);
+    }
+  }
+  throw lastErr || new Error("Pi sign-in failed.");
 }
 
 async function doSignIn() {
@@ -1461,54 +2279,38 @@ async function doSignIn() {
   const sdkOk = await ensurePiSdk();
   if (!sdkOk) {
     showEnvHelp("sdk");
-    notify("Mainnet SDK error: the Pi SDK could not be loaded. Retry, or open the official app in Pi Browser.", "t-err");
+    notify(NET_NAME + " SDK error: the Pi SDK could not be loaded. Retry, or open the app in Pi Browser.", "t-err");
     return false;
   }
   initPiSdk();
+  wakeBackend().catch(() => {});   // warm up Render while the Pioneer taps Allow
 
-  let auth;
+  let result = null, authErr = null;
   try {
     notify("Authenticating with Pi Network… tap Allow when Pi asks.", "t-info");
-    auth = await withTimeout(window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound), 120000, "Pi did not respond. Open the app in Pi Browser and try again.");
-  } catch (e) {
+    result = await authenticateWithPi();
+  } catch (e) { authErr = e; }
+
+  if (!result) {
+    lastDiag = buildDiagnostics(authErr);
     showEnvHelp("auth");
-    notify("Pi sign-in was not completed: " + ((e && e.message) || "tap Allow in the Pi permission screen."), "t-err");
-    return false;
-  }
-  if (!auth || !auth.accessToken || !auth.user || !auth.user.username) {
-    showEnvHelp("auth");
-    notify("Pi did not return the username and access token required for sign-in.", "t-err");
+    notify("Pi sign-in was not completed: " + ((authErr && authErr.message) || String(authErr)), "t-err");
     return false;
   }
 
-  notify("Verifying your Pi identity on the secure server (the first request can take up to a minute)…", "t-info");
-  const ctl = new AbortController();
-  const tm = setTimeout(() => ctl.abort(), 60000);
-  try {
-    const res = await fetch(PAYMENT_BACKEND_URL + "/api/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + auth.accessToken },
-      body: JSON.stringify({ network: "MAINNET" }),
-      signal: ctl.signal
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.verified !== true || !data.uid || !data.username) {
-      throw new Error(data.error ? JSON.stringify(data.error) : "Backend identity verification failed (HTTP " + res.status + ").");
-    }
-    piAccessToken = auth.accessToken; // memory only
-    applyVerifiedSession({ uid: data.uid, username: data.username, serverVerified: true });
-    applyRecoveredPayments();
-    notify(`Pi identity verified by the Mainnet server as @${data.username}.`, "t-ok");
-    return true;
-  } catch (err) {
-    piAccessToken = null; verifiedUser = null; sessionToken = null;
-    console.error("[PI VERIFY ERROR]", err);
-    notify("Mainnet sign-in failed: " + netErr(err), "t-err");
-    return false;
-  } finally { clearTimeout(tm); }
+  // Show the Pioneer immediately (provisional); the server confirms in the background.
+  piAccessToken = result.auth.accessToken;                 // memory only
+  paymentsScope = result.scopes.indexOf("payments") >= 0;
+  applyPiSession({ uid: result.auth.user.uid, username: result.auth.user.username }, false);
+  notify(`Signed in as @${result.auth.user.username}. Verifying securely in the background…` +
+    (paymentsScope ? "" : " (The payments permission will be requested when you invest.)"), "t-ok");
+  startBackgroundVerification(piAccessToken, verifiedUser);
+  return true;
 }
 
 function logoutPi() {
+  cancelBroadcast();
+  adminInfo = null; myPayouts = [];
   sessionToken = null; verifiedUser = null; homeCountry = null; piAccessToken = null;
   try { sessionStorage.removeItem("picivic_demo"); sessionStorage.setItem("picivic_logged_out", "1"); } catch (e) {}
   bindPortfolio();
@@ -1518,29 +2320,55 @@ function logoutPi() {
   notify("Logged out. Click “Connect to Pi Wallet” to sign in again.", "t-info");
 }
 
-/* ---------- contribution modal ---------- */
+/* ---------- investment modal ---------- */
 function closePayModal() { $("payModal").style.display = "none"; clearResume(); }
 
-function fillPayModal() {
+function fillPayModal(keepAmount) {
   const a = currentAsset; if (!a) return;
   const info = assetInfo(a);
   const demo = effectiveEnv() === "DEMO";
-  $("modalModeTag").textContent = demo ? "Web Demo • simulated contribution" : "Pi Mainnet • real Pi payment";
+  $("modalModeTag").textContent = demo ? "Web Demo • simulated investment" : (IS_TESTNET_APP ? "Pi Testnet • test-Pi payment (no real value)" : "Pi Mainnet • real Pi payment");
   $("mTitle").textContent = a.title;
   let who = "";
-  if (verifiedUser) who = ` • Contributing as: @${verifiedUser.username}${verifiedUser.demo ? " (Demo)" : ""}`;
-  $("mSub").textContent = `${a.country} • ${a.sector} • Est. yield ${a.apy}${who}`;
+  if (verifiedUser) who = ` • Investing as: @${verifiedUser.username}${verifiedUser.demo ? " (Demo)" : ""}`;
+  $("mSub").textContent = `${a.country} • ${a.sector} • Est. yield ${Number(a.apyPct).toFixed(1)}% (sponsor-declared)${who}`;
   $("mDetails").innerHTML = `
     <div class="stat-row">
       <span class="tag tag-gold">Target ${fmtPi(a.target)} Pi</span>
       <span class="tag">Raised ${fmtPi(a.raised)} Pi</span>
       <span class="tag tag-green">Remaining ${fmtPi(info.remaining)} Pi</span>
-      <span class="tag tag-blue">Your cap ${fmtPi(a.cap)} Pi</span>
-      <span class="tag">Your total ${fmtPi(info.mine)} Pi</span>
     </div>`;
-  $("piAmt").value = info.fixed == null ? "" : fmtPi(info.fixed);
-  $("piAmt").placeholder = info.fixed == null ? "Not configured" : "";
+
+  const avail = Number(portfolio.withdrawableYield || 0).toFixed(3);
+  const walletLine = demo
+    ? `<div class="bal"><span>Demo wallet balance (simulated)</span><strong>${fmtPi(portfolio.demoWallet || 0)} Pi</strong></div>`
+    : `<div class="bal"><span>Pi Wallet status</span><strong>${verifiedUser ? "Connected as @" + escHtml(verifiedUser.username) + (verifiedUser.serverVerified ? "" : " (verifying…)") : "Not connected"}</strong></div>
+       <div class="bal"><span>Available Pi balance</span><strong>Private to Pi Wallet — checked when you pay</strong></div>`;
+  $("mBalances").innerHTML = walletLine +
+    `<div class="bal"><span>Available yield balance in this app</span><strong>${avail} Pi</strong></div>` +
+    (demo ? "" : `<div class="bal"><span>Note</span><strong style="font-weight:600;color:#cbd5e1;">Pi does not expose wallet balances to apps; Pi Wallet checks your funds when you pay.</strong></div>`);
+
+  $("mLimits").innerHTML = `
+    <div>Minimum investment: <strong>${fmtPi(a.minStake)} Pi</strong></div>
+    <div>Maximum equity cap per citizen: <strong>${fmtPi(a.maxCap)} Pi</strong></div>
+    <div>Already invested by you: <strong>${fmtPi(info.mine)} Pi</strong> • Remaining allowance: <strong>${fmtPi(info.capLeft)} Pi</strong></div>
+    <div>You can invest now: <strong>${info.reason ? "—" : fmtPi(info.minAllowed) + " to " + fmtPi(info.maxAllowed) + " Pi"}</strong></div>`;
+
+  const inp = $("piAmt");
+  inp.min = String(info.minAllowed);
+  inp.max = String(info.maxAllowed);
+  inp.disabled = !!info.reason;
+  if (!keepAmount || !inp.value) inp.value = info.reason ? "" : fmtPi(info.minAllowed);   // pre-filled with the minimum
   renderRouteUI();
+}
+
+function updateAmountHint() {
+  const a = currentAsset; const h = $("amtHint"); if (!a || !h) return;
+  const v = validateAmount(a, $("piAmt").value);
+  if (v.info.reason) { h.className = "hint bad"; h.textContent = v.info.reason; }
+  else if (v.ok) { h.className = "hint ok"; h.textContent = "✓ " + fmtPi(v.amount) + " Pi — " + ((v.amount / a.target) * 100).toFixed(2) + "% of this project's funding target."; }
+  else { h.className = "hint bad"; h.textContent = v.error; }
+  const b = $("stakeBtn"); if (b && !stakeInProgress) b.disabled = !v.ok;
 }
 
 function renderRouteUI() {
@@ -1550,48 +2378,60 @@ function renderRouteUI() {
   const prompt = $("routePrompt");
   const actions = $("routeActions");
   $("routeNotice").style.display = "none";
-  const cancel = `<button class="btn-sec" onclick="closePayModal()">Cancel</button>`;
-  const openMain = `<a class="btn-green" style="text-decoration:none;text-align:center;" href="${MAINNET_APP_URL}" target="_blank" rel="noopener">Open Mainnet Application</a>`;
+  const cancel = `<button class="btn-sec" data-action="closePay">Cancel</button>`;
+  const openMain = `<a class="btn-green" style="text-decoration:none;text-align:center;" href="${MAINNET_APP_URL}">Open Mainnet Application</a>`;
   actions.className = "route-actions col";
   prompt.style.display = "block";
 
   if (info.reason) {
     prompt.textContent = info.reason;
-    actions.innerHTML = `<button class="btn-sec" onclick="closePayModal()">Close</button>`;
+    actions.innerHTML = `<button class="btn-sec" data-action="closePay">Close</button>`;
+    updateAmountHint();
     return;
   }
   if (env === "DEMO") {
-    prompt.textContent = "Web Demo Mode: this contribution is simulated and moves no real Pi. For real Pi payments open the official Mainnet application in Pi Browser.";
-    actions.innerHTML = `<button id="stakeBtn" class="btn-gold" onclick="confirmStake()">Confirm Demo Contribution (${fmtPi(info.fixed)} Pi)</button>${openMain}${cancel}`;
+    prompt.textContent = "Web Demo Mode: this investment is simulated and moves no real Pi. For real Pi payments open the app in Pi Browser.";
+    actions.innerHTML = `<button id="stakeBtn" class="btn-gold" data-action="confirmStake">Confirm Demo Investment</button>${openMain}${cancel}`;
+    updateAmountHint();
     return;
   }
   // MAINNET
   if (sdkState !== "ready" && !window.Pi) {
-    prompt.textContent = "The Pi SDK is not available. Retry loading it, reload the app, or open the official app in Pi Browser.";
-    actions.innerHTML = `<button class="btn-gold" onclick="retrySdk()">Retry Pi SDK</button><button class="btn-sec" onclick="reloadApp()">Reload App</button>${openMain}${cancel}`;
+    prompt.textContent = "The Pi SDK is not available. Retry loading it, reload the app, or open the app in Pi Browser.";
+    actions.innerHTML = `<button class="btn-gold" data-action="retrySdk">Retry Pi SDK</button><button class="btn-sec" data-action="reloadApp">Reload App</button>${openMain}${cancel}`;
+    updateAmountHint();
     return;
   }
   if (!verifiedUser) {
-    prompt.textContent = "Connect your Pi Wallet to continue. Your selected project is kept.";
-    actions.innerHTML = `<button class="btn-gold" onclick="modalConnect()">Connect Pi Wallet</button>${cancel}`;
+    prompt.textContent = "Connect your Pi Wallet to continue. Your selected project and amount are kept.";
+    actions.innerHTML = `<button class="btn-gold" data-action="modalConnect">Connect Pi Wallet</button>${cancel}`;
+    updateAmountHint();
     return;
   }
-  prompt.style.display = "none";
+  if (!verifiedUser.serverVerified) {
+    prompt.style.display = "block";
+    prompt.textContent = "Your Pi identity is being confirmed by the secure server. You can pay as soon as it is confirmed — the button below waits for it automatically.";
+  } else {
+    prompt.style.display = "none";
+  }
   actions.className = "route-actions";
-  actions.innerHTML = `<button class="btn-sec" style="width:38%;" onclick="closePayModal()">Cancel</button>
-    <button id="stakeBtn" class="btn-gold" style="width:58%;" onclick="confirmStake()">Confirm &amp; Pay ${fmtPi(info.fixed)} Pi</button>`;
+  actions.innerHTML = `<button class="btn-sec" style="width:38%;" data-action="closePay">Cancel</button>
+    <button id="stakeBtn" class="btn-gold" style="width:58%;" data-action="confirmStake">Confirm &amp; Pay with Pi</button>`;
+  updateAmountHint();
 }
 
 async function modalConnect() {
   await signInWithPi();
-  if ($("payModal").style.display === "flex") fillPayModal();
+  if ($("payModal").style.display === "flex") fillPayModal(true);
 }
 
 function openPayModal(id) {
   const a = assets.find(x => x.id === id);
   if (!a) return;
   currentAsset = a;
-  fillPayModal();
+  fillPayModal(false);
+  const ack = $("ackRisk"); if (ack) ack.checked = false;   // the disclosure must be confirmed for every payment
+  applyPilotNotice(); loadServerConfig();
   $("payModal").style.display = "flex";
   saveResume();
 }
@@ -1607,31 +2447,40 @@ function handleResume() {
     }
     if (!id) return;
     const asset = assets.find(a => a.id === id);
-    if (!asset) return;
+    if (!asset || asset.status !== "FUNDING") return;
     setActiveCountry(asset.country);
-    openTab("t3", tabButtonFor("t3"));
+    openTab("t3");
     openPayModal(asset.id);
     if (window.history && history.replaceState && window.location.search) history.replaceState(null, "", window.location.pathname);
   } catch (e) { console.error("[RESUME ERROR]", e); }
 }
 
-/* ---------- contribution (fixed amount) ---------- */
+/* ---------- investment (user-chosen amount within minStake..maxCap) ---------- */
 async function confirmStake() {
   if (stakeInProgress) return;
   const asset = currentAsset;
   if (!asset) return;
-  const info = assetInfo(asset);
-  if (info.reason) { notify(info.reason, "t-err"); renderRouteUI(); return; }
-  const amount = info.fixed; // the amount is ALWAYS the project's fixed contribution — never read from the page
+  const v = validateAmount(asset, $("piAmt").value);
+  if (!v.ok) { notify(v.error, "t-err"); updateAmountHint(); return; }
+  const ackBox = $("ackRisk");
+  if (ackBox && !ackBox.checked) { notify("Please read the notice above and tick the box to confirm you are an adult and understand that principal cannot be withdrawn and returns are not guaranteed.", "t-err"); return; }
+  const amount = v.amount;   // validated against minStake / maxCap / remaining target
 
   if (effectiveEnv() === "DEMO") {
     if (!verifiedUser) applyDemoSession();
     const demoWho = verifiedUser.email || ("@" + verifiedUser.username);
-    applyStake(asset, amount, "Active Co-Investor (Demo)", true);
+    portfolio.demoWallet = r7(Number(portfolio.demoWallet || 0) - amount);
+    const funded = applyStake(asset, amount, true);
     recordTx("Demo Stake: " + asset.title + " (@" + verifiedUser.username + ")", "+" + fmtPi(amount) + " Pi", "Demo only — simulated • " + demoWho, "DEMO");
     renderAll();
     closePayModal();
-    notify(`[Web Demo] @${verifiedUser.username} contributed ${fmtPi(amount)} Pi (simulated) to "${asset.title}". No real Pi moved.`, "t-ok");
+    if (funded) {
+      openTab("t5");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      notify(`[Web Demo] 100% funded! "${asset.title}" left the open pool and its ad was removed. It is now an operational project in your portfolio (Tab 5).`, "t-ok");
+    } else {
+      notify(`[Web Demo] @${verifiedUser.username} invested ${fmtPi(amount)} Pi (simulated) in "${asset.title}". No real Pi moved.`, "t-ok");
+    }
     return;
   }
 
@@ -1642,16 +2491,46 @@ async function confirmStake() {
   stakeInProgress = true;
   const btn = $("stakeBtn");
   const origLabel = btn ? btn.innerHTML : "";
-  const restoreBtn = () => { stakeInProgress = false; if (btn) { btn.disabled = false; btn.innerHTML = origLabel; } };
+  let watchdog = null;
+  const restoreBtn = () => {
+    clearTimeout(watchdog);
+    stakeInProgress = false;
+    const b = $("stakeBtn");
+    if (b) { b.disabled = false; b.innerHTML = origLabel; }
+    updateAmountHint();
+  };
+  // If the wallet closes without firing onCancel/onError, do not leave the button disabled forever.
+  watchdog = setTimeout(() => {
+    if (!stakeInProgress) return;
+    restoreBtn();
+    notify("The payment window timed out. If you already paid, reopen the app — a pending payment is recovered automatically when you sign in.", "t-info");
+  }, PAYMENT_WATCHDOG_MS);
   if (btn) { btn.disabled = true; btn.textContent = "Checking server…"; }
   try {
-    if (!(await ensurePiSdk())) throw new Error("The Pi SDK is unavailable. Retry or open the official app in Pi Browser.");
+    if (!(await ensurePiSdk())) throw new Error("The Pi SDK is unavailable. Retry or open the app in Pi Browser.");
     initPiSdk();
+
+    // Payments stay locked until the secure server has confirmed this Pioneer's identity.
+    if (btn) btn.textContent = "Confirming identity…";
+    if (!(await ensureServerVerified())) {
+      throw new Error("Your Pi identity is not yet confirmed by the secure server. Please wait a few seconds and try again." + (lastVerifyError ? " Reason: " + lastVerifyError : ""));
+    }
+    if (!verifiedUser || !piAccessToken) throw new Error("Your session ended. Please sign in again.");
+
+    // Sign-in only asks for "username". The payments permission is requested here, when it is needed.
+    if (!paymentsScope) {
+      notify("Requesting the Pi payments permission — tap Allow.", "t-info");
+      const pa = await withTimeout(window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound), 120000, "Pi did not respond to the payments permission request.");
+      if (!pa || !pa.accessToken) throw new Error("The payments permission was not granted.");
+      const check = await verifyWithServer(pa.accessToken);
+      if (!check.res.ok || check.data.verified !== true || check.data.uid !== verifiedUser.uid) throw new Error("Could not verify the payments permission with the server.");
+      piAccessToken = pa.accessToken; paymentsScope = true;
+    }
     notify("Checking the secure Pi payment server before opening your wallet…", "t-info");
     await wakeBackend();
     if (btn) btn.textContent = "Opening Pi Wallet…";
     await window.Pi.createPayment(
-      { amount, memo: "PiCivic Legacy: " + asset.title, metadata: { projectId: asset.id, country: asset.country, v: 1 } },
+      { amount, memo: "PiCivic Legacy: " + asset.title, metadata: { projectId: asset.id, country: asset.country, v: 2 } },
       {
         onReadyForServerApproval: async (paymentId) => {
           try {
@@ -1681,7 +2560,7 @@ async function confirmStake() {
     );
   } catch (e) {
     console.error("Investment start error:", e);
-    notify("Contribution could not start: " + ((e && e.message) || e), "t-err");
+    notify("Investment could not start: " + ((e && e.message) || e), "t-err");
     restoreBtn();
   }
 }
@@ -1701,16 +2580,27 @@ async function completePayment(paymentId, txid, asset, amount) {
         Math.abs(Number(p.amount) - amount) > 1e-9 || p.uid !== (verifiedUser && verifiedUser.uid)) {
       throw new Error("The server confirmation did not match the expected payment. No balance was changed.");
     }
+    let funded = false;
     if (!creditedPaymentIds.has(paymentId)) {
       creditedPaymentIds.add(paymentId);
-      applyStake(asset, amount, "On-Chain Co-Investor", false);
-      recordTx("Stake: " + asset.title, "+" + fmtPi(amount) + " Pi", "Pi verified • TxID: " + String(p.txid).slice(0, 10) + "...", "MAINNET");
+      if (p.pilot === true) {
+        applyPilotPosition(asset, amount);
+        recordTx("Pilot participation: " + asset.title, "+" + fmtPi(amount) + " Pi", "Pi verified • TxID: " + String(p.txid).slice(0, 10) + "... • return queued", "MAINNET");
+      } else {
+        funded = applyStake(asset, amount, false);
+        recordTx("Stake: " + asset.title, "+" + fmtPi(amount) + " Pi", "Pi verified • TxID: " + String(p.txid).slice(0, 10) + "...", "MAINNET");
+      }
       renderAll();
     }
     closePayModal();
-    openTab("t1", tabButtonFor("t1"));
+    openTab("t5");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    notify(`Confirmed ${fmtPi(amount)} Pi contribution on Pi Mainnet (verified by the server). See "My Investments" for the ledger.`, "t-ok");
+    if (p.pilot === true) {
+      notify(`Confirmed ${fmtPi(amount)} Pi on ${NET_NAME} (pilot phase). The system is now sending the same amount back to your Pi wallet; watch “Pi sent to you by PiCivic Legacy” below.`, "t-ok");
+      setTimeout(refreshMyPayouts, 6000); setTimeout(refreshMyPayouts, 20000); setTimeout(refreshMyPayouts, 60000);
+    } else notify(funded
+      ? `Confirmed ${fmtPi(amount)} Pi on ${NET_NAME}. "${asset.title}" is now 100% funded: it left the open pool, its ad was removed, and it moved into your operational portfolio.`
+      : `Confirmed ${fmtPi(amount)} Pi contribution on ${NET_NAME} (verified by the server). See your portfolio and ledger below.`, "t-ok");
   } catch (e) {
     console.error("Payment completion error:", e);
     notify("Payment completion error: " + netErr(e) + ". Do not pay again until this payment is checked.", "t-err");
@@ -1718,11 +2608,48 @@ async function completePayment(paymentId, txid, asset, amount) {
   }
 }
 
+/* ---------- click delegation (no inline handlers) ---------- */
+const ACTIONS = {
+  connect: () => signInWithPi(),
+  logout: () => logoutPi(),
+  register: () => registerCountryPipeline(),
+  vote: (el) => castVote(el.dataset.id, el.dataset.choice),
+  openPay: (el) => openPayModal(el.dataset.id),
+  closePay: () => closePayModal(),
+  setMin: () => { if (!currentAsset) return; $("piAmt").value = fmtPi(assetInfo(currentAsset).minAllowed); updateAmountHint(); },
+  setMax: () => {
+    if (!currentAsset) return;
+    let m = assetInfo(currentAsset).maxAllowed;
+    if (effectiveEnv() === "DEMO") m = Math.min(m, Number(portfolio.demoWallet || 0));
+    $("piAmt").value = fmtPi(m); updateAmountHint();
+  },
+  confirmStake: () => confirmStake(),
+  modalConnect: () => modalConnect(),
+  startAd: (el) => startBroadcast(el.dataset.id),
+  cancelAd: () => cancelBroadcast(),
+  simulate: () => simulateYieldHarvest(),
+  release: () => releasePending(),
+  withdraw: () => withdrawYieldToWallet(),
+  addHeir: () => addBeneficiary(),
+  removeHeir: (el) => removeHeir(el.dataset.id),
+  retrySdk: () => retrySdk(),
+  reloadApp: () => reloadApp(),
+  helpConnect: () => { hideEnvHelp(); signInWithPi(); },
+  openDoc: (el) => openDoc(Number(el.dataset.i)),
+  closeDoc: () => closeDoc(),
+  goHome: () => goHome(),
+  closeVote: (el) => demoCloseVote(el.dataset.id),
+  refreshPayouts: () => { refreshMyPayouts(); refreshAdmin(); },
+  adminPay: () => adminSendPayout(),
+  adminRetry: (el) => adminRetryPayout(el.dataset.id)
+};
+
 /* ---------- start-up ---------- */
 window.addEventListener("DOMContentLoaded", async () => {
   if (detectEnvironment() === false || runtimeEnv === "DISABLED") return;
 
   loadState();
+  setInterval(() => { if (settleDueBallots()) { renderAll(); notify("A voting period has ended. Votes were counted and the projects were routed.", "t-info"); } }, 60000);
   activeCountry = resolveUserCountry(null);
 
   // Demo sessions survive a reload (Demo data is not sensitive). Pi sessions never do — Pi tokens are not stored.
@@ -1739,10 +2666,16 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   if (!listenersBound) {
     listenersBound = true;
-    $("countryChips").addEventListener("click", (e) => {
-      const chip = e.target.closest(".chip");
-      if (chip) setActiveCountry(chip.getAttribute("data-country"));
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-tab],[data-country],[data-action]");
+      if (!t) return;
+      if (t.dataset.tab) { openTab(t.dataset.tab); return; }
+      if (t.dataset.country) { setActiveCountry(t.dataset.country); return; }
+      const fn = ACTIONS[t.dataset.action];
+      if (fn) fn(t);
     });
+    $("filterBallotStatus").addEventListener("change", () => renderAll());
+    $("piAmt").addEventListener("input", () => updateAmountHint());
     $("toast").addEventListener("click", () => { $("toast").style.display = "none"; });
     $("payModal").addEventListener("click", (e) => { if (e.target === $("payModal")) closePayModal(); });
     $("adModal").addEventListener("click", (e) => { if (e.target === $("adModal")) cancelBroadcast(); });
@@ -1753,17 +2686,17 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   try {
     const t = sessionStorage.getItem("picivic_tab");
-    if (t && $(t)) openTab(t, tabButtonFor(t));
+    if (t && $(t)) openTab(t);
   } catch (e) {}
 
   if (runtimeEnv === "MAINNET") {
     const ok = await ensurePiSdk();
-    if (ok) { initPiSdk(); console.log("[PiCivic] Mainnet Pi SDK initialized."); }
+    if (ok) { initPiSdk(); console.log("[PiCivic] " + NET_NAME + " SDK initialized."); }
     else {
       showEnvHelp("sdk");
-      notify("Pi Mainnet SDK is unavailable here. Open the official app in Pi Browser, or retry.", "t-err");
+      notify(NET_NAME + " SDK is unavailable here. Open the app in Pi Browser, or retry.", "t-err");
     }
-    wakeBackend().catch(error => console.warn("[MAINNET BACKEND]", error));
+    wakeBackend().then(() => loadServerConfig()).catch(error => console.warn("[MAINNET BACKEND]", error));
   }
   handleResume();
 });
