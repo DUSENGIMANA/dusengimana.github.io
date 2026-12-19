@@ -10,12 +10,26 @@ const app = express();
 const PI_API_BASE = 'https://api.minepi.com/v2';
 const PI_API_KEY = process.env.PI_API_KEY;
 
-const ALLOWED_ORIGINS = [
+const BASE_ALLOWED_ORIGINS = [
   'https://apppiciviclegacy0989.pinet.com',
   'https://apppiciviclegacy0618.pinet.com',
   'https://dusengimana.github.io',
   'https://dusengimana-github-io.onrender.com'
 ];
+
+/*
+  Extra origins can be added WITHOUT editing code: set the ALLOWED_ORIGINS
+  environment variable on Render to a comma-separated list of https origins.
+  The built-in origins above are always kept, so the live app cannot be locked out.
+*/
+const EXTRA_ORIGINS = String(process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(origin => origin.trim().replace(/\/+$/, ''))
+  .filter(origin => /^https:\/\/[^\s/]+$/.test(origin));
+
+const ALLOWED_ORIGINS = Array.from(
+  new Set(BASE_ALLOWED_ORIGINS.concat(EXTRA_ORIGINS))
+);
 
 const MAX_BODY_BYTES = '64kb';
 const API_TIMEOUT_MS = 15000;
@@ -113,6 +127,7 @@ const paymentRecords = new Map();
 const paymentLocks = new Map();
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json({ limit: MAX_BODY_BYTES }));
 
 const corsOptions = {
@@ -129,6 +144,53 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
+
+/*
+  Small in-memory rate limiter for /api/* (no extra package needed).
+  Protects the payment server from floods and repeated token guessing.
+  Health checks are exempt so Render wake-up pings never get blocked.
+*/
+const RATE_WINDOW_MS = 60 * 1000;
+const RATE_MAX_REQUESTS = 120;
+const rateBuckets = new Map();
+
+function rateLimiter(req, res, next) {
+  if (req.method === 'OPTIONS' || req.path === '/health') {
+    return next();
+  }
+
+  const now = Date.now();
+  const key = req.ip || 'unknown';
+  let bucket = rateBuckets.get(key);
+
+  if (!bucket || now - bucket.start >= RATE_WINDOW_MS) {
+    bucket = { start: now, count: 0 };
+    rateBuckets.set(key, bucket);
+  }
+
+  bucket.count += 1;
+
+  if (bucket.count > RATE_MAX_REQUESTS) {
+    res.set(
+      'Retry-After',
+      String(Math.ceil((bucket.start + RATE_WINDOW_MS - now) / 1000))
+    );
+    return res.status(429).json({
+      error: 'Too many requests. Please wait a moment and try again.'
+    });
+  }
+
+  return next();
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, bucket] of rateBuckets) {
+    if (now - bucket.start >= RATE_WINDOW_MS) rateBuckets.delete(key);
+  }
+}, RATE_WINDOW_MS).unref();
+
+app.use('/api', rateLimiter);
 
 function bearerToken(req) {
   const header = req.get('authorization') || '';
@@ -691,6 +753,10 @@ app.get('/api/health', (req, res) => {
     paymentApiKeyConfigured:
       Boolean(PI_API_KEY),
     storageMode: 'in-memory',
+    network: 'mainnet',
+    settlement:
+      'User-to-app payments settle to the app wallet registered in the Pi Developer Portal; ' +
+      'release to project recipients is a separate, documented disbursement.',
     projectCatalogSize:
       projectCatalog.size,
     timestamp:
@@ -1041,6 +1107,13 @@ app.get('*', (req, res) => {
       __dirname,
       'index.html'
     )
+  );
+});
+
+process.on('unhandledRejection', reason => {
+  console.error(
+    '[UNHANDLED REJECTION]',
+    reason && reason.message ? reason.message : reason
   );
 });
 
