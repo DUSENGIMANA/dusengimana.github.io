@@ -1,1846 +1,230 @@
-'use strict';
-
-const path = require('path');
+/**
+ * PiCivic Legacy — Mainnet payment backend (Render)
+ * Endpoints: GET /  •  POST /api/verify  •  POST /api/payments/approve
+ *            POST /api/payments/incomplete  •  POST /api/payments/complete
+ *
+ * Environment variable required on Render:  PI_API_KEY  (your Mainnet App API key)
+ * Testnet is NOT supported.
+ */
 const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
 
 const app = express();
-
-const PI_API_BASE = 'https://api.minepi.com/v2';
-const PI_API_KEY = process.env.PI_API_KEY;
-
-/*
-  NETWORK selects which Pi network this server instance talks to. Set it on Render:
-    NETWORK=mainnet   (default)  -> use the Mainnet app's PI_API_KEY and Mainnet wallet seed
-    NETWORK=testnet              -> use the Testnet app's PI_API_KEY and Testnet wallet seed
-  Run Mainnet and Testnet as TWO separate Render services; never mix keys or seeds.
-*/
-const NETWORK =
-  String(process.env.NETWORK || 'mainnet').trim().toLowerCase() === 'testnet'
-    ? 'testnet'
-    : 'mainnet';
-
-const BASE_ALLOWED_ORIGINS = NETWORK === 'testnet'
-  ? ['https://picivic-testnet.github.io']
-  : [
-      'https://apppiciviclegacy0989.pinet.com',
-      'https://apppiciviclegacy0618.pinet.com',
-      'https://dusengimana.github.io',
-      'https://dusengimana-github-io.onrender.com'
-    ];
-
-/*
-  Extra origins can be added WITHOUT editing code: set the ALLOWED_ORIGINS
-  environment variable on Render to a comma-separated list of https origins.
-  The built-in origins above are always kept, so the live app cannot be locked out.
-*/
-const EXTRA_ORIGINS = String(process.env.ALLOWED_ORIGINS || '')
-  .split(',')
-  .map(origin => origin.trim().replace(/\/+$/, ''))
-  .filter(origin => /^https:\/\/[^\s/]+$/.test(origin));
-
-const ALLOWED_ORIGINS = Array.from(
-  new Set(BASE_ALLOWED_ORIGINS.concat(EXTRA_ORIGINS))
-);
-
-const MAX_BODY_BYTES = '64kb';
-const API_TIMEOUT_MS = 15000;
-
-/*
-  OUTGOING WALLET (App-to-User, "A2U") SETTINGS - all secrets come from the
-  environment (Render -> Environment). NEVER write the wallet seed in code.
-    PI_WALLET_SEED         secret seed (starts with S) of the app wallet registered in the Pi Developer Portal
-    ADMIN_PI_USERNAMES     comma-separated Pi usernames allowed to send payouts (default: duseismael)
-    PILOT_AUTO_REFUND      "true" = pilot phase: every verified contribution is returned automatically
-    MAX_PAYOUT_PI          largest single manual payout (default 10)
-    DAILY_PAYOUT_CAP_PI    largest total of manual bonus payouts per UTC day (default 50)
-*/
-const PI_WALLET_SEED = process.env.PI_WALLET_SEED || '';
-const PI_HORIZON_URL = NETWORK === 'testnet'
-  ? 'https://api.testnet.minepi.com'
-  : 'https://api.mainnet.minepi.com';
-const PI_NETWORK_PASSPHRASE = NETWORK === 'testnet'
-  ? 'Pi Testnet'
-  : 'Pi Network';
-const ADMIN_USERNAMES = String(process.env.ADMIN_PI_USERNAMES || 'duseismael')
-  .split(',')
-  .map(name => name.trim().replace(/^@/, '').toLowerCase())
-  .filter(Boolean);
-const PILOT_AUTO_REFUND =
-  String(process.env.PILOT_AUTO_REFUND || '').toLowerCase() === 'true';
-const MAX_PAYOUT_PI = Number(process.env.MAX_PAYOUT_PI) > 0
-  ? Number(process.env.MAX_PAYOUT_PI)
-  : 10;
-const DAILY_PAYOUT_CAP_PI = Number(process.env.DAILY_PAYOUT_CAP_PI) > 0
-  ? Number(process.env.DAILY_PAYOUT_CAP_PI)
-  : 50;
-const MIN_PAYOUT_PI = 0.01;
-
-function r7(value) {
-  return Math.round(Number(value) * 1e7) / 1e7;
-}
-
-const DEFAULT_PROJECTS = [
-  { id: 'a1', target: 500, raised: 385.5, minStake: 5, maxCap: 50, status: 'FUNDING' },
-  { id: 'a2', target: 300, raised: 210, minStake: 4, maxCap: 40, status: 'FUNDING' },
-  { id: 'a3', target: 400, raised: 400, minStake: 3, maxCap: 30, status: 'OPERATIONAL' },
-  { id: 'a4', target: 85000, raised: 1200, minStake: 10, maxCap: 850, status: 'FUNDING' }
-];
-
-function normalizeProject(value) {
-  if (!value || typeof value !== 'object') return null;
-
-  const project = {
-    id: String(value.id || '').trim(),
-    target: Number(value.target),
-    raised: Number(value.raised || 0),
-    minStake: Number(value.minStake),
-    maxCap: Number(value.maxCap),
-    status: value.status === 'OPERATIONAL'
-      ? 'OPERATIONAL'
-      : 'FUNDING'
-  };
-
-  if (
-    !project.id ||
-    project.id.length > 150 ||
-    !Number.isFinite(project.target) ||
-    project.target <= 0 ||
-    !Number.isFinite(project.raised) ||
-    project.raised < 0 ||
-    !Number.isFinite(project.minStake) ||
-    project.minStake <= 0 ||
-    !Number.isFinite(project.maxCap) ||
-    project.maxCap < project.minStake ||
-    project.maxCap > project.target * 0.25 + 1e-9 ||
-    project.raised > project.target + 1e-9
-  ) {
-    return null;
-  }
-
-  return project;
-}
-
-function loadProjectCatalog() {
-  const raw = process.env.PROJECT_CATALOG_JSON;
-
-  if (!raw) {
-    return DEFAULT_PROJECTS
-      .map(normalizeProject)
-      .filter(Boolean);
-  }
-
-  try {
-    const parsed = JSON.parse(raw);
-    const source = Array.isArray(parsed)
-      ? parsed
-      : parsed && Array.isArray(parsed.projects)
-        ? parsed.projects
-        : null;
-
-    if (!source) {
-      throw new Error(
-        'Expected a JSON array or an object with a projects array.'
-      );
-    }
-
-    const projects = source.map(normalizeProject);
-
-    if (projects.some(project => !project)) {
-      throw new Error(
-        'Every project must contain valid id, target, raised, minStake, and maxCap fields.'
-      );
-    }
-
-    return projects;
-  } catch (error) {
-    console.error(
-      '[PROJECT_CATALOG_JSON] Invalid catalog; using built-in fallback:',
-      error.message
-    );
-
-    return DEFAULT_PROJECTS
-      .map(normalizeProject)
-      .filter(Boolean);
-  }
-}
-
-const projectCatalog = new Map(
-  loadProjectCatalog().map(project => [project.id, project])
-);
-
-const paymentRecords = new Map();
-const paymentLocks = new Map();
-
-app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: MAX_BODY_BYTES }));
+app.use(express.json({ limit: '20kb' }));
 
-const corsOptions = {
-  origin(origin, callback) {
-    if (!origin || ALLOWED_ORIGINS.includes(origin)) {
-      return callback(null, origin || true);
-    }
-
-    return callback(null, false);
-  },
+/* ---------- CORS: only the official Mainnet origins ---------- */
+const ALLOWED_ORIGINS = [
+  'https://apppiciviclegacy0618.pinet.com',
+  'https://dusengimana.github.io'
+];
+app.use(cors({
+  origin: (origin, cb) => cb(null, !origin || ALLOWED_ORIGINS.includes(origin)),
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+const PI_API_KEY = process.env.PI_API_KEY;
+const PI_API_BASE = 'https://api.minepi.com/v2'; // Pi Platform API (NOT the minepi.com website)
+
+/* ---------------------------------------------------------------------
+   TRUSTED PROJECT CATALOG — the ONLY source of truth for money rules.
+   contributionPi = the exact fixed amount per contribution for the project.
+   null = NOT CONFIGURED: payments for that project are rejected.
+   These values must be identical to PROJECT_CONTRIBUTION_PI in index.html.
+   --------------------------------------------------------------------- */
+const PROJECT_CATALOG = {
+  a1: { name: 'Nyamagabe Solar Mini-Grid Phase I',      country: 'Rwanda', targetPi: 500, capPi: 50, contributionPi: null },
+  a2: { name: 'Southern Province Clean Water Kiosks',   country: 'Rwanda', targetPi: 300, capPi: 40, contributionPi: null },
+  a3: { name: 'Kigali Innovation District Fiber Ring',  country: 'Rwanda', targetPi: 400, capPi: 30, contributionPi: null }
 };
 
-app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));
+/* In-memory records (Render free tier restarts clear them; use a database for permanence). */
+const completed = new Map();           // paymentId -> normalized payment
+const projectTotals = {};              // projectId -> total Pi completed
+const userTotals = {};                 // `${uid}|${projectId}` -> total Pi completed
+const approvedIds = new Set();
 
-/*
-  Small in-memory rate limiter for /api/* (no extra package needed).
-  Protects the payment server from floods and repeated token guessing.
-  Health checks are exempt so Render wake-up pings never get blocked.
-*/
-const RATE_WINDOW_MS = 60 * 1000;
-const RATE_MAX_REQUESTS = 120;
-const rateBuckets = new Map();
+const EPS = 1e-9;
+const r7 = (n) => Math.round(Number(n) * 1e7) / 1e7;
 
-function rateLimiter(req, res, next) {
-  if (req.method === 'OPTIONS' || req.path === '/health') {
-    return next();
-  }
-
-  const now = Date.now();
-  const key = req.ip || 'unknown';
-  let bucket = rateBuckets.get(key);
-
-  if (!bucket || now - bucket.start >= RATE_WINDOW_MS) {
-    bucket = { start: now, count: 0 };
-    rateBuckets.set(key, bucket);
-  }
-
-  bucket.count += 1;
-
-  if (bucket.count > RATE_MAX_REQUESTS) {
-    res.set(
-      'Retry-After',
-      String(Math.ceil((bucket.start + RATE_WINDOW_MS - now) / 1000))
-    );
-    return res.status(429).json({
-      error: 'Too many requests. Please wait a moment and try again.'
-    });
-  }
-
-  return next();
+function errDetail(err) {
+  return (err && err.response && err.response.data) || (err && err.message) || String(err);
 }
 
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, bucket] of rateBuckets) {
-    if (now - bucket.start >= RATE_WINDOW_MS) rateBuckets.delete(key);
-  }
-}, RATE_WINDOW_MS).unref();
-
-app.use('/api', rateLimiter);
+async function piGet(path, headers) {
+  return axios.get(PI_API_BASE + path, { headers, timeout: 20000 });
+}
+async function piPost(path, body) {
+  if (!PI_API_KEY) throw new Error('PI_API_KEY is not configured on the server');
+  return axios.post(PI_API_BASE + path, body || {}, {
+    headers: { Authorization: 'Key ' + PI_API_KEY, 'Content-Type': 'application/json' }, timeout: 20000
+  });
+}
+async function getPayment(paymentId) {
+  if (!PI_API_KEY) throw new Error('PI_API_KEY is not configured on the server');
+  const r = await piGet('/payments/' + encodeURIComponent(paymentId), { Authorization: 'Key ' + PI_API_KEY });
+  return r.data;
+}
 
 function bearerToken(req) {
-  const header = req.get('authorization') || '';
-  const match = header.match(/^Bearer\s+(.+)$/i);
-  return match && match[1].trim();
+  const h = req.headers.authorization || '';
+  return /^Bearer\s+\S+$/i.test(h) ? h.replace(/^Bearer\s+/i, '') : null;
 }
 
-/*
-  Confirms the Pioneer's identity with the Pi Platform (GET /v2/me).
-  Retries once on network errors / 5xx (short blips), but never on 401/403,
-  because an invalid or expired token will not improve on retry.
-*/
-async function getPiUser(accessToken) {
-  let lastError = null;
-
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const response = await axios.get(`${PI_API_BASE}/me`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        timeout: API_TIMEOUT_MS
-      });
-
-      const user = response.data;
-
-      if (!user || !user.uid || !user.username) {
-        const error = new Error(
-          'Pi Platform returned an incomplete Pioneer identity.'
-        );
-        error.status = 401;
-        throw error;
-      }
-
-      return {
-        uid: String(user.uid),
-        username: String(user.username)
-      };
-    } catch (error) {
-      lastError = error;
-      const status = error.status || error.response?.status;
-
-      if (status === 401 || status === 403) break;
-
-      if (attempt < 2) {
-        await new Promise(resolve => setTimeout(resolve, 800));
-      }
-    }
-  }
-
-  throw lastError;
+/** Verifies a Pioneer access token with the Pi Platform and returns { uid, username }. */
+async function verifyPioneer(token) {
+  const r = await piGet('/me', { Authorization: 'Bearer ' + token });
+  if (!r.data || !r.data.uid) throw new Error('Pi did not return a uid');
+  return { uid: String(r.data.uid), username: r.data.username };
 }
 
-async function requirePiUser(req, res) {
-  const token = bearerToken(req);
-
-  if (!token) {
-    res.status(401).json({
-      verified: false,
-      error: 'Missing Bearer access token.'
-    });
-    return null;
+/** Checks a Pi payment against the trusted catalog. Throws an Error with .status on failure. */
+function validatePayment(payment, opts) {
+  const fail = (status, msg) => { const e = new Error(msg); e.status = status; throw e; };
+  const o = opts || {};
+  if (!payment || !payment.identifier) fail(400, 'Payment not found');
+  if (/testnet/i.test(String(payment.network || ''))) fail(400, 'Testnet payments are not accepted');
+  const md = payment.metadata || {};
+  const projectId = String(md.projectId || '');
+  const project = PROJECT_CATALOG[projectId];
+  if (!project) fail(400, 'Unknown project');
+  if (typeof project.contributionPi !== 'number' || !(project.contributionPi > 0)) fail(409, 'Fixed contribution is not configured for this project');
+  if (o.projectId && o.projectId !== projectId) fail(400, 'Project mismatch');
+  const amount = Number(payment.amount);
+  if (!isFinite(amount) || Math.abs(amount - project.contributionPi) > EPS) fail(400, 'Amount does not match the fixed contribution for this project');
+  if (o.uid && String(payment.user_uid) !== String(o.uid)) fail(403, 'Payment does not belong to the authenticated Pioneer');
+  if (payment.status && (payment.status.cancelled || payment.status.user_cancelled)) fail(409, 'Payment was cancelled');
+  if (!o.skipTotals) {
+    const total = projectTotals[projectId] || 0;
+    if (r7(total + amount) > project.targetPi + EPS) fail(409, 'Project funding would exceed 100% of its target');
+    const key = payment.user_uid + '|' + projectId;
+    if (r7((userTotals[key] || 0) + amount) > project.capPi + EPS) fail(409, 'Per-citizen equity cap would be exceeded');
   }
-
-  try {
-    const verified = await getPiUser(token);
-    rememberUser(verified);
-    return verified;
-  } catch (error) {
-    console.warn('[PI IDENTITY]', error.message);
-
-    const invalidToken =
-      error.status === 401 ||
-      error.response?.status === 401 ||
-      error.response?.status === 403;
-
-    res.status(invalidToken ? 401 : 502).json({
-      verified: false,
-      error: invalidToken
-        ? 'Pi Platform rejected this Pioneer session token.'
-        : 'Pi Platform identity verification is temporarily unavailable.'
-    });
-
-    return null;
-  }
+  return { project, projectId, amount };
 }
 
-function platformError(error) {
-  const result = new Error('Pi Platform request failed.');
-  result.status =
-    error.code === 'PI_API_KEY_MISSING'
-      ? 503
-      : 502;
-
-  if (error.code === 'PI_API_KEY_MISSING') {
-    result.message = error.message;
-  }
-
-  return result;
-}
-
-async function callPiApi(method, endpoint, payload) {
-  if (!PI_API_KEY) {
-    const error = new Error(
-      'Pi payment operations require PI_API_KEY to be configured on the server.'
-    );
-    error.code = 'PI_API_KEY_MISSING';
-    throw error;
-  }
-
-  const config = {
-    headers: {
-      Authorization: `Key ${PI_API_KEY}`,
-      'Content-Type': 'application/json'
-    },
-    timeout: API_TIMEOUT_MS
-  };
-
-  try {
-    if (method === 'GET') {
-      return await axios.get(
-        `${PI_API_BASE}${endpoint}`,
-        config
-      );
-    }
-
-    return await axios.post(
-      `${PI_API_BASE}${endpoint}`,
-      payload || {},
-      config
-    );
-  } catch (error) {
-    console.error(
-      '[PI PLATFORM API]',
-      method,
-      endpoint,
-      error.response?.status ||
-        error.code ||
-        error.message
-    );
-    throw platformError(error);
-  }
-}
-
-function paymentStatus(payment, key) {
-  return Boolean(
-    payment &&
-    payment.status &&
-    typeof payment.status === 'object' &&
-    payment.status[key]
-  );
-}
-
-function paymentDetails(payment) {
-  const metadata =
-    payment &&
-    payment.metadata &&
-    typeof payment.metadata === 'object'
-      ? payment.metadata
-      : {};
-
-  const transaction =
-    payment &&
-    payment.transaction &&
-    typeof payment.transaction === 'object'
-      ? payment.transaction
-      : {};
-
+function normalize(payment, projectId) {
   return {
-    identifier: String(
-      (payment && payment.identifier) || ''
-    ),
-    uid: String(
-      (payment &&
-        (payment.user_uid || payment.uid)) ||
-      ''
-    ),
-    projectId: String(metadata.projectId || ''),
-    amount: Number(payment && payment.amount),
-    txid: String(
-      transaction.txid ||
-      (payment && payment.txid) ||
-      ''
-    ),
-    status: payment && payment.status
+    identifier: payment.identifier,
+    amount: Number(payment.amount),
+    projectId,
+    txid: payment.transaction && payment.transaction.txid,
+    uid: String(payment.user_uid),
+    developerCompleted: !!(payment.status && payment.status.developer_completed)
   };
 }
 
-function validatePayment(
-  payment,
-  user,
-  requestedProjectId,
-  expectedPaymentId
-) {
-  const details = paymentDetails(payment);
-
-  if (
-    expectedPaymentId &&
-    details.identifier !== expectedPaymentId
-  ) {
-    const error = new Error(
-      'Pi Platform payment identifier does not match the requested payment.'
-    );
-    error.status = 502;
-    throw error;
+/** Completes a payment on the Pi Platform (idempotent). */
+async function completeValidated(payment, txid) {
+  const id = payment.identifier;
+  if (completed.has(id)) return completed.get(id);
+  const v = validatePayment(payment, { skipTotals: payment.status && payment.status.developer_completed });
+  const chainTxid = payment.transaction && payment.transaction.txid;
+  if (chainTxid && txid && chainTxid !== txid) { const e = new Error('Transaction id mismatch'); e.status = 400; throw e; }
+  const useTxid = chainTxid || txid;
+  if (!useTxid) { const e = new Error('No blockchain txid found yet for this payment'); e.status = 409; throw e; }
+  let finalPayment = payment;
+  if (!(payment.status && payment.status.developer_completed)) {
+    const r = await piPost('/payments/' + encodeURIComponent(id) + '/complete', { txid: useTxid });
+    finalPayment = r.data && r.data.identifier ? r.data : Object.assign({}, payment, { status: Object.assign({}, payment.status, { developer_completed: true }) });
   }
-
-  /*
-    Network guard: if the Pi Platform reports which network the payment is on,
-    it must match this server's NETWORK. (Never trusts a flag sent by the browser.)
-  */
-  if (
-    payment &&
-    typeof payment.network === 'string' &&
-    payment.network !== PI_NETWORK_PASSPHRASE
-  ) {
-    const error = new Error(
-      `This server accepts ${PI_NETWORK_PASSPHRASE} payments only.`
-    );
-    error.status = 409;
-    throw error;
-  }
-
-  if (
-    !details.identifier ||
-    !details.uid ||
-    details.uid !== user.uid
-  ) {
-    const error = new Error(
-      'Payment does not belong to the authenticated Pioneer.'
-    );
-    error.status = 403;
-    throw error;
-  }
-
-  if (
-    requestedProjectId &&
-    requestedProjectId !== details.projectId
-  ) {
-    const error = new Error(
-      'Payment project does not match the requested project.'
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  const project = projectCatalog.get(details.projectId);
-
-  if (!project) {
-    const error = new Error(
-      'This project is not present in the server payment catalog.'
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  if (project.status !== 'FUNDING') {
-    const error = new Error(
-      'This project is not accepting contributions.'
-    );
-    error.status = 409;
-    throw error;
-  }
-
-  if (
-    !Number.isFinite(details.amount) ||
-    details.amount <= 0
-  ) {
-    const error = new Error(
-      'Pi Platform returned an invalid payment amount.'
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  return { details, project };
+  const norm = normalize(Object.assign({}, finalPayment, { transaction: finalPayment.transaction || { txid: useTxid } }), v.projectId);
+  norm.developerCompleted = true;
+  norm.txid = norm.txid || useTxid;
+  completed.set(id, norm);
+  projectTotals[v.projectId] = r7((projectTotals[v.projectId] || 0) + v.amount);
+  const key = norm.uid + '|' + v.projectId;
+  userTotals[key] = r7((userTotals[key] || 0) + v.amount);
+  console.log('[COMPLETED]', id, v.projectId, v.amount, useTxid);
+  return norm;
 }
 
-function reservedAmounts(projectId, uid, exceptPaymentId) {
-  let projectReserved = 0;
-  let userReserved = 0;
-
-  for (const [id, record] of paymentRecords) {
-    if (
-      id === exceptPaymentId ||
-      record.projectId !== projectId
-    ) {
-      continue;
-    }
-
-    if (record.status === 'completed') {
-      if (record.pilot) continue;
-
-      if (record.uid === uid) {
-        userReserved += record.amount;
-      }
-      continue;
-    }
-
-    projectReserved += record.amount;
-
-    if (record.uid === uid) {
-      userReserved += record.amount;
-    }
-  }
-
-  return { projectReserved, userReserved };
+function sendError(res, tag, err, flag) {
+  const status = err && err.status ? err.status : 500;
+  console.error('[' + tag + ']', errDetail(err));
+  const body = {}; body[flag] = false; body.error = status === 500 ? errDetail(err) : err.message;
+  return res.status(status).json(body);
 }
 
-function reservePayment(details, project) {
-  const existing = paymentRecords.get(details.identifier);
-
-  if (existing && existing.status === 'completed') {
-    return existing;
-  }
-
-  const reserved = reservedAmounts(
-    project.id,
-    details.uid,
-    details.identifier
-  );
-
-  const remaining = Math.max(
-    0,
-    project.target -
-      project.raised -
-      reserved.projectReserved
-  );
-
-  const capLeft = Math.max(
-    0,
-    project.maxCap -
-      reserved.userReserved
-  );
-
-  const maxAllowed = Math.min(
-    remaining,
-    capLeft
-  );
-
-  const minAllowed = Math.min(
-    project.minStake,
-    maxAllowed
-  );
-
-  if (
-    maxAllowed <= 1e-9 ||
-    details.amount < minAllowed - 1e-9 ||
-    details.amount > maxAllowed + 1e-9
-  ) {
-    const error = new Error(
-      `Payment amount is outside the permitted range (${minAllowed}-${maxAllowed} Pi).`
-    );
-    error.status = 409;
-    throw error;
-  }
-
-  const record = {
-    identifier: details.identifier,
-    uid: details.uid,
-    projectId: project.id,
-    amount: details.amount,
-    txid: details.txid,
-    status: 'approving'
-  };
-
-  paymentRecords.set(
-    details.identifier,
-    record
-  );
-
-  return record;
-}
-
-async function withPaymentLock(paymentId, callback) {
-  const prior =
-    paymentLocks.get(paymentId) ||
-    Promise.resolve();
-
-  let release;
-
-  const gate = new Promise(resolve => {
-    release = resolve;
-  });
-
-  const tail = prior
-    .catch(() => {})
-    .then(() => gate);
-
-  paymentLocks.set(paymentId, tail);
-  await prior.catch(() => {});
-
-  try {
-    return await callback();
-  } finally {
-    release();
-
-    if (paymentLocks.get(paymentId) === tail) {
-      paymentLocks.delete(paymentId);
-    }
-  }
-}
-
-async function fetchPayment(paymentId) {
-  const response = await callPiApi(
-    'GET',
-    `/payments/${encodeURIComponent(paymentId)}`
-  );
-
-  return response.data;
-}
-
-async function finishPayment(
-  paymentId,
-  callbackTxid,
-  user,
-  requestedProjectId
-) {
-  const existing =
-    paymentRecords.get(paymentId);
-
-  if (
-    existing &&
-    existing.status === 'completed'
-  ) {
-    if (
-      existing.uid !== user.uid ||
-      (
-        requestedProjectId &&
-        existing.projectId !== requestedProjectId
-      )
-    ) {
-      const error = new Error(
-        'Payment does not belong to this Pioneer or project.'
-      );
-      error.status = 403;
-      throw error;
-    }
-
-    return {
-      record: existing,
-      duplicate: true
-    };
-  }
-
-  const payment = await fetchPayment(paymentId);
-  const details = paymentDetails(payment);
-
-  const { project } = validatePayment(
-    payment,
-    user,
-    requestedProjectId,
-    paymentId
-  );
-
-  if (
-    callbackTxid &&
-    details.txid &&
-    callbackTxid !== details.txid
-  ) {
-    const error = new Error(
-      'The blockchain transaction ID does not match the Pi Platform payment.'
-    );
-    error.status = 409;
-    throw error;
-  }
-
-  const txid =
-    details.txid ||
-    callbackTxid;
-
-  if (!txid) {
-    return {
-      pending: true,
-      message:
-        'The payment has no verified blockchain transaction yet.'
-    };
-  }
-
-  if (
-    payment.status &&
-    !paymentStatus(
-      payment,
-      'transaction_verified'
-    ) &&
-    !paymentStatus(
-      payment,
-      'developer_completed'
-    )
-  ) {
-    return {
-      pending: true,
-      message:
-        'The Pi Platform has not verified the blockchain transaction yet.'
-    };
-  }
-
-  if (
-    !paymentStatus(
-      payment,
-      'developer_approved'
-    ) &&
-    (
-      !existing ||
-      existing.status !== 'approved'
-    )
-  ) {
-    return {
-      pending: true,
-      message:
-        'The payment is not yet approved by the Pi Platform.'
-    };
-  }
-
-  const record =
-    existing &&
-    existing.status === 'approved'
-      ? existing
-      : reservePayment(details, project);
-
-  record.status = 'completing';
-  record.txid = txid;
-
-  try {
-    if (
-      !paymentStatus(
-        payment,
-        'developer_completed'
-      )
-    ) {
-      await callPiApi(
-        'POST',
-        `/payments/${encodeURIComponent(paymentId)}/complete`,
-        { txid }
-      );
-    }
-
-    if (PILOT_AUTO_REFUND) {
-      /*
-        Pilot phase: the contribution is returned to the Pioneer, so it is
-        recorded as a pilot participation and is NOT counted as real funding.
-      */
-      record.pilot = true;
-    } else {
-      project.raised = Math.min(
-        project.target,
-        project.raised +
-          record.amount
-      );
-
-      project.status =
-        project.raised >=
-        project.target - 1e-9
-          ? 'OPERATIONAL'
-          : project.status;
-    }
-
-    record.status = 'completed';
-
-    if (record.pilot && !record.refundQueued) {
-      record.refundQueued = true;
-      queuePilotRefund(record);
-    }
-
-    return {
-      record,
-      duplicate: false
-    };
-  } catch (error) {
-    record.status = 'approved';
-    throw error;
-  }
-}
-
-function respondPaymentError(res, error, action) {
-  console.error(
-    `[PAYMENT ${action}]`,
-    error.message
-  );
-
-  res.status(error.status || 500).json({
-    [action]: false,
-    error:
-      error.message ||
-      'Payment operation failed.'
-  });
-}
-
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'online',
-    service: 'PiCivic Legacy Pi Payment API',
-    financialOperationsEnabled:
-      Boolean(PI_API_KEY),
-    paymentApiKeyConfigured:
-      Boolean(PI_API_KEY),
-    storageMode: 'in-memory',
-    network: NETWORK,
-    payoutsEnabled: payoutsEnabled(),
-    pilotAutoRefund: PILOT_AUTO_REFUND,
-    settlement:
-      'User-to-app payments settle to the app wallet registered in the Pi Developer Portal; ' +
-      'release to project recipients is a separate, documented disbursement.',
-    projectCatalogSize:
-      projectCatalog.size,
-    timestamp:
-      new Date().toISOString()
-  });
+/* ---------- routes ---------- */
+app.get('/', (req, res) => {
+  res.status(200).json({ status: 'online', service: 'PiCivic Legacy Mainnet Payment API', timestamp: new Date().toISOString() });
 });
 
-/*
-  POST /api/verify
-  Authorization: Bearer <Pi accessToken>
-  -> asks the Pi Platform (GET /v2/me) who the token belongs to
-  -> { verified: true, uid, username }
-*/
 app.post('/api/verify', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-
-  const user =
-    await requirePiUser(
-      req,
-      res
-    );
-
-  if (!user) return;
-
-  res.status(200).json({
-    verified: true,
-    uid: user.uid,
-    username: user.username
-  });
+  const token = bearerToken(req);
+  if (!token) return res.status(401).json({ verified: false, error: 'Missing Bearer accessToken' });
+  try {
+    const me = await verifyPioneer(token);
+    return res.status(200).json({ verified: true, uid: me.uid, username: me.username });
+  } catch (error) {
+    console.error('[VERIFY ERROR]', errDetail(error));
+    return res.status(401).json({ verified: false, error: 'Invalid Pioneer session token' });
+  }
 });
 
 app.post('/api/payments/approve', async (req, res) => {
-  const user =
-    await requirePiUser(
-      req,
-      res
-    );
-
-  if (!user) return;
-
-  const paymentId =
-    typeof req.body?.paymentId === 'string'
-      ? req.body.paymentId.trim()
-      : '';
-
-  const requestedProjectId =
-    typeof req.body?.projectId === 'string'
-      ? req.body.projectId.trim()
-      : '';
-
-  if (
-    !paymentId ||
-    paymentId.length > 150
-  ) {
-    return res.status(400).json({
-      approved: false,
-      error:
-        'A valid paymentId is required.'
-    });
-  }
-
-  if (PILOT_AUTO_REFUND && !payoutsEnabled()) {
-    return res.status(503).json({
-      approved: false,
-      error:
-        'The pilot return wallet is not ready yet, so new contributions are paused. Please try again later.'
-    });
-  }
-
+  const { paymentId, projectId } = req.body || {};
+  if (!paymentId) return res.status(400).json({ approved: false, error: 'Missing paymentId' });
+  const token = bearerToken(req);
+  if (!token) return res.status(401).json({ approved: false, error: 'Missing Bearer accessToken' });
   try {
-    const result =
-      await withPaymentLock(
-        paymentId,
-        async () => {
-          const existing =
-            paymentRecords.get(paymentId);
-
-          if (
-            existing &&
-            (
-              existing.status ===
-                'approved' ||
-              existing.status ===
-                'completed'
-            )
-          ) {
-            if (
-              existing.uid !== user.uid ||
-              (
-                requestedProjectId &&
-                existing.projectId !==
-                  requestedProjectId
-              )
-            ) {
-              const error = new Error(
-                'Payment does not belong to this Pioneer or project.'
-              );
-              error.status = 403;
-              throw error;
-            }
-
-            return {
-              duplicate: true
-            };
-          }
-
-          const payment =
-            await fetchPayment(
-              paymentId
-            );
-
-          const {
-            details,
-            project
-          } = validatePayment(
-            payment,
-            user,
-            requestedProjectId,
-            paymentId
-          );
-
-          const record =
-            reservePayment(
-              details,
-              project
-            );
-
-          try {
-            if (
-              !paymentStatus(
-                payment,
-                'developer_approved'
-              ) &&
-              !paymentStatus(
-                payment,
-                'developer_completed'
-              )
-            ) {
-              await callPiApi(
-                'POST',
-                `/payments/${encodeURIComponent(paymentId)}/approve`,
-                {}
-              );
-            }
-
-            record.status =
-              'approved';
-
-            return {
-              duplicate: false
-            };
-          } catch (error) {
-            paymentRecords.delete(
-              paymentId
-            );
-            throw error;
-          }
-        }
-      );
-
-    res.status(200).json({
-      approved: true,
-      duplicate:
-        result.duplicate === true
-    });
-  } catch (error) {
-    respondPaymentError(
-      res,
-      error,
-      'approved'
-    );
-  }
+    const me = await verifyPioneer(token);
+    const payment = await getPayment(paymentId);
+    validatePayment(payment, { uid: me.uid, projectId });
+    if (approvedIds.has(paymentId) || (payment.status && payment.status.developer_approved)) {
+      return res.status(200).json({ approved: true, duplicate: true });
+    }
+    await piPost('/payments/' + encodeURIComponent(paymentId) + '/approve', {});
+    approvedIds.add(paymentId);
+    console.log('[APPROVED]', paymentId);
+    return res.status(200).json({ approved: true });
+  } catch (error) { return sendError(res, 'APPROVE ERROR', error, 'approved'); }
 });
 
 app.post('/api/payments/complete', async (req, res) => {
-  const user =
-    await requirePiUser(
-      req,
-      res
-    );
-
-  if (!user) return;
-
-  const paymentId =
-    typeof req.body?.paymentId === 'string'
-      ? req.body.paymentId.trim()
-      : '';
-
-  const txid =
-    typeof req.body?.txid === 'string'
-      ? req.body.txid.trim()
-      : '';
-
-  const projectId =
-    typeof req.body?.projectId === 'string'
-      ? req.body.projectId.trim()
-      : '';
-
-  if (
-    !paymentId ||
-    paymentId.length > 150 ||
-    !txid ||
-    txid.length > 200
-  ) {
-    return res.status(400).json({
-      completed: false,
-      error:
-        'A valid paymentId and txid are required.'
-    });
-  }
-
+  const { paymentId, txid, projectId } = req.body || {};
+  if (!paymentId) return res.status(400).json({ completed: false, error: 'Missing paymentId' });
+  const token = bearerToken(req);
+  if (!token) return res.status(401).json({ completed: false, error: 'Missing Bearer accessToken' });
   try {
-    const result =
-      await withPaymentLock(
-        paymentId,
-        async () =>
-          finishPayment(
-            paymentId,
-            txid,
-            user,
-            projectId
-          )
-      );
-
-    if (result.pending) {
-      return res.status(202).json({
-        completed: false,
-        pending: true,
-        message:
-          result.message
-      });
+    const me = await verifyPioneer(token);
+    if (completed.has(paymentId)) {
+      const prev = completed.get(paymentId);
+      if (prev.uid !== me.uid) { const e = new Error('Payment does not belong to the authenticated Pioneer'); e.status = 403; throw e; }
+      return res.status(200).json({ completed: true, duplicate: true, payment: prev });
     }
-
-    const record =
-      result.record;
-
-    res.status(200).json({
-      completed: true,
-      duplicate:
-        result.duplicate === true,
-      txid:
-        record.txid,
-      payment: {
-        identifier:
-          record.identifier,
-        uid:
-          record.uid,
-        projectId:
-          record.projectId,
-        amount:
-          record.amount,
-        txid:
-          record.txid,
-        developerCompleted:
-          true,
-        pilot:
-          record.pilot === true
-      }
-    });
-  } catch (error) {
-    respondPaymentError(
-      res,
-      error,
-      'completed'
-    );
-  }
+    const payment = await getPayment(paymentId);
+    validatePayment(payment, { uid: me.uid, projectId, skipTotals: true });
+    const norm = await completeValidated(payment, txid);
+    return res.status(200).json({ completed: true, payment: norm });
+  } catch (error) { return sendError(res, 'COMPLETE ERROR', error, 'completed'); }
 });
 
+// Called by the Pi SDK during authentication. Only the payment identifier is trusted: the real payment is re-read from Pi.
 app.post('/api/payments/incomplete', async (req, res) => {
-  const user =
-    await requirePiUser(
-      req,
-      res
-    );
-
-  if (!user) return;
-
-  const paymentId =
-    typeof req.body?.paymentId === 'string'
-      ? req.body.paymentId.trim()
-      : '';
-
-  if (
-    !paymentId ||
-    paymentId.length > 150
-  ) {
-    return res.status(400).json({
-      completed: false,
-      error:
-        'A valid paymentId is required.'
-    });
-  }
-
+  const { paymentId } = req.body || {};
+  if (!paymentId) return res.status(400).json({ completed: false, error: 'Missing paymentId' });
   try {
-    const result =
-      await withPaymentLock(
-        paymentId,
-        async () =>
-          finishPayment(
-            paymentId,
-            '',
-            user
-          )
-      );
-
-    if (result.pending) {
-      return res.status(200).json({
-        completed: false,
-        pending: true,
-        message:
-          result.message
-      });
+    const payment = await getPayment(paymentId);
+    if (completed.has(paymentId)) return res.status(200).json({ completed: true, duplicate: true, payment: completed.get(paymentId) });
+    if (payment.status && (payment.status.cancelled || payment.status.user_cancelled)) {
+      return res.status(200).json({ completed: false, pending: false, message: 'Payment was cancelled.' });
     }
-
-    const record =
-      result.record;
-
-    res.status(200).json({
-      completed: true,
-      duplicate:
-        result.duplicate === true,
-      payment: {
-        identifier:
-          record.identifier,
-        uid:
-          record.uid,
-        projectId:
-          record.projectId,
-        amount:
-          record.amount,
-        txid:
-          record.txid,
-        developerCompleted:
-          true,
-        pilot:
-          record.pilot === true
-      }
-    });
-  } catch (error) {
-    respondPaymentError(
-      res,
-      error,
-      'completed'
-    );
-  }
+    const txid = payment.transaction && payment.transaction.txid;
+    if (!txid) {
+      // Never cancel automatically: the transaction id may simply not exist yet.
+      return res.status(200).json({ completed: false, pending: true, message: 'Waiting for the blockchain transaction id.' });
+    }
+    const norm = await completeValidated(payment, txid);
+    return res.status(200).json({ completed: true, payment: norm });
+  } catch (error) { return sendError(res, 'INCOMPLETE ERROR', error, 'completed'); }
 });
 
-/* ======================================================================
-   OUTGOING WALLET (App-to-User, A2U)
-   ----------------------------------------------------------------------
-   Incoming: Pioneer -> app wallet   (the /api/payments/* routes above)
-   Outgoing: app wallet -> Pioneer   (this section)
-
-   Flow for every payout (Pi Platform A2U):
-     1. POST /v2/payments            (server API key)  -> payment identifier + recipient address
-     2. Build, sign (wallet seed) and submit the blockchain transaction
-     3. POST /v2/payments/{id}/complete with the txid
-   The Pi blockchain accepts one A2U transaction at a time from the app
-   wallet, so every payout goes through a single serial queue.
-   ====================================================================== */
-const payoutRecords = new Map();
-const knownUsers = new Map();
-let payoutQueue = Promise.resolve();
-let stellarChecked = false;
-let stellarLib = null;
-
-function stellarLibrary() {
-  if (stellarLib || stellarChecked) return stellarLib;
-  stellarChecked = true;
-
-  for (const name of ['@stellar/stellar-sdk', 'stellar-sdk']) {
-    try {
-      stellarLib = require(name);
-      break;
-    } catch (error) {
-      stellarLib = null;
-    }
-  }
-
-  if (!stellarLib) {
-    console.warn(
-      '[A2U] No Stellar package installed. Add "stellar-sdk" to package.json to enable outgoing payments.'
-    );
-  }
-
-  return stellarLib;
-}
-
-function walletPublicKey() {
-  const sdk = stellarLibrary();
-  if (!sdk || !PI_WALLET_SEED) return null;
-
-  try {
-    return sdk.Keypair.fromSecret(PI_WALLET_SEED).publicKey();
-  } catch (error) {
-    return null;
-  }
-}
-
-function payoutsEnabled() {
-  return Boolean(PI_API_KEY && PI_WALLET_SEED && walletPublicKey());
-}
-
-function isAdminUser(user) {
-  return Boolean(
-    user &&
-    ADMIN_USERNAMES.includes(
-      String(user.username || '').toLowerCase()
-    )
-  );
-}
-
-function rememberUser(user) {
-  if (!user || !user.uid) return;
-
-  knownUsers.set(user.uid, {
-    uid: user.uid,
-    username: user.username,
-    lastSeen: Date.now()
-  });
-
-  if (knownUsers.size > 5000) {
-    const oldest = knownUsers.keys().next().value;
-    knownUsers.delete(oldest);
-  }
-}
-
-function utcDay(ts) {
-  return new Date(ts || Date.now()).toISOString().slice(0, 10);
-}
-
-function auditPayout(event, record) {
-  console.log('[A2U]', JSON.stringify({
-    event,
-    id: record.id,
-    kind: record.kind,
-    uid: record.uid,
-    amount: record.amount,
-    status: record.status,
-    txid: record.txid || null,
-    by: record.requestedBy,
-    at: new Date().toISOString()
-  }));
-}
-
-function shortError(error) {
-  const codes =
-    error &&
-    error.response &&
-    error.response.data &&
-    error.response.data.extras &&
-    error.response.data.extras.result_codes;
-
-  const text = codes
-    ? JSON.stringify(codes)
-    : (error && error.message) || 'Payout failed.';
-
-  return String(text).slice(0, 240);
-}
-
-function publicPayout(record) {
-  return {
-    id: record.id,
-    kind: record.kind,
-    amount: record.amount,
-    memo: record.memo,
-    status: record.status,
-    txid: record.txid || null,
-    createdAt: record.createdAt,
-    completedAt: record.completedAt || null
-  };
-}
-
-function adminPayout(record) {
-  return Object.assign(publicPayout(record), {
-    uid: record.uid,
-    username: record.username || null,
-    requestedBy: record.requestedBy,
-    relatedPaymentId: record.relatedPaymentId || null,
-    attempts: record.attempts,
-    error: record.error || null
-  });
-}
-
-function enqueuePayout(job) {
-  const run = payoutQueue.catch(() => {}).then(job);
-  payoutQueue = run.catch(() => {});
-  return run;
-}
-
-/*
-  Before a new A2U payment can be created, Pi requires any unfinished
-  server payment to be completed (it has a txid) or cancelled (it has none).
-*/
-async function settleIncompleteServerPayments() {
-  let list = [];
-
-  try {
-    const response = await callPiApi(
-      'GET',
-      '/payments/incomplete_server_payments'
-    );
-    list =
-      (response.data && response.data.incomplete_server_payments) || [];
-  } catch (error) {
-    return;
-  }
-
-  for (const payment of list) {
-    const id = payment && payment.identifier;
-    if (!id) continue;
-
-    const txid =
-      payment.transaction && payment.transaction.txid;
-
-    try {
-      if (txid) {
-        await callPiApi(
-          'POST',
-          `/payments/${encodeURIComponent(id)}/complete`,
-          { txid }
-        );
-      } else {
-        await callPiApi(
-          'POST',
-          `/payments/${encodeURIComponent(id)}/cancel`,
-          {}
-        );
-      }
-    } catch (error) {
-      console.error('[A2U] could not settle incomplete payment', id);
-    }
-  }
-}
-
-async function runPayout(record) {
-  record.status = 'sending';
-  record.attempts += 1;
-  record.error = null;
-  auditPayout('sending', record);
-
-  try {
-    if (!payoutsEnabled()) {
-      const error = new Error(
-        'Outgoing wallet is not configured on the server (PI_API_KEY, PI_WALLET_SEED and the Stellar package are required).'
-      );
-      error.notSent = true;
-      throw error;
-    }
-
-    const sdk = stellarLibrary();
-    const keypair = sdk.Keypair.fromSecret(PI_WALLET_SEED);
-
-    if (!record.txid) {
-      await settleIncompleteServerPayments();
-
-      const created = (await callPiApi(
-        'POST',
-        '/payments',
-        {
-          payment: {
-            amount: r7(record.amount),
-            memo: record.memo,
-            metadata: {
-              kind: record.kind,
-              payoutId: record.id,
-              v: 2
-            },
-            uid: record.uid
-          }
-        }
-      )).data;
-
-      const identifier = created && created.identifier;
-      const destination =
-        created && (created.to_address || created.recipient);
-
-      if (!identifier || !destination) {
-        const error = new Error(
-          'Pi Platform did not return a payment identifier and recipient address.'
-        );
-        error.notSent = true;
-        throw error;
-      }
-
-      record.paymentIdentifier = identifier;
-
-      try {
-        const ServerClass =
-          (sdk.Horizon && sdk.Horizon.Server) || sdk.Server;
-        const horizon = new ServerClass(PI_HORIZON_URL);
-        const account = await horizon.loadAccount(
-          keypair.publicKey()
-        );
-        const baseFee = await horizon.fetchBaseFee();
-        const timebounds = await horizon.fetchTimebounds(180);
-
-        const transaction = new sdk.TransactionBuilder(account, {
-          fee: String(baseFee),
-          networkPassphrase: PI_NETWORK_PASSPHRASE,
-          timebounds
-        })
-          .addOperation(
-            sdk.Operation.payment({
-              destination,
-              asset: sdk.Asset.native(),
-              amount: r7(record.amount).toFixed(7)
-            })
-          )
-          .addMemo(sdk.Memo.text(identifier))
-          .build();
-
-        transaction.sign(keypair);
-
-        const result = await horizon.submitTransaction(transaction);
-        record.txid = result.id || result.hash;
-      } catch (error) {
-        /*
-          Horizon answered with a rejection -> nothing was sent: cancel the Pi
-          payment so the payout can be retried safely.
-          No answer at all (timeout/network) -> the transaction MAY have been
-          sent, so we never retry or cancel automatically: needs_review.
-        */
-        if (error && error.response) {
-          try {
-            await callPiApi(
-              'POST',
-              `/payments/${encodeURIComponent(identifier)}/cancel`,
-              {}
-            );
-          } catch (cancelError) {
-            console.error('[A2U] cancel after rejection failed');
-          }
-          record.paymentIdentifier = null;
-          error.notSent = true;
-        } else {
-          error.uncertain = true;
-        }
-        throw error;
-      }
-    }
-
-    await callPiApi(
-      'POST',
-      `/payments/${encodeURIComponent(record.paymentIdentifier)}/complete`,
-      { txid: record.txid }
-    );
-
-    record.status = 'completed';
-    record.completedAt = Date.now();
-    auditPayout('completed', record);
-  } catch (error) {
-    record.error = shortError(error);
-
-    if (record.txid) record.status = 'needs_completion';
-    else if (error && error.uncertain) record.status = 'needs_review';
-    else record.status = 'failed';
-
-    auditPayout(record.status, record);
-  }
-
-  return record;
-}
-
-function requestPayout(options) {
-  const uid = String(options.uid || '').trim();
-  const amount = r7(Number(options.amount));
-  const kind = options.kind === 'pilot-refund' ? 'pilot-refund' : 'bonus';
-
-  if (!uid || uid.length > 100) {
-    const error = new Error('A valid recipient uid is required.');
-    error.status = 400;
-    throw error;
-  }
-
-  if (!Number.isFinite(amount) || amount < MIN_PAYOUT_PI) {
-    const error = new Error(
-      `Amount must be at least ${MIN_PAYOUT_PI} Pi.`
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  if (kind === 'bonus') {
-    if (amount > MAX_PAYOUT_PI + 1e-9) {
-      const error = new Error(
-        `Amount is above the maximum single payout (${MAX_PAYOUT_PI} Pi).`
-      );
-      error.status = 400;
-      throw error;
-    }
-
-    const today = utcDay();
-    let sentToday = 0;
-
-    for (const record of payoutRecords.values()) {
-      if (
-        record.kind === 'bonus' &&
-        record.status !== 'failed' &&
-        utcDay(record.createdAt) === today
-      ) {
-        sentToday += record.amount;
-      }
-    }
-
-    if (sentToday + amount > DAILY_PAYOUT_CAP_PI + 1e-9) {
-      const error = new Error(
-        `Daily payout limit reached (${DAILY_PAYOUT_CAP_PI} Pi per UTC day).`
-      );
-      error.status = 429;
-      throw error;
-    }
-  }
-
-  if (kind === 'pilot-refund' && options.relatedPaymentId) {
-    for (const record of payoutRecords.values()) {
-      if (
-        record.kind === 'pilot-refund' &&
-        record.relatedPaymentId === options.relatedPaymentId &&
-        record.status !== 'failed'
-      ) {
-        return { record, done: Promise.resolve(record) };
-      }
-    }
-  }
-
-  const record = {
-    id: 'po_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-    kind,
-    uid,
-    username: options.username || null,
-    amount,
-    memo: String(options.memo || 'PiCivic Legacy payout').slice(0, 100),
-    relatedPaymentId: options.relatedPaymentId || null,
-    requestedBy: options.requestedBy || 'system',
-    status: 'queued',
-    txid: null,
-    paymentIdentifier: null,
-    attempts: 0,
-    error: null,
-    createdAt: Date.now(),
-    completedAt: null
-  };
-
-  payoutRecords.set(record.id, record);
-  auditPayout('queued', record);
-
-  const done = enqueuePayout(() => runPayout(record));
-  done.catch(() => {});
-
-  return { record, done };
-}
-
-function queuePilotRefund(paymentRecord) {
-  try {
-    const known = knownUsers.get(paymentRecord.uid);
-
-    requestPayout({
-      uid: paymentRecord.uid,
-      username: known && known.username,
-      amount: paymentRecord.amount,
-      kind: 'pilot-refund',
-      memo: `PiCivic Legacy pilot-phase return (${paymentRecord.projectId})`,
-      relatedPaymentId: paymentRecord.identifier,
-      requestedBy: 'system'
-    });
-  } catch (error) {
-    console.error('[A2U] pilot return could not be queued:', error.message);
-  }
-}
-
-async function walletBalance() {
-  try {
-    const sdk = stellarLibrary();
-    const publicKey = walletPublicKey();
-    if (!sdk || !publicKey) return null;
-
-    const ServerClass =
-      (sdk.Horizon && sdk.Horizon.Server) || sdk.Server;
-    const account = await new ServerClass(PI_HORIZON_URL)
-      .loadAccount(publicKey);
-    const native = (account.balances || [])
-      .find(item => item.asset_type === 'native');
-
-    return native ? Number(native.balance) : null;
-  } catch (error) {
-    return null;
-  }
-}
-
-app.get('/api/config', (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  res.status(200).json({
-    network: NETWORK,
-    pilotAutoRefund: PILOT_AUTO_REFUND,
-    payoutsEnabled: payoutsEnabled(),
-    maxPayoutPi: MAX_PAYOUT_PI
-  });
-});
-
-/* Any signed-in Pioneer: payouts that were sent to THEM. */
-app.get('/api/payouts/mine', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-
-  const user = await requirePiUser(req, res);
-  if (!user) return;
-
-  const mine = Array.from(payoutRecords.values())
-    .filter(record => record.uid === user.uid)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 50)
-    .map(publicPayout);
-
-  res.status(200).json({ payouts: mine });
-});
-
-/* Operator console status. Non-operators simply get { admin: false }. */
-app.post('/api/admin/status', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-
-  const user = await requirePiUser(req, res);
-  if (!user) return;
-
-  if (!isAdminUser(user)) {
-    return res.status(200).json({ admin: false });
-  }
-
-  const recent = Array.from(payoutRecords.values())
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 30)
-    .map(adminPayout);
-
-  const users = Array.from(knownUsers.values())
-    .sort((a, b) => b.lastSeen - a.lastSeen)
-    .slice(0, 200)
-    .map(item => ({ uid: item.uid, username: item.username }));
-
-  res.status(200).json({
-    admin: true,
-    payoutsEnabled: payoutsEnabled(),
-    pilotAutoRefund: PILOT_AUTO_REFUND,
-    maxPayoutPi: MAX_PAYOUT_PI,
-    dailyCapPi: DAILY_PAYOUT_CAP_PI,
-    walletPublicKey: walletPublicKey(),
-    walletBalance: await walletBalance(),
-    users,
-    payouts: recent
-  });
-});
-
-/* Operator sends Pi from the app wallet to one Pioneer. */
-app.post('/api/admin/payout', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-
-  const admin = await requirePiUser(req, res);
-  if (!admin) return;
-
-  if (!isAdminUser(admin)) {
-    return res.status(403).json({
-      sent: false,
-      error: 'Operator access only.'
-    });
-  }
-
-  if (!payoutsEnabled()) {
-    return res.status(503).json({
-      sent: false,
-      error:
-        'Outgoing wallet is not ready: set PI_API_KEY and PI_WALLET_SEED on the server and install the Stellar package.'
-    });
-  }
-
-  const uid =
-    typeof req.body?.uid === 'string'
-      ? req.body.uid.trim()
-      : '';
-  const memo =
-    typeof req.body?.memo === 'string'
-      ? req.body.memo.trim()
-      : '';
-
-  try {
-    const known = knownUsers.get(uid);
-
-    const { record, done } = requestPayout({
-      uid,
-      username: known && known.username,
-      amount: req.body && req.body.amount,
-      kind: 'bonus',
-      memo: memo || 'PiCivic Legacy bonus',
-      requestedBy: admin.username
-    });
-
-    await done;
-
-    res.status(record.status === 'completed' ? 200 : 502).json({
-      sent: record.status === 'completed',
-      payout: adminPayout(record),
-      error: record.status === 'completed' ? undefined : record.error
-    });
-  } catch (error) {
-    console.error('[A2U PAYOUT]', error.message);
-    res.status(error.status || 500).json({
-      sent: false,
-      error: error.message || 'Payout failed.'
-    });
-  }
-});
-
-/* Operator retries a payout that failed before sending, or only needs its final "complete". */
-app.post('/api/admin/payout/retry', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-
-  const admin = await requirePiUser(req, res);
-  if (!admin) return;
-
-  if (!isAdminUser(admin)) {
-    return res.status(403).json({
-      sent: false,
-      error: 'Operator access only.'
-    });
-  }
-
-  const id =
-    typeof req.body?.id === 'string'
-      ? req.body.id.trim()
-      : '';
-  const record = payoutRecords.get(id);
-
-  if (!record) {
-    return res.status(404).json({ sent: false, error: 'Payout not found.' });
-  }
-
-  if (
-    record.status !== 'failed' &&
-    record.status !== 'needs_completion'
-  ) {
-    return res.status(409).json({
-      sent: false,
-      error:
-        'Only failed or needs_completion payouts can be retried. A needs_review payout must be checked in the app wallet first.'
-    });
-  }
-
-  const done = enqueuePayout(() => runPayout(record));
-  await done.catch(() => {});
-
-  res.status(record.status === 'completed' ? 200 : 502).json({
-    sent: record.status === 'completed',
-    payout: adminPayout(record)
-  });
-});
-
-app.use(express.static(__dirname));
-
-app.get('*', (req, res) => {
-  if (req.path.startsWith('/api/')) {
-    return res.status(404).json({
-      error:
-        'API endpoint not found.'
-    });
-  }
-
-  return res.sendFile(
-    path.join(
-      __dirname,
-      'index.html'
-    )
-  );
-});
-
-process.on('unhandledRejection', reason => {
-  console.error(
-    '[UNHANDLED REJECTION]',
-    reason && reason.message ? reason.message : reason
-  );
-});
-
-const PORT =
-  process.env.PORT ||
-  3000;
-
+const PORT = process.env.PORT || 3000;
 if (require.main === module) {
-  app.listen(
-    PORT,
-    '0.0.0.0',
-    () => {
-      console.log(
-        `PiCivic Legacy Server listening on port ${PORT} ` +
-        `(network: ${NETWORK}; Pi API: ${PI_API_BASE}; storage: in-memory)`
-      );
-    }
-  );
+  app.listen(PORT, '0.0.0.0', () => console.log('PiCivic Legacy backend listening on port ' + PORT));
 }
-
-module.exports = {
-  app,
-  NETWORK,
-  PI_API_BASE,
-  ALLOWED_ORIGINS,
-  projectCatalog,
-  paymentRecords,
-  payoutRecords,
-  requestPayout
-};
+module.exports = { app, PROJECT_CATALOG, validatePayment, _state: { completed, projectTotals, userTotals } };
