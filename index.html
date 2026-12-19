@@ -620,7 +620,8 @@
         <h3>3. Mainnet and Demo</h3>
         <ul>
           <li><strong>Pi Mainnet (Live):</strong> Available on the official application and inside Pi Browser. Real Pi authentication and real Pi payments; a payment is recorded only after the server confirms its completion with the Pi Platform.</li>
-          <li><strong>Web Demo:</strong> Everything is simulated. Demo balances, rewards and dividends are not real Pi and cannot be withdrawn. Testnet is not supported.</li>
+          <li><strong>Web Demo:</strong> Everything is simulated. Demo balances, rewards and dividends are not real Pi and cannot be withdrawn.</li>
+          <li><strong>Pi Testnet (test application):</strong> a separate test application with its own server, used only for testing payments and App-to-User payouts with test-Pi. Test-Pi has no value. The Mainnet application is unaffected.</li>
         </ul>
 
         <h3>4. Important limits</h3>
@@ -728,7 +729,10 @@
 
 /* =====================================================================
    PiCivic Legacy — Citizen Inclusion to Finance & Generational Wealth
-   Environments: MAINNET (real Pi) and DEMO (simulated). Testnet is DISABLED.
+   Environments: MAINNET (real Pi) and DEMO (simulated).
+   The SAME file also runs the separate TESTNET test application: it is chosen ONLY by the
+   page host (TESTNET_HOSTS below), uses Pi.init sandbox:true and its own backend. The former
+   Netlify Testnet host stays blocked. Pi Testnet uses test-Pi with no real value.
 
    IMPORTANT (server contract): the Render server (server.js) must own the
    authoritative project catalog and re-verify EVERY payment from the Pi
@@ -751,7 +755,14 @@ const HOST_DEV_PORTAL = "apppiciviclegacy0989.pinet.com";            // Pi Devel
 const HOST_APP_STUDIO = "apppiciviclegacy0618.pinet.com";            // Pi App Studio converted app
 const HOST_GITHUB = "dusengimana.github.io";                         // GitHub Pages frontend
 const HOST_RENDER = "dusengimana-github-io.onrender.com";            // Render backend + web host
-const PAYMENT_BACKEND_URL = "https://dusengimana-github-io.onrender.com";
+const MAINNET_BACKEND_URL = "https://dusengimana-github-io.onrender.com";
+const TESTNET_BACKEND_URL = "https://picivic-testnet-backend.onrender.com";
+/* Pi Testnet test application (separate Developer Portal app + separate backend + separate API key). */
+const TESTNET_HOSTS = ["picivic-testnet.github.io"];
+const IS_TESTNET_APP = TESTNET_HOSTS.indexOf((window.location.hostname || "").toLowerCase()) >= 0;
+const NET_NAME = IS_TESTNET_APP ? "Pi Testnet" : "Pi Mainnet";
+const NET_UPPER = IS_TESTNET_APP ? "TESTNET" : "MAINNET";
+const PAYMENT_BACKEND_URL = IS_TESTNET_APP ? TESTNET_BACKEND_URL : MAINNET_BACKEND_URL;
 const MAINNET_APP_URL = "https://apppiciviclegacy0618.pinet.com";
 const MAINNET_DEVPORTAL_URL = "https://apppiciviclegacy0989.pinet.com";
 const MAINNET_FRONTEND_URL = "https://dusengimana.github.io/";
@@ -775,7 +786,7 @@ let piInitDone = false;
 let sdkState = "idle"; // idle | loading | ready | error
 let sdkPromise = null;
 
-let runtimeEnv = "DEMO"; // MAINNET | DEMO | DISABLED   (never TESTNET)
+let runtimeEnv = "DEMO"; // MAINNET | DEMO | DISABLED. "MAINNET" means "live Pi": on the Testnet host it is the Pi Testnet (IS_TESTNET_APP).
 let sessionToken = null;
 let verifiedUser = null;
 let piAccessToken = null; // memory only — never written to any storage
@@ -989,7 +1000,7 @@ function updateSessionUI() {
     $("userSub").textContent = `Default country view (device): ${activeCountry}`;
     return;
   }
-  const state = u.demo ? "Web Demo — simulated" : (u.serverVerified ? "MAINNET • verified" : "MAINNET • verifying…");
+  const state = u.demo ? "Web Demo — simulated" : (u.serverVerified ? NET_UPPER + " • verified" : NET_UPPER + " • verifying…");
   $("userDisplay").textContent = `@${u.username} (${state})`;
   $("authBtn").textContent = `@${u.username}`;
   $("logoutBtn").style.display = "inline-block";
@@ -1174,7 +1185,7 @@ function detectEnvironment() {
   const isFormerTestnet =
     FORMER_TESTNET_HOSTS.indexOf(host) >= 0 ||
     (host === "dusengimana.github.io" && path.startsWith("/picivic_heritage"));
-  const isMainnetOrigin = MAINNET_HOSTS.indexOf(host) >= 0 || /\.pinet\.com$/.test(host);
+  const isMainnetOrigin = MAINNET_HOSTS.indexOf(host) >= 0 || /\.pinet\.com$/.test(host) || IS_TESTNET_APP;
 
   if (isFormerTestnet) runtimeEnv = "DISABLED";
   // Inside Pi Browser the app is ALWAYS Mainnet — it never falls back to Demo.
@@ -1182,7 +1193,8 @@ function detectEnvironment() {
   else runtimeEnv = "DEMO";
 
   if (badge) {
-    if (runtimeEnv === "MAINNET") { badge.className = "env-badge env-mainnet"; badge.textContent = "Environment: Pi Mainnet (Live)"; }
+    if (runtimeEnv === "MAINNET" && IS_TESTNET_APP) { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Pi Testnet (Sandbox • test-Pi, no real value)"; }
+    else if (runtimeEnv === "MAINNET") { badge.className = "env-badge env-mainnet"; badge.textContent = "Environment: Pi Mainnet (Live)"; }
     else if (runtimeEnv === "DISABLED") { badge.className = "env-badge env-testnet"; badge.textContent = "Environment: Testnet Disabled"; }
     else { badge.className = "env-badge env-demo"; badge.textContent = "Environment: Web Demo Mode (simulated)"; }
   }
@@ -1244,7 +1256,7 @@ function ensurePiSdk(force) {
 function initPiSdk() {
   if (piInitDone || !window.Pi || runtimeEnv !== "MAINNET") return;
   try {
-    window.Pi.init({ version: "2.0", sandbox: false });
+    window.Pi.init({ version: "2.0", sandbox: IS_TESTNET_APP });
     piInitDone = true;
   } catch (e) { console.error("Pi.init error", e); }
 }
@@ -1360,7 +1372,7 @@ function applyPilotNotice() {
 function renderPayouts() {
   const b = $("payoutsBody"); if (!b) return;
   const empty = (msg) => '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">' + msg + '</td></tr>';
-  if (!verifiedUser || verifiedUser.demo) { b.innerHTML = empty("Connect your Pi Wallet on Mainnet to see payouts sent to you."); return; }
+  if (!verifiedUser || verifiedUser.demo) { b.innerHTML = empty("Connect your Pi Wallet on " + (IS_TESTNET_APP ? "Testnet" : "Mainnet") + " to see payouts sent to you."); return; }
   b.innerHTML = myPayouts.length ? myPayouts.map(x => `
     <tr>
       <td>${escHtml(fmtTime(x.createdAt))}</td>
@@ -1588,7 +1600,7 @@ function updateDashboardNumbers() {
     const op = !!(a && a.status === "OPERATIONAL");
     const pctF = a ? Math.min(100, Math.floor((a.raised / a.target) * 100)) : 0;
     return `<tr>
-      <td><strong>${escHtml(p.title)}</strong> ${p.pilot ? '<span class="tag tag-gold">Pilot • Pi returned</span>' : (p.demo ? '<span class="tag tag-rose">Demo</span>' : '<span class="tag tag-blue">Mainnet</span>')}</td>
+      <td><strong>${escHtml(p.title)}</strong> ${p.pilot ? '<span class="tag tag-gold">Pilot • Pi returned</span>' : (p.demo ? '<span class="tag tag-rose">Demo</span>' : '<span class="tag tag-blue">' + (IS_TESTNET_APP ? "Testnet" : "Mainnet") + '</span>')}</td>
       <td>${op ? '<span class="tag tag-green">Operational • 100%</span>' : '<span class="tag tag-gold">Funding ' + pctF + '%</span>'}</td>
       <td class="num">${Number(p.staked).toFixed(2)}</td>
       <td class="num">${op ? a.apyPct.toFixed(1) + "%" : "—"}</td>
@@ -1751,7 +1763,7 @@ function renderAll() {
             <span class="tag">${escHtml(a.country)}</span><span class="tag">${escHtml(a.sector)}</span>
             <span class="tag tag-green">${Number(a.apyPct).toFixed(1)}% Est. Yield</span>
             <span class="tag tag-gold">Open Citizen Funding</span>
-            <span class="tag ${demo ? 'tag-rose' : 'tag-green'}">${demo ? "Demo • simulated" : "Pi Mainnet"}</span>
+            <span class="tag ${demo ? 'tag-rose' : 'tag-green'}">${demo ? "Demo • simulated" : NET_NAME}</span>
           </div>
           <h3>${escHtml(a.title)}</h3>
           <p>Minimum investment: <strong>${fmtPi(a.minStake)} Pi</strong> • Max per citizen (equity cap): <strong>${fmtPi(a.maxCap)} Pi</strong></p>
@@ -2100,7 +2112,8 @@ function buildDiagnostics(err) {
     "Page origin: " + window.location.origin,
     "Pi Browser user-agent: " + (isPiBrowserUA() ? "yes" : "no"),
     "window.Pi present: " + (window.Pi ? "yes" : "no"),
-    "Pi.init: " + (piInitDone ? "done (version 2.0, sandbox false)" : "not done"),
+    "Pi.init: " + (piInitDone ? "done (version 2.0, sandbox " + IS_TESTNET_APP + ")" : "not done"),
+    "Network: " + NET_NAME,
     "Opened inside a frame: " + (inFrame ? "yes" : "no"),
     "Scopes tried: " + (scopesTried.length ? scopesTried.join(" | ") : "none"),
     "Payment server: " + PAYMENT_BACKEND_URL,
@@ -2176,7 +2189,7 @@ function startBackgroundVerification(token, piUser) {
           markServerVerified();
           lastDiag = "";
           hideEnvHelp();
-          notify(`Pi identity verified by the Mainnet server as @${data.username}.`, "t-ok");
+          notify(`Pi identity verified by the ${IS_TESTNET_APP ? "Testnet" : "Mainnet"} server as @${data.username}.`, "t-ok");
           recoverQueuedIncompletePayments().then(applyRecoveredPayments).catch(() => {});
           return true;
         }
@@ -2258,7 +2271,7 @@ async function doSignIn() {
   const sdkOk = await ensurePiSdk();
   if (!sdkOk) {
     showEnvHelp("sdk");
-    notify("Mainnet SDK error: the Pi SDK could not be loaded. Retry, or open the app in Pi Browser.", "t-err");
+    notify(NET_NAME + " SDK error: the Pi SDK could not be loaded. Retry, or open the app in Pi Browser.", "t-err");
     return false;
   }
   initPiSdk();
@@ -2306,7 +2319,7 @@ function fillPayModal(keepAmount) {
   const a = currentAsset; if (!a) return;
   const info = assetInfo(a);
   const demo = effectiveEnv() === "DEMO";
-  $("modalModeTag").textContent = demo ? "Web Demo • simulated investment" : "Pi Mainnet • real Pi payment";
+  $("modalModeTag").textContent = demo ? "Web Demo • simulated investment" : (IS_TESTNET_APP ? "Pi Testnet • test-Pi payment (no real value)" : "Pi Mainnet • real Pi payment");
   $("mTitle").textContent = a.title;
   let who = "";
   if (verifiedUser) who = ` • Investing as: @${verifiedUser.username}${verifiedUser.demo ? " (Demo)" : ""}`;
@@ -2575,11 +2588,11 @@ async function completePayment(paymentId, txid, asset, amount) {
     openTab("t5");
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (p.pilot === true) {
-      notify(`Confirmed ${fmtPi(amount)} Pi on Pi Mainnet (pilot phase). The system is now sending the same amount back to your Pi wallet; watch “Pi sent to you by PiCivic Legacy” below.`, "t-ok");
+      notify(`Confirmed ${fmtPi(amount)} Pi on ${NET_NAME} (pilot phase). The system is now sending the same amount back to your Pi wallet; watch “Pi sent to you by PiCivic Legacy” below.`, "t-ok");
       setTimeout(refreshMyPayouts, 6000); setTimeout(refreshMyPayouts, 20000); setTimeout(refreshMyPayouts, 60000);
     } else notify(funded
-      ? `Confirmed ${fmtPi(amount)} Pi on Pi Mainnet. "${asset.title}" is now 100% funded: it left the open pool, its ad was removed, and it moved into your operational portfolio.`
-      : `Confirmed ${fmtPi(amount)} Pi contribution on Pi Mainnet (verified by the server). See your portfolio and ledger below.`, "t-ok");
+      ? `Confirmed ${fmtPi(amount)} Pi on ${NET_NAME}. "${asset.title}" is now 100% funded: it left the open pool, its ad was removed, and it moved into your operational portfolio.`
+      : `Confirmed ${fmtPi(amount)} Pi contribution on ${NET_NAME} (verified by the server). See your portfolio and ledger below.`, "t-ok");
   } catch (e) {
     console.error("Payment completion error:", e);
     notify("Payment completion error: " + netErr(e) + ". Do not pay again until this payment is checked.", "t-err");
@@ -2670,10 +2683,10 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   if (runtimeEnv === "MAINNET") {
     const ok = await ensurePiSdk();
-    if (ok) { initPiSdk(); console.log("[PiCivic] Mainnet Pi SDK initialized."); }
+    if (ok) { initPiSdk(); console.log("[PiCivic] " + NET_NAME + " SDK initialized."); }
     else {
       showEnvHelp("sdk");
-      notify("Pi Mainnet SDK is unavailable here. Open the app in Pi Browser, or retry.", "t-err");
+      notify(NET_NAME + " SDK is unavailable here. Open the app in Pi Browser, or retry.", "t-err");
     }
     wakeBackend().then(() => loadServerConfig()).catch(error => console.warn("[MAINNET BACKEND]", error));
   }
