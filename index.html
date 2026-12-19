@@ -323,7 +323,7 @@
           </div>
           <div class="field">
             <label for="regVoteDays">Public voting period (days)</label>
-            <input id="regVoteDays" type="number" min="1" max="30" step="1" value="7" />
+            <input id="regVoteDays" type="number" min="1" max="30" step="1" value="3" />
           </div>
           <div class="field">
             <label for="regAdTitle">Daily Broadcast Ad &mdash; Headline</label>
@@ -335,6 +335,7 @@
           </div>
         </div>
         <div class="form-hint">Anti-monopoly rule: the maximum cap per citizen cannot exceed 25% of the target, so at least 4 citizens co-own every project.</div>
+        <div class="form-hint">Honest status: registry entries are demonstration data stored in your browser and are <strong>not yet verified</strong> governments. Verification of authorities (KYB) is planned to be done server-side by the operator or Pi Core Team, never by a self-declared form. The default public voting period is 3 days (majority decides; a tie returns the line to the State).</div>
         <div>
           <button data-action="register" class="btn-gold">Publish Project + Ad to Budget Ballot</button>
         </div>
@@ -580,6 +581,16 @@
           <li>The app does not by itself grant legal ownership of public infrastructure; any rights depend on agreements and applicable law.</li>
         </ul>
 
+        <h3>5. Where your Pi goes, and what is live today</h3>
+        <ul>
+          <li><strong>Settlement:</strong> a Pi payment settles to the app wallet registered in the Pi Developer Portal. It is not sent directly to a ministry or treasury. Funds are intended to be released to a project recipient through a documented, auditable disbursement with milestone approvals.</li>
+          <li><strong>Principal is committed:</strong> contributed Pi cannot be withdrawn. Any income depends on real project revenue and a legal structure reviewed for each country. A non-redeemable, income-bearing contribution may be treated as an investment contract in some places.</li>
+          <li><strong>Live and verified:</strong> Pi sign-in with server identity check; server-verified payments (approve, complete, incomplete-payment recovery) with per-citizen caps and the 100% lock.</li>
+          <li><strong>Simulated (stored in your browser, not yet enforceable across users):</strong> budget votes, daily check-ins and ad pools, heirs, the recruitment shortlist and the country registry. Figures such as APY, vote tallies and investor counts are illustrative.</li>
+          <li><strong>Planned:</strong> a persistent database with server-side votes, check-ins and heirs; operator-managed verification of authorities; a verified public payroll roster; App-to-User dividend payouts; automated tests; and a legally reviewed pilot with a real partner.</li>
+          <li><strong>Sybil risk:</strong> a person with several Pi accounts could try to bypass votes and caps. Pi sign-in alone does not prove legal KYC status.</li>
+        </ul>
+
         <div style="padding-top:8px;">
           <a href="privacy.html" class="btn-gold">Read Full Privacy Policy &amp; Terms of Service &rarr;</a>
         </div>
@@ -616,6 +627,17 @@
       <div id="mDetails"></div>
       <div id="mBalances" class="bal-grid"></div>
       <div id="mLimits" class="limits"></div>
+      <div class="limits" id="riskBox" style="border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08);">
+        <strong style="color:#fcd34d;">Before you pay &mdash; please read</strong>
+        <div>&bull; <strong>Principal is committed to the project and cannot be withdrawn.</strong> You may receive an intended (not guaranteed) share of real project revenue, and you may register heirs.</div>
+        <div>&bull; Returns, yield and APY figures are estimates. Projects can be delayed, partly funded or cancelled. Only contribute what you can afford to lose.</div>
+        <div>&bull; Your payment goes to the app wallet registered in the Pi Developer Portal, not directly to a ministry or treasury. Release to the project is a separate, documented process.</div>
+        <div>&bull; You must be an adult in your country. Check the rules on digital assets that apply to you. See the <a href="privacy.html" style="color:#fbbf24;">Privacy Policy &amp; Terms</a>.</div>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;font-weight:700;color:#fff;margin-top:4px;">
+          <input type="checkbox" id="ackRisk" style="width:auto;margin-top:3px;" />
+          <span>I am an adult, and I understand that my principal cannot be withdrawn and that returns are not guaranteed.</span>
+        </label>
+      </div>
       <div class="field">
         <label for="piAmt">Your investment amount (Pi)</label>
         <input id="piAmt" type="number" inputmode="decimal" step="any" autocomplete="off" />
@@ -2194,6 +2216,7 @@ function openPayModal(id) {
   if (!a) return;
   currentAsset = a;
   fillPayModal(false);
+  const ack = $("ackRisk"); if (ack) ack.checked = false;   // the disclosure must be confirmed for every payment
   $("payModal").style.display = "flex";
   saveResume();
 }
@@ -2224,6 +2247,8 @@ async function confirmStake() {
   if (!asset) return;
   const v = validateAmount(asset, $("piAmt").value);
   if (!v.ok) { notify(v.error, "t-err"); updateAmountHint(); return; }
+  const ackBox = $("ackRisk");
+  if (ackBox && !ackBox.checked) { notify("Please read the notice above and tick the box to confirm you are an adult and understand that principal cannot be withdrawn and returns are not guaranteed.", "t-err"); return; }
   const amount = v.amount;   // validated against minStake / maxCap / remaining target
 
   if (effectiveEnv() === "DEMO") {
