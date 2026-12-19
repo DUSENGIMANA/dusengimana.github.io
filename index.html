@@ -443,6 +443,56 @@
         </div>
       </div>
 
+      <!-- Pi sent to the Pioneer by the app (outgoing wallet, A2U) -->
+      <div class="box" style="border-color: var(--blue);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <span class="eye" style="color:var(--blue);">Outgoing Wallet &bull; App-to-User</span>
+            <h3 style="font-size:16px;">Pi sent to you by PiCivic Legacy</h3>
+            <p style="font-size:12px;color:#cbd5e1;">Bonuses and pilot-phase returns sent from the app wallet to your Pi wallet appear here with their blockchain TxID.</p>
+          </div>
+          <button class="btn-sec" data-action="refreshPayouts">Refresh</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Type</th><th>Description</th><th class="num">Amount (Pi)</th><th>Status / TxID</th></tr></thead>
+            <tbody id="payoutsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Operator console (visible only to operators verified by the server) -->
+      <div id="adminBox" class="box" style="border-color: var(--rose); display:none;">
+        <span class="eye" style="color:#fda4af;">Operator only &bull; Outgoing Wallet</span>
+        <h3 style="font-size:16px;">Send Pi from the app wallet to a Pioneer</h3>
+        <p id="adminStatus" class="m-note"></p>
+        <div class="f-grid">
+          <div class="field">
+            <label for="adminUser">Pioneer (signed in to the app)</label>
+            <select id="adminUser"></select>
+          </div>
+          <div class="field">
+            <label for="adminUid">Or paste a Pi user ID (uid)</label>
+            <input id="adminUid" placeholder="optional" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="adminAmt">Amount (Pi)</label>
+            <input id="adminAmt" type="number" min="0.01" step="any" value="1" />
+          </div>
+          <div class="field">
+            <label for="adminMemo">Memo the Pioneer will see</label>
+            <input id="adminMemo" maxlength="100" placeholder="e.g., PiCivic Legacy daily bonus" />
+          </div>
+        </div>
+        <div><button id="adminPayBtn" class="btn-gold" data-action="adminPay">Send Pi now</button></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Type</th><th>Pioneer</th><th class="num">Amount (Pi)</th><th>Status</th><th></th></tr></thead>
+            <tbody id="adminPayoutsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Heritage breakdown (mirror) -->
       <div class="box" style="border-color: var(--gold);">
         <span class="eye">Generational Heritage Yield Breakdown</span>
@@ -629,13 +679,14 @@
       <div id="mLimits" class="limits"></div>
       <div class="limits" id="riskBox" style="border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08);">
         <strong style="color:#fcd34d;">Before you pay &mdash; please read</strong>
-        <div>&bull; <strong>Principal is committed to the project and cannot be withdrawn.</strong> You may receive an intended (not guaranteed) share of real project revenue, and you may register heirs.</div>
+        <div id="riskPrincipal">&bull; <strong>Principal is committed to the project and cannot be withdrawn.</strong> You may receive an intended (not guaranteed) share of real project revenue, and you may register heirs.</div>
+        <div id="riskPilot" style="display:none;">&bull; <strong>Pilot phase:</strong> the system will automatically send the <strong>same amount back to your Pi wallet</strong> from the app wallet (App-to-User payment), normally within minutes. Your participation is recorded and clearly marked as a pilot return in your ledger, and it is <strong>not counted as real project funding</strong>. In the real phase that follows, a contribution is committed and cannot be withdrawn; only yield could be paid out, and it is not guaranteed.</div>
         <div>&bull; Returns, yield and APY figures are estimates. Projects can be delayed, partly funded or cancelled. Only contribute what you can afford to lose.</div>
         <div>&bull; Your payment goes to the app wallet registered in the Pi Developer Portal, not directly to a ministry or treasury. Release to the project is a separate, documented process.</div>
         <div>&bull; You must be an adult in your country. Check the rules on digital assets that apply to you. See the <a href="privacy.html" style="color:#fbbf24;">Privacy Policy &amp; Terms</a>.</div>
         <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;font-weight:700;color:#fff;margin-top:4px;">
           <input type="checkbox" id="ackRisk" style="width:auto;margin-top:3px;" />
-          <span>I am an adult, and I understand that my principal cannot be withdrawn and that returns are not guaranteed.</span>
+          <span id="ackText">I am an adult, and I understand that my principal cannot be withdrawn and that returns are not guaranteed.</span>
         </label>
       </div>
       <div class="field">
@@ -742,6 +793,9 @@ let paymentsScope = true;       // false when only the username permission was g
 let lastDiag = "";              // connection diagnostics shown after a failed sign-in
 const incompletePaymentIds = new Set();
 let verifyPromise = null;       // background server verification in progress
+let serverConfig = { pilotAutoRefund: false, payoutsEnabled: false, maxPayoutPi: 0 };
+let myPayouts = [];
+let adminInfo = null;
 let scopesTried = [];           // scopes attempted during sign-in (diagnostics)
 
 /* ---------- tiny helpers ---------- */
@@ -976,10 +1030,12 @@ function markServerVerified() {
   verifiedUser.serverVerified = true;
   sessionToken = "pi-server-verified";
   updateSessionUI();
+  refreshMyPayouts(); refreshAdmin();
   if ($("payModal").style.display === "flex") fillPayModal(true);
 }
 
 function dropSession(message) {
+  adminInfo = null; myPayouts = [];
   piAccessToken = null; verifiedUser = null; sessionToken = null; homeCountry = null;
   bindPortfolio();
   activeCountry = resolveUserCountry(null);
@@ -1269,6 +1325,139 @@ function netErr(e) {
     ? "could not reach the server (it may still be waking up, CORS may not allow " + window.location.origin + ", or the request was blocked)"
     : m;
 }
+/* ---------- outgoing wallet (App-to-User) ---------- */
+function fmtTime(ts) { return new Date(ts).toLocaleString([], { dateStyle: "short", timeStyle: "short" }); }
+const PAYOUT_KIND = { "pilot-refund": "Pilot return", "bonus": "Bonus" };
+function payoutStatusText(x) {
+  if (x.status === "completed") return "Sent • TxID: " + String(x.txid || "").slice(0, 10) + "...";
+  if (x.status === "queued" || x.status === "sending") return "Sending…";
+  return "Pending operator review";
+}
+
+async function loadServerConfig() {
+  if (effectiveEnv() !== "MAINNET") return;
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/config", { cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json();
+    serverConfig = { pilotAutoRefund: d.pilotAutoRefund === true, payoutsEnabled: d.payoutsEnabled === true, maxPayoutPi: d.maxPayoutPi };
+    applyPilotNotice();
+  } catch (e) { console.warn("[CONFIG]", e); }
+}
+
+// The pre-payment notice must match what the server really does with the money.
+function applyPilotNotice() {
+  const principal = $("riskPrincipal"), pilot = $("riskPilot"), ack = $("ackText");
+  if (!principal || !pilot || !ack) return;
+  const isPilot = effectiveEnv() === "MAINNET" && serverConfig.pilotAutoRefund === true;
+  principal.style.display = isPilot ? "none" : "";
+  pilot.style.display = isPilot ? "" : "none";
+  ack.textContent = isPilot
+    ? "I am an adult. I understand this is a pilot-phase participation: the system returns my Pi to my wallet, it is not counted as real project funding, and in the real phase principal cannot be withdrawn and returns are not guaranteed."
+    : "I am an adult, and I understand that my principal cannot be withdrawn and that returns are not guaranteed.";
+}
+
+function renderPayouts() {
+  const b = $("payoutsBody"); if (!b) return;
+  const empty = (msg) => '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">' + msg + '</td></tr>';
+  if (!verifiedUser || verifiedUser.demo) { b.innerHTML = empty("Connect your Pi Wallet on Mainnet to see payouts sent to you."); return; }
+  b.innerHTML = myPayouts.length ? myPayouts.map(x => `
+    <tr>
+      <td>${escHtml(fmtTime(x.createdAt))}</td>
+      <td><span class="tag tag-gold">${escHtml(PAYOUT_KIND[x.kind] || x.kind)}</span></td>
+      <td>${escHtml(x.memo)}</td>
+      <td class="c-green"><strong>+${escHtml(fmtPi(x.amount))}</strong></td>
+      <td style="font-size:11px; color:#6ee7b7;">${escHtml(payoutStatusText(x))}</td>
+    </tr>`).join("") : empty("No payouts have been sent to you yet.");
+}
+
+async function refreshMyPayouts() {
+  if (effectiveEnv() !== "MAINNET" || !verifiedUser || verifiedUser.demo || !verifiedUser.serverVerified || !piAccessToken) return;
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/payouts/mine", { method: "GET", headers: authHeaders(), cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json();
+    myPayouts = Array.isArray(d.payouts) ? d.payouts : [];
+    renderPayouts();
+  } catch (e) { console.warn("[PAYOUTS]", e); }
+}
+
+function renderAdmin() {
+  const box = $("adminBox"); if (!box) return;
+  if (!adminInfo) { box.style.display = "none"; return; }
+  box.style.display = "flex";
+  const bal = adminInfo.walletBalance == null ? "unknown" : fmtPi(adminInfo.walletBalance) + " Pi";
+  $("adminStatus").textContent =
+    (adminInfo.payoutsEnabled ? "Outgoing wallet READY" : "Outgoing wallet NOT READY (set PI_WALLET_SEED and install the Stellar package on the server)") +
+    " • App wallet: " + (adminInfo.walletPublicKey || "n/a") + " • Balance: " + bal +
+    " • Max per payout: " + adminInfo.maxPayoutPi + " Pi • Daily limit: " + adminInfo.dailyCapPi + " Pi • Pilot auto-return: " + (adminInfo.pilotAutoRefund ? "ON" : "OFF");
+  const sel = $("adminUser"), keep = sel.value;
+  sel.innerHTML = '<option value="">— choose a Pioneer —</option>' + (adminInfo.users || []).map(u => `<option value="${escHtml(u.uid)}">@${escHtml(u.username)}</option>`).join("");
+  sel.value = keep;
+  const rows = (adminInfo.payouts || []).map(x => `
+    <tr>
+      <td>${escHtml(fmtTime(x.createdAt))}</td>
+      <td><span class="tag tag-gold">${escHtml(PAYOUT_KIND[x.kind] || x.kind)}</span></td>
+      <td>${escHtml(x.username ? "@" + x.username : x.uid)}</td>
+      <td class="num">${escHtml(fmtPi(x.amount))}</td>
+      <td style="font-size:11px;">${escHtml(x.status)}${x.txid ? " • " + escHtml(String(x.txid).slice(0, 10)) + "..." : ""}${x.error ? '<br><span style="color:#fda4af;">' + escHtml(x.error) + "</span>" : ""}</td>
+      <td>${(x.status === "failed" || x.status === "needs_completion") ? `<button class="btn-sec" data-action="adminRetry" data-id="${escHtml(x.id)}">Retry</button>` : ""}</td>
+    </tr>`).join("");
+  $("adminPayoutsBody").innerHTML = rows || '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">No payouts yet.</td></tr>';
+}
+
+async function refreshAdmin() {
+  if (effectiveEnv() !== "MAINNET" || !verifiedUser || verifiedUser.demo || !piAccessToken) { adminInfo = null; renderAdmin(); return; }
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/admin/status", { method: "POST", headers: authHeaders(), body: "{}", cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    adminInfo = (r.ok && d.admin === true) ? d : null;
+  } catch (e) { adminInfo = null; }
+  renderAdmin();
+}
+
+async function adminSendPayout() {
+  if (!adminInfo) return;
+  const uid = $("adminUid").value.trim() || $("adminUser").value;
+  const amount = Number($("adminAmt").value);
+  const memo = $("adminMemo").value.trim();
+  if (!uid) { notify("Choose a Pioneer or paste a Pi user ID.", "t-err"); return; }
+  if (!isFinite(amount) || amount < 0.01) { notify("Amount must be at least 0.01 Pi.", "t-err"); return; }
+  if (!window.confirm("Send " + fmtPi(amount) + " Pi from the app wallet to this Pioneer?\n\nReal Pi will leave the app wallet and cannot be recalled.")) return;
+  const btn = $("adminPayBtn"); btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/admin/payout", { method: "POST", headers: authHeaders(), body: JSON.stringify({ uid, amount, memo }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.sent === true) {
+      notify("Sent " + fmtPi(amount) + " Pi. TxID: " + String(d.payout && d.payout.txid || "").slice(0, 12) + "...", "t-ok");
+      $("adminUid").value = "";
+    } else {
+      notify("Payout not completed: " + (d.error || ("HTTP " + r.status)) + ". Check the payout list before sending again.", "t-err");
+    }
+  } catch (e) {
+    notify("Payout request error: " + netErr(e) + ". Check the payout list before sending again.", "t-err");
+  } finally {
+    btn.disabled = false; btn.textContent = "Send Pi now";
+    refreshAdmin();
+  }
+}
+
+async function adminRetryPayout(id) {
+  if (!adminInfo || !id) return;
+  if (!window.confirm("Retry this payout?")) return;
+  try {
+    const r = await fetch(PAYMENT_BACKEND_URL + "/api/admin/payout/retry", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id }) });
+    const d = await r.json().catch(() => ({}));
+    notify(r.ok && d.sent ? "Payout completed." : "Retry did not complete: " + (d.error || (d.payout && d.payout.error) || ("HTTP " + r.status)), r.ok && d.sent ? "t-ok" : "t-err");
+  } catch (e) { notify("Retry error: " + netErr(e), "t-err"); }
+  refreshAdmin();
+}
+
+function applyPilotPosition(asset, amount) {
+  // Pilot participation: shown to the Pioneer, but NOT added to the project's raised capital.
+  portfolio.positions.unshift({ assetId: asset.id, title: asset.title, staked: amount, earned: 0, pending: 0, lastAccrual: null, demo: false, pilot: true });
+}
+
 function authHeaders() {
   const h = { "Content-Type": "application/json" };
   if (piAccessToken) h["Authorization"] = "Bearer " + piAccessToken;
@@ -1277,7 +1466,7 @@ function authHeaders() {
 
 /* ---------- funding rules (minStake / maxCap) ---------- */
 function userStaked(assetId) {
-  return r7(portfolio.positions.filter(p => p.assetId === assetId && !p.sample).reduce((s, p) => s + p.staked, 0));
+  return r7(portfolio.positions.filter(p => p.assetId === assetId && !p.sample && !p.pilot).reduce((s, p) => s + p.staked, 0));
 }
 function assetInfo(a) {
   const remaining = r7(Math.max(0, a.target - a.raised));
@@ -1313,7 +1502,7 @@ function validateAmount(a, raw) {
 // Returns true when this contribution made the project 100% funded.
 function applyStake(asset, amount, isDemo) {
   asset.raised = r7(asset.raised + amount);
-  const pos = portfolio.positions.find(p => p.assetId === asset.id && !p.sample);
+  const pos = portfolio.positions.find(p => p.assetId === asset.id && !p.sample && !p.pilot);
   if (pos) pos.staked = r7(pos.staked + amount);
   else {
     portfolio.positions.unshift({ assetId: asset.id, title: asset.title, staked: amount, earned: 0, pending: 0, lastAccrual: null, demo: !!isDemo });
@@ -1339,7 +1528,7 @@ function accrueYields() {
   const today = todayStr();
   portfolio.positions.forEach(p => {
     const a = assets.find(x => x.id === p.assetId);
-    if (!a || a.status !== "OPERATIONAL") return;
+    if (p.pilot || !a || a.status !== "OPERATIONAL") return;
     if (!p.lastAccrual) { p.lastAccrual = today; return; }
     const days = Math.min(dayDiff(p.lastAccrual, today), DAYS_PER_YEAR);
     if (days > 0) { p.pending = r7((p.pending || 0) + posDaily(p, a) * days); p.lastAccrual = today; }
@@ -1349,6 +1538,7 @@ function accrueYields() {
 function computeTotals() {
   const t = { principal: 0, daily: 0, monthly: 0, yearly: 0, pending: 0, operational: 0, funding: 0 };
   portfolio.positions.forEach(p => {
+    if (p.pilot) return;
     const a = assets.find(x => x.id === p.assetId);
     t.principal = r7(t.principal + p.staked);
     t.pending = r7(t.pending + (p.pending || 0));
@@ -1398,7 +1588,7 @@ function updateDashboardNumbers() {
     const op = !!(a && a.status === "OPERATIONAL");
     const pctF = a ? Math.min(100, Math.floor((a.raised / a.target) * 100)) : 0;
     return `<tr>
-      <td><strong>${escHtml(p.title)}</strong> ${p.demo ? '<span class="tag tag-rose">Demo</span>' : '<span class="tag tag-blue">Mainnet</span>'}</td>
+      <td><strong>${escHtml(p.title)}</strong> ${p.pilot ? '<span class="tag tag-gold">Pilot • Pi returned</span>' : (p.demo ? '<span class="tag tag-rose">Demo</span>' : '<span class="tag tag-blue">Mainnet</span>')}</td>
       <td>${op ? '<span class="tag tag-green">Operational • 100%</span>' : '<span class="tag tag-gold">Funding ' + pctF + '%</span>'}</td>
       <td class="num">${Number(p.staked).toFixed(2)}</td>
       <td class="num">${op ? a.apyPct.toFixed(1) + "%" : "—"}</td>
@@ -1608,6 +1798,8 @@ function renderAll() {
     </tr>`).join("") : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No shortlisted candidates for ${escHtml(cur)} yet.</td></tr>`;
 
   renderHeirs();
+  renderPayouts();
+  renderAdmin();
   updateDashboardNumbers();
 }
 
@@ -1783,7 +1975,7 @@ function releasePending() {
 function withdrawYieldToWallet() {
   if (portfolio.withdrawableYield <= 0) { notify("No available balance to withdraw right now.", "t-err"); return; }
   if (effectiveEnv() !== "DEMO") {
-    notify("Real Pi payouts are not enabled yet. App-to-User transfers need an approved Pi payout wallet and a secure server-side implementation. Your balance has not been changed.", "t-err");
+    notify("Real Pi payouts are sent by the operator from the app wallet (App-to-User). Your balance has not been changed here; watch “Pi sent to you by PiCivic Legacy” for payouts.", "t-err");
     return;
   }
   const amt = portfolio.withdrawableYield.toFixed(3);
@@ -1890,7 +2082,7 @@ function applyRecoveredPayments() {
     const asset = assets.find(a => a.id === p.projectId);
     if (!asset) return;
     creditedPaymentIds.add(p.identifier);
-    const funded = applyStake(asset, Number(p.amount), false);
+    const funded = p.pilot === true ? (applyPilotPosition(asset, Number(p.amount)), false) : applyStake(asset, Number(p.amount), false);
     recordTx("Recovered stake: " + asset.title, "+" + fmtPi(p.amount) + " Pi", "Pi verified • TxID: " + String(p.txid).slice(0, 10) + "...", "MAINNET");
     notify(`An earlier payment of ${fmtPi(p.amount)} Pi was completed and recorded.` + (funded ? " The project is now 100% funded." : ""), "t-ok");
   });
@@ -2097,6 +2289,7 @@ async function doSignIn() {
 
 function logoutPi() {
   cancelBroadcast();
+  adminInfo = null; myPayouts = [];
   sessionToken = null; verifiedUser = null; homeCountry = null; piAccessToken = null;
   try { sessionStorage.removeItem("picivic_demo"); sessionStorage.setItem("picivic_logged_out", "1"); } catch (e) {}
   bindPortfolio();
@@ -2217,6 +2410,7 @@ function openPayModal(id) {
   currentAsset = a;
   fillPayModal(false);
   const ack = $("ackRisk"); if (ack) ack.checked = false;   // the disclosure must be confirmed for every payment
+  applyPilotNotice(); loadServerConfig();
   $("payModal").style.display = "flex";
   saveResume();
 }
@@ -2368,14 +2562,22 @@ async function completePayment(paymentId, txid, asset, amount) {
     let funded = false;
     if (!creditedPaymentIds.has(paymentId)) {
       creditedPaymentIds.add(paymentId);
-      funded = applyStake(asset, amount, false);
-      recordTx("Stake: " + asset.title, "+" + fmtPi(amount) + " Pi", "Pi verified • TxID: " + String(p.txid).slice(0, 10) + "...", "MAINNET");
+      if (p.pilot === true) {
+        applyPilotPosition(asset, amount);
+        recordTx("Pilot participation: " + asset.title, "+" + fmtPi(amount) + " Pi", "Pi verified • TxID: " + String(p.txid).slice(0, 10) + "... • return queued", "MAINNET");
+      } else {
+        funded = applyStake(asset, amount, false);
+        recordTx("Stake: " + asset.title, "+" + fmtPi(amount) + " Pi", "Pi verified • TxID: " + String(p.txid).slice(0, 10) + "...", "MAINNET");
+      }
       renderAll();
     }
     closePayModal();
     openTab("t5");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    notify(funded
+    if (p.pilot === true) {
+      notify(`Confirmed ${fmtPi(amount)} Pi on Pi Mainnet (pilot phase). The system is now sending the same amount back to your Pi wallet; watch “Pi sent to you by PiCivic Legacy” below.`, "t-ok");
+      setTimeout(refreshMyPayouts, 6000); setTimeout(refreshMyPayouts, 20000); setTimeout(refreshMyPayouts, 60000);
+    } else notify(funded
       ? `Confirmed ${fmtPi(amount)} Pi on Pi Mainnet. "${asset.title}" is now 100% funded: it left the open pool, its ad was removed, and it moved into your operational portfolio.`
       : `Confirmed ${fmtPi(amount)} Pi contribution on Pi Mainnet (verified by the server). See your portfolio and ledger below.`, "t-ok");
   } catch (e) {
@@ -2415,7 +2617,10 @@ const ACTIONS = {
   openDoc: (el) => openDoc(Number(el.dataset.i)),
   closeDoc: () => closeDoc(),
   goHome: () => goHome(),
-  closeVote: (el) => demoCloseVote(el.dataset.id)
+  closeVote: (el) => demoCloseVote(el.dataset.id),
+  refreshPayouts: () => { refreshMyPayouts(); refreshAdmin(); },
+  adminPay: () => adminSendPayout(),
+  adminRetry: (el) => adminRetryPayout(el.dataset.id)
 };
 
 /* ---------- start-up ---------- */
@@ -2470,7 +2675,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       showEnvHelp("sdk");
       notify("Pi Mainnet SDK is unavailable here. Open the app in Pi Browser, or retry.", "t-err");
     }
-    wakeBackend().catch(error => console.warn("[MAINNET BACKEND]", error));
+    wakeBackend().then(() => loadServerConfig()).catch(error => console.warn("[MAINNET BACKEND]", error));
   }
   handleResume();
 });
