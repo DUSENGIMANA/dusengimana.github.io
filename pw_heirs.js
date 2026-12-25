@@ -108,17 +108,14 @@ const openT6 = async page => { await page.click('.tab[data-tab="t6"]'); await pa
   const c = await mk(browser, "https://apppiciviclegacy0989.pinet.com/", { ua: PIUA });
   ok((await c.page.textContent("#envBadge")).toLowerCase().includes("mainnet"), "C0 pinet host = Mainnet");
   await c.page.click("#authBtn"); await c.page.waitForTimeout(900);
-  await openT6(c.page);
-  const listC = await c.page.textContent("#bList");
-  ok(/Old Heir/.test(listC) && /20%/.test(listC), "C1 heir from the server is shown");
-  ok(!/Civil Eng|BK-123456|Receiving|Skill:/.test(listC), "C2 server-sent skill/account text is NOT shown");
-  await c.page.fill("#bName", "Mugabo"); await c.page.fill("#bShare", "30");
-  await c.page.click('[data-action="addHeir"]'); await c.page.waitForTimeout(500);
-  const hp = c.posts.filter(p => p.path === "/api/civic/heirs").map(p => JSON.parse(p.body));
-  const mine = hp.find(x => x.name === "Mugabo");
-  ok(!!mine, "C3 heir is sent to the server");
-  ok(mine && JSON.stringify(Object.keys(mine).sort()) === JSON.stringify(["id", "name", "rel", "share"]), "C4 payload keys are exactly id,name,rel,share (" + (mine && Object.keys(mine)) + ")");
-  ok(hp.every(x => !("qual" in x) && !("accType" in x) && !("accAddr" in x)), "C5 no request ever carries qual/account fields");
+  ok(!(await c.page.evaluate(() => { const t = document.querySelector('.tab[data-tab="t6"]'); return getComputedStyle(t).display !== "none"; })), "C1 Mainnet: family-records tab is hidden");
+  await c.page.evaluate(() => openTab("t6")); await c.page.waitForTimeout(100);
+  ok(await c.page.evaluate(() => !document.querySelector("#t6").classList.contains("active")), "C2 Mainnet: tab 6 cannot be opened");
+  await c.page.evaluate(() => { $("bName").value = "Mugabo"; $("bShare").value = "30"; });
+  await c.page.evaluate(() => addBeneficiary()); await c.page.waitForTimeout(300);
+  const hp = c.posts.filter(p => p.path === "/api/civic/heirs");
+  ok(hp.length === 0, "C3 Mainnet: no heir is ever sent to the server");
+  ok(await c.page.evaluate(() => ud().heirs.every(h => h.name !== "Mugabo")), "C4 Mainnet: no heir is stored");
   ok(c.errs.length === 0, "C6 no page errors" + (c.errs.length ? ": " + c.errs.join(" | ") : ""));
 
   await browser.close();
