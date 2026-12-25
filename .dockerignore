@@ -1,8 +1,10 @@
 node_modules
-test
+tests
 testlib
-*.orig.js
-server.before3c.js
+test
+*.md
 .git
 .env
-*.md
+pw*.js
+pw_*.js
+dockerignore.txt
