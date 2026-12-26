@@ -1,6 +1,7 @@
 'use strict';
 
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
@@ -11,22 +12,25 @@ const PI_API_BASE = 'https://api.minepi.com/v2';
 const PI_API_KEY = process.env.PI_API_KEY;
 
 /*
-  NETWORK selects which Pi network this server instance talks to. Set it on Render:
-    NETWORK=mainnet   (default)  -> use the Mainnet app's PI_API_KEY and Mainnet wallet seed
-    NETWORK=testnet              -> use the Testnet app's PI_API_KEY and Testnet wallet seed
-  Run Mainnet and Testnet as TWO separate Render services; never mix keys or seeds.
+  NETWORK selects which Pi network this server instance talks to. It is REQUIRED on Render:
+    NETWORK=mainnet   -> use the Mainnet app's PI_API_KEY and Mainnet wallet seed
+    NETWORK=testnet   -> use the Testnet app's PI_API_KEY and Testnet wallet seed
+  A missing or misspelled value never becomes Mainnet: the server starts in the
+  "unconfigured" state, in which sign-in, payments, payouts, government actions and the
+  database are all switched off, and /api/health says why.
+  Run Mainnet and Testnet as TWO separate Render services; never mix keys, seeds or databases.
 */
-const NETWORK =
-  String(process.env.NETWORK || 'mainnet').trim().toLowerCase() === 'testnet'
-    ? 'testnet'
-    : 'mainnet';
+const NETWORK_VALUE = String(process.env.NETWORK || '').trim().toLowerCase();
+if (NETWORK_VALUE !== 'mainnet' && NETWORK_VALUE !== 'testnet') {
+  throw new Error('NETWORK must be explicitly set to mainnet or testnet');
+}
+const NETWORK = NETWORK_VALUE;
 
 const BASE_ALLOWED_ORIGINS = NETWORK === 'testnet'
-  ? ['https://picivic-testnet.github.io']
+  ? ['https://picivic-testnet.github.io', 'https://appciviclegacy1588.pinet.com']
   : [
       'https://appciviclegacy0989.pinet.com',
       'https://apppiciviclegacy0989.pinet.com',
-      'https://apppiciviclegacy0618.pinet.com',
       'https://dusengimana.github.io',
       'https://dusengimana-github-io.onrender.com'
     ];
@@ -78,6 +82,30 @@ const STAFF_USERNAMES = String(process.env.STAFF_PI_USERNAMES || '')
   .split(',')
   .map(name => name.trim().replace(/^@/, '').toLowerCase())
   .filter(Boolean);
+const ADMIN_UIDS = new Set(String(process.env.ADMIN_PI_UIDS || '')
+  .split(',')
+  .map(uid => uid.trim())
+  .filter(Boolean));
+const STAFF_UIDS = new Set(String(process.env.STAFF_PI_UIDS || '')
+  .split(',')
+  .map(uid => uid.trim())
+  .filter(Boolean));
+const DEVELOPER_USERNAMES = String(process.env.DEVELOPER_PI_USERNAMES || '')
+  .split(',')
+  .map(name => name.trim().replace(/^@/, '').toLowerCase())
+  .filter(Boolean);
+const DEVELOPER_UIDS = new Set(String(process.env.DEVELOPER_PI_UIDS || '')
+  .split(',')
+  .map(uid => uid.trim())
+  .filter(Boolean));
+const COFOUNDER_USERNAMES = String(process.env.COFOUNDER_PI_USERNAMES || '')
+  .split(',')
+  .map(name => name.trim().replace(/^@/, '').toLowerCase())
+  .filter(Boolean);
+const COFOUNDER_UIDS = new Set(String(process.env.COFOUNDER_PI_UIDS || '')
+  .split(',')
+  .map(uid => uid.trim())
+  .filter(Boolean));
 /* The Developer Portal asks for A2U payments to this many different Pioneers on the Testnet app. */
 const A2U_UNIQUE_TARGET = 5;
 /*
@@ -295,6 +323,7 @@ setInterval(() => {
 
 app.use('/api', rateLimiter);
 
+
 function bearerToken(req) {
   const header = req.get('authorization') || '';
   const match = header.match(/^Bearer\s+(.+)$/i);
@@ -499,7 +528,8 @@ function validatePayment(
   payment,
   user,
   requestedProjectId,
-  expectedPaymentId
+  expectedPaymentId,
+  options
 ) {
   const details = paymentDetails(payment);
 
@@ -563,7 +593,8 @@ function validatePayment(
     throw error;
   }
 
-  if (project.status !== 'FUNDING') {
+  /* fundsMoved: we approved it and the chain verified it, so closing funding cannot undo it. */
+  if (project.status !== 'FUNDING' && !(options && options.fundsMoved)) {
     const error = new Error(
       'This project is not accepting contributions.'
     );
@@ -670,7 +701,8 @@ function reservePayment(details, project) {
     projectId: project.id,
     amount: details.amount,
     txid: details.txid,
-    status: 'approving'
+    status: 'approving',
+    reservedAt: Date.now()
   };
 
   paymentRecords.set(
@@ -759,6 +791,75 @@ async function cancelUnapprovedPayment(paymentId, user) {
   is never cancelled.
 */
 const STALE_PAYMENT_MS = 2 * 60 * 1000;
+
+
+/*
+  An approval that is never signed must not hold project capacity for ever. Before a new
+  approval, old unsigned reservations are checked with Pi and cancelled.
+*/
+const RESERVATION_TTL_MS = 30 * 60 * 1000;
+
+async function releaseStaleReservations(projectId, exceptPaymentId) {
+  const stale = Array.from(paymentRecords.values())
+    .filter(record =>
+      record.projectId === projectId &&
+      record.identifier !== exceptPaymentId &&
+      (record.status === 'approved' || record.status === 'approving') &&
+      Date.now() - (record.reservedAt || 0) >= RESERVATION_TTL_MS
+    )
+    .slice(0, 10);
+
+  for (const record of stale) {
+    await withPaymentLock(record.identifier, async () => {
+      if (paymentRecords.get(record.identifier) !== record || record.status === 'completed') return;
+
+      try {
+        const payment = await fetchPayment(record.identifier);
+        if (paymentDetails(payment).txid || paymentStatus(payment, 'developer_completed')) return;
+        /* Records saved before reservedAt existed: use the age Pi reports. */
+        if (!record.reservedAt && Date.now() - Date.parse(payment.created_at || '') < RESERVATION_TTL_MS) return;
+
+        if (!paymentStatus(payment, 'cancelled') && !paymentStatus(payment, 'user_cancelled')) {
+          await callPiApi('POST', `/payments/${encodeURIComponent(record.identifier)}/cancel`, {});
+        }
+        paymentRecords.delete(record.identifier);
+      } catch (error) {
+        console.warn('[RESERVATION] could not release', record.identifier, error.message);
+      }
+    });
+  }
+}
+
+/*
+  Record for a payment whose funds have ALREADY moved. It is never refused; if it no longer
+  fits the limits (lost reservation, released reservation), it is flagged for the operator.
+*/
+function verifiedRecord(details, project) {
+  const reserved = reservedAmounts(project.id, details.uid, details.identifier);
+  const outsideLimits =
+    details.amount > project.target - project.raised - reserved.projectReserved + 1e-9 ||
+    details.amount > project.maxCap - reserved.userReserved + 1e-9;
+
+  const record = {
+    identifier: details.identifier,
+    uid: details.uid,
+    projectId: project.id,
+    amount: details.amount,
+    txid: details.txid,
+    status: 'approved',
+    reservedAt: Date.now()
+  };
+
+  if (outsideLimits) {
+    record.outsideLimits = true;
+    console.warn('[PAYMENT] verified payment outside the limits, operator must review:', record.identifier);
+    logActivity('payment_outside_limits', record.uid, usernameOf(record.uid),
+      `${record.amount} to ${record.projectId}`);
+  }
+
+  paymentRecords.set(record.identifier, record);
+  return record;
+}
 
 async function finishPayment(
   paymentId,
@@ -856,11 +957,22 @@ async function finishPayment(
     }
   }
 
+  const fundsMoved =
+    paymentStatus(payment, 'developer_completed') ||
+    (
+      paymentStatus(payment, 'transaction_verified') &&
+      (
+        paymentStatus(payment, 'developer_approved') ||
+        Boolean(existing && existing.status === 'approved')
+      )
+    );
+
   const { project } = validatePayment(
     payment,
     user,
     requestedProjectId,
-    paymentId
+    paymentId,
+    { fundsMoved }
   );
 
   if (
@@ -926,7 +1038,9 @@ async function finishPayment(
     existing &&
     existing.status === 'approved'
       ? existing
-      : reservePayment(details, project);
+      : fundsMoved
+        ? verifiedRecord(details, project)
+        : reservePayment(details, project);
 
   /* Read BEFORE we call /complete ourselves: tells us if Pi had already completed it. */
   const alreadyCompletedOnPi = paymentStatus(payment, 'developer_completed');
@@ -1022,6 +1136,7 @@ function respondPaymentError(res, error, action) {
 
   res.status(error.status || 500).json({
     [action]: false,
+    ...(error.code ? { code: error.code } : {}),
     error:
       error.message ||
       'Payment operation failed.'
@@ -1039,6 +1154,8 @@ app.get('/api/health', (req, res) => {
     storageMode: dbState.loaded ? 'postgres' : 'in-memory',
     database: databaseStatus(),
     network: NETWORK,
+    networkConfigured: true,
+    transfersEnabled: TRANSFERS_ENABLED,
     payoutsEnabled: payoutsEnabled(),
     a2u: a2uDiagnostics(),
     pilotAutoRefund: PILOT_AUTO_REFUND,
@@ -1134,7 +1251,12 @@ app.post('/api/payments/approve', async (req, res) => {
     });
   }
 
+
   try {
+    if (requestedProjectId) {
+      await releaseStaleReservations(requestedProjectId, paymentId);
+    }
+
     const result =
       await withPaymentLock(
         paymentId,
@@ -1193,6 +1315,15 @@ app.post('/api/payments/approve', async (req, res) => {
             );
 
           try {
+            record.status = 'approved';
+            if (!(await persistNow())) {
+              paymentRecords.delete(paymentId);
+              const error = new Error('The approval intent could not be saved. No payment was approved.');
+              error.status = 503;
+              error.code = 'RECORD_NOT_SAVED';
+              throw error;
+            }
+
             if (
               !paymentStatus(
                 payment,
@@ -1209,10 +1340,6 @@ app.post('/api/payments/approve', async (req, res) => {
                 {}
               );
             }
-
-            record.status =
-              'approved';
-
             return {
               duplicate: false
             };
@@ -1513,12 +1640,10 @@ function payoutsEnabled() {
 }
 
 function isStaffUser(user) {
-  return Boolean(
-    user &&
-    STAFF_USERNAMES.includes(
-      String(user.username || '').toLowerCase()
-    )
-  );
+  if (!user) return false;
+  const username = String(user.username || '').toLowerCase();
+  if (!STAFF_USERNAMES.includes(username)) return false;
+  return STAFF_UIDS.size === 0 || STAFF_UIDS.has(String(user.uid || ''));
 }
 
 /* Safe diagnostics (public information only): tells the operator WHY payouts are not ready. */
@@ -1533,12 +1658,24 @@ function a2uDiagnostics() {
 }
 
 function isAdminUser(user) {
-  return Boolean(
-    user &&
-    ADMIN_USERNAMES.includes(
-      String(user.username || '').toLowerCase()
-    )
-  );
+  if (!user) return false;
+  const username = String(user.username || '').toLowerCase();
+  if (!ADMIN_USERNAMES.includes(username)) return false;
+  return ADMIN_UIDS.size === 0 || ADMIN_UIDS.has(String(user.uid || ''));
+}
+
+function isDeveloperUser(user) {
+  if (!user) return false;
+  const username = String(user.username || '').toLowerCase();
+  if (!DEVELOPER_USERNAMES.includes(username)) return false;
+  return DEVELOPER_UIDS.size === 0 || DEVELOPER_UIDS.has(String(user.uid || ''));
+}
+
+function isCoFounderUser(user) {
+  if (!user) return false;
+  const username = String(user.username || '').toLowerCase();
+  if (!COFOUNDER_USERNAMES.includes(username)) return false;
+  return COFOUNDER_UIDS.size === 0 || COFOUNDER_UIDS.has(String(user.uid || ''));
 }
 
 function rememberUser(user) {
@@ -1664,6 +1801,14 @@ function enqueuePayout(job) {
   return run;
 }
 
+function payoutQueueDepth() {
+  return Array.from(payoutRecords.values()).filter(record =>
+    record.status === 'queued' ||
+    record.status === 'retrying' ||
+    record.status === 'sending'
+  ).length;
+}
+
 /*
   Before a new A2U payment can be created, Pi requires any unfinished
   server payment to be completed (it has a txid) or cancelled (it has none).
@@ -1711,9 +1856,17 @@ async function settleIncompleteServerPayments() {
 
 async function runPayout(record) {
   record.status = 'sending';
+  record.sentAt = record.sentAt || Date.now();
   record.attempts += 1;
   record.error = null;
   auditPayout('sending', record);
+
+  if (DATABASE_URL && !(await persistNow())) {
+    record.status = 'failed';
+    record.error = 'Payout intent could not be persisted. No external transfer was initiated.';
+    auditPayout('failed', record);
+    return record;
+  }
 
   try {
     if (!payoutsEnabled()) {
@@ -1740,6 +1893,7 @@ async function runPayout(record) {
             metadata: {
               kind: record.kind,
               payoutId: record.id,
+              idempotencyKey: record.idempotencyKey || record.id,
               v: 2
             },
             uid: record.uid
@@ -1760,6 +1914,11 @@ async function runPayout(record) {
       }
 
       record.paymentIdentifier = identifier;
+      if (DATABASE_URL && !(await persistNow())) {
+        const error = new Error('The external payment identifier could not be persisted. The operation will not be submitted.');
+        error.notSent = true;
+        throw error;
+      }
 
       try {
         const ServerClass =
@@ -1835,6 +1994,7 @@ async function runPayout(record) {
     auditPayout(record.status, record);
   }
 
+  if (DATABASE_URL) await persistNow();
   return record;
 }
 
@@ -1878,7 +2038,7 @@ function requestPayout(options) {
     for (const record of payoutRecords.values()) {
       if (
         record.kind === 'bonus' &&
-        record.status !== 'failed' &&
+        (record.status === 'completed' || record.status === 'needs_completion') &&
         utcDay(record.createdAt) === today
       ) {
         sentToday += record.amount;
@@ -1919,8 +2079,10 @@ function requestPayout(options) {
     }
   }
 
+  const payoutId = 'po_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const record = {
-    id: 'po_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    id: payoutId,
+    idempotencyKey: payoutId,
     kind,
     uid,
     username: options.username || null,
@@ -1940,7 +2102,14 @@ function requestPayout(options) {
   payoutRecords.set(record.id, record);
   auditPayout('queued', record);
 
-  const done = enqueuePayout(() => (testHooks.runPayout ? testHooks.runPayout(record) : runPayout(record)));
+  const done = (async () => {
+    if (DATABASE_URL && !(await persistNow())) {
+      record.status = 'failed';
+      record.error = 'Payout intent could not be persisted. No external transfer was initiated.';
+      return record;
+    }
+    return enqueuePayout(() => (testHooks.runPayout ? testHooks.runPayout(record) : runPayout(record)));
+  })();
   done.catch(() => {});
 
   return { record, done };
@@ -1983,6 +2152,81 @@ async function walletBalance() {
   }
 }
 
+/*
+  OTHER LANGUAGES (optional): page text is machine-translated with the Google Cloud
+  Translation API. Off until GOOGLE_TRANSLATE_API_KEY is set; the key stays on the server.
+  It is a paid Google service, so the server limits the size of each request and the
+  number of characters per day. Set a quota in Google Cloud as well.
+*/
+const TRANSLATE_KEY = process.env.GOOGLE_TRANSLATE_API_KEY || '';
+const TRANSLATE_URL = 'https://translation.googleapis.com/language/translate/v2';
+const TRANSLATE_DAILY_CHAR_CAP = Number(process.env.TRANSLATE_DAILY_CHAR_CAP) > 0
+  ? Number(process.env.TRANSLATE_DAILY_CHAR_CAP)
+  : 200000;
+const translateCache = new Map();
+let translateLanguages = null;
+let translateDay = '';
+let translateChars = 0;
+
+const translateConfig = () => ({ headers: { 'X-goog-api-key': TRANSLATE_KEY }, timeout: API_TIMEOUT_MS });
+
+app.get('/api/i18n/languages', async (req, res) => {
+  if (!TRANSLATE_KEY) return res.status(200).json({ enabled: false, languages: [] });
+  try {
+    if (!translateLanguages) {
+      const reply = await axios.get(TRANSLATE_URL + '/languages?target=en', translateConfig());
+      translateLanguages = reply.data.data.languages.map(l => ({ code: l.language, name: l.name || l.language }));
+    }
+    return res.status(200).json({ enabled: true, languages: translateLanguages });
+  } catch (error) {
+    console.warn('[TRANSLATE] language list failed:', error.response?.status || error.message);
+    return res.status(502).json({ enabled: false, languages: [], error: 'The language service is unavailable.' });
+  }
+});
+
+app.post('/api/i18n/translate', async (req, res) => {
+  if (!TRANSLATE_KEY) return res.status(503).json({ error: 'More languages are not switched on.' });
+
+  const { target, texts } = req.body || {};
+  if (typeof target !== 'string' || !/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(target)) {
+    return res.status(400).json({ error: 'A valid language code is required.' });
+  }
+  if (!Array.isArray(texts) || !texts.length || texts.length > 100 ||
+      texts.some(text => typeof text !== 'string' || !text || text.length > 500) ||
+      texts.join('').length > 5000) {
+    return res.status(400).json({ error: 'Send 1 to 100 short texts, up to 5000 characters in total.' });
+  }
+
+  const key = text => target + '\n' + text;
+  const found = new Map();
+  for (const text of texts) if (translateCache.has(key(text))) found.set(text, translateCache.get(key(text)));
+  const missing = Array.from(new Set(texts.filter(text => !found.has(text))));
+
+  if (missing.length) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (today !== translateDay) { translateDay = today; translateChars = 0; }
+    const size = missing.join('').length;
+    if (translateChars + size > TRANSLATE_DAILY_CHAR_CAP) {
+      return res.status(429).json({ error: 'The daily translation limit has been reached. Please try again tomorrow.' });
+    }
+    translateChars += size;
+
+    try {
+      const reply = await axios.post(TRANSLATE_URL, { q: missing, target, source: 'en', format: 'text' }, translateConfig());
+      reply.data.data.translations.forEach((item, i) => {
+        found.set(missing[i], item.translatedText);
+        if (translateCache.size >= 20000) translateCache.delete(translateCache.keys().next().value);
+        translateCache.set(key(missing[i]), item.translatedText);
+      });
+    } catch (error) {
+      console.warn('[TRANSLATE] request failed:', error.response?.status || error.message);
+      return res.status(502).json({ error: 'Translation is unavailable.' });
+    }
+  }
+
+  return res.status(200).json({ translations: texts.map(text => found.get(text)) });
+});
+
 app.get('/api/config', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.status(200).json({
@@ -1991,7 +2235,14 @@ app.get('/api/config', (req, res) => {
     contributionsEnabled: CONTRIBUTIONS_ENABLED,
     paymentsStorageReady: paymentsStorageReady(),
     payoutsEnabled: payoutsEnabled(),
-    maxPayoutPi: MAX_PAYOUT_PI
+    maxPayoutPi: MAX_PAYOUT_PI,
+    transfersEnabled: TRANSFERS_ENABLED,
+    civic: {
+      votes: true,
+      checkins: true,
+      heirs: heirStorageEnabled(),
+      storage: civicStorageMode()
+    }
   });
 });
 
@@ -2068,6 +2319,33 @@ function buildMembers() {
     .slice(0, 500);
 }
 
+app.post('/api/developer/status', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+  if (!isDeveloperUser(user)) return res.status(403).json({ developer: false, error: 'System Developer access only.' });
+  return res.status(200).json({
+    developer: true,
+    network: NETWORK,
+    applicationVersion: require('./package.json').version,
+    database: {
+      configured: dbState.configured,
+      connected: dbState.connected,
+      loaded: dbState.loaded
+    },
+    configuration: {
+      pilotAutoRefund: PILOT_AUTO_REFUND,
+      contributionsEnabled: CONTRIBUTIONS_ENABLED,
+      transfersEnabled: TRANSFERS_ENABLED,
+      returnsEnabled: RETURNS_ENABLED,
+      payoutsEnabled: payoutsEnabled()
+    },
+    queueDepth: payoutQueueDepth(),
+    serviceHealth: paymentsStorageReady() ? 'healthy' : 'degraded',
+    migrationStatus: 'picivic_records_v1'
+  });
+});
+
 app.post('/api/admin/status', async (req, res) => {
   res.set('Cache-Control', 'no-store');
 
@@ -2103,6 +2381,8 @@ app.post('/api/admin/status', async (req, res) => {
   res.status(200).json({
     admin,
     staff,
+    coFounder: isCoFounderUser(user),
+    developer: isDeveloperUser(user),
     canSend: admin,
     network: NETWORK,
     payoutsEnabled: payoutsEnabled(),
@@ -2122,6 +2402,7 @@ app.post('/api/admin/status', async (req, res) => {
     members: buildMembers(),
     payouts: recent,
     database: databaseStatus(),
+    civic: civicAdminSummary(),
     activity: activityLog.slice(0, 300)
   });
 });
@@ -2185,6 +2466,64 @@ app.post('/api/admin/payout', async (req, res) => {
   }
 });
 
+/*
+  Operator closes a needs_review payout AFTER checking the app wallet on the Pi explorer.
+    { id, outcome: 'sent', txid }   -> completed on Pi with that txid (Pi checks it)
+    { id, outcome: 'not_sent' }     -> cancelled on Pi; it can then be retried
+*/
+app.post('/api/admin/payout/resolve', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const admin = await requirePiUser(req, res);
+  if (!admin) return;
+  if (!isAdminUser(admin)) return res.status(403).json({ resolved: false, error: 'Operator access only.' });
+  if (!paymentsStorageReady()) return storageUnavailable(res, 'resolved');
+
+  const record = payoutRecords.get(String(req.body?.id || ''));
+  const outcome = req.body?.outcome;
+  const txid = String(req.body?.txid || '').trim();
+
+  if (!record) return res.status(404).json({ resolved: false, error: 'Payout not found.' });
+  if (record.status !== 'needs_review') {
+    return res.status(409).json({ resolved: false, error: 'Only a needs_review payout can be resolved.' });
+  }
+
+  if (outcome === 'sent' && txid && txid.length <= 200) {
+    record.txid = txid;
+    record.status = 'queued';
+    await enqueuePayout(() => runPayout(record)).catch(() => {});
+    /* If Pi refuses the txid, go back to review instead of keeping an unproven txid. */
+    if (record.status !== 'completed') {
+      record.txid = null;
+      record.status = 'needs_review';
+    }
+  } else if (outcome === 'not_sent') {
+    /* The signed transaction stays valid for 3 minutes; wait until it cannot land any more. */
+    if (Date.now() - (record.sentAt || record.createdAt) < 5 * 60 * 1000) {
+      return res.status(409).json({ resolved: false, error: 'Wait 5 minutes after sending before deciding it was not sent.' });
+    }
+    record.status = 'queued';
+    try {
+      if (record.paymentIdentifier) {
+        await callPiApi('POST', `/payments/${encodeURIComponent(record.paymentIdentifier)}/cancel`, {});
+      }
+      record.paymentIdentifier = null;
+      record.status = 'failed';
+    } catch (error) {
+      record.status = 'needs_review';
+    }
+  } else {
+    return res.status(400).json({ resolved: false, error: "outcome must be 'sent' (with txid) or 'not_sent'." });
+  }
+
+  syncTransfer(record);
+  auditPayout('resolved_by_' + admin.username, record);
+  logActivity('payout_resolved', record.uid, admin.username, `${record.id} ${outcome} -> ${record.status}`);
+  const saved = await persistNow();
+  const resolved = record.status !== 'needs_review' && saved;
+  res.status(resolved ? 200 : 502).json({ resolved, payout: adminPayout(record) });
+});
+
 /* Operator retries a payout that failed before sending, or only needs its final "complete". */
 app.post('/api/admin/payout/retry', async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -2209,9 +2548,17 @@ app.post('/api/admin/payout/retry', async (req, res) => {
     return res.status(404).json({ sent: false, error: 'Payout not found.' });
   }
 
+  if (record.relatedPaymentId) {
+    const transfer = govTransfers.get(record.relatedPaymentId);
+    if (transfer && transfer.status === 'paid') {
+      return res.status(409).json({ sent: false, error: 'This transfer has already been paid; the old payout cannot be retried.' });
+    }
+  }
+
   if (
     record.status !== 'failed' &&
-    record.status !== 'needs_completion'
+    record.status !== 'needs_completion' &&
+    record.status !== 'retrying'
   ) {
     return res.status(409).json({
       sent: false,
@@ -2220,8 +2567,53 @@ app.post('/api/admin/payout/retry', async (req, res) => {
     });
   }
 
+  if (record.status === 'retrying') {
+    return res.status(409).json({ sent: false, error: 'This payout retry is already in progress.' });
+  }
+  if (!paymentsStorageReady()) return storageUnavailable(res, 'sent');
+
+  /* A failed government transfer is sent again only from the transfer itself, never twice. */
+  if (record.kind === 'gov-transfer' && record.status === 'failed') {
+    return res.status(409).json({ sent: false, error: 'Use "Approve and send" on the transfer in the Government portal.' });
+  }
+
+
+  if (record.kind === 'bonus' && record.status === 'failed') {
+    const today = utcDay();
+    const sentToday = Array.from(payoutRecords.values())
+      .filter(item =>
+        item.kind === 'bonus' &&
+        item.status !== 'failed' &&
+        utcDay(item.countedAt || item.createdAt) === today)
+      .reduce((sum, item) => sum + item.amount, 0);
+    if (sentToday + record.amount > DAILY_PAYOUT_CAP_PI + 1e-9) {
+      return res.status(429).json({ sent: false, error: `Daily payout limit reached (${DAILY_PAYOUT_CAP_PI} Pi per UTC day).` });
+    }
+    record.countedAt = Date.now();
+  }
+
+  record.status = 'retrying';
+  if (DATABASE_URL && !(await persistNow())) {
+    record.status = 'failed';
+    return res.status(503).json({ sent: false, code: 'STORAGE_UNAVAILABLE', error: 'The retry intent could not be persisted.' });
+  }
+
   const done = enqueuePayout(() => runPayout(record));
   await done.catch(() => {});
+  syncTransfer(record);
+  if (!(await persistNow())) {
+    return res.status(503).json({ sent: false, code: 'RECORD_NOT_SAVED', error: 'The result could not be saved. Check the app wallet.' });
+  }
+
+  if (record.status === 'completed' && record.relatedPaymentId) {
+    const transfer = govTransfers.get(record.relatedPaymentId);
+    if (transfer && transfer.status !== 'paid') {
+      transfer.status = 'paid';
+      transfer.txid = record.txid;
+      transfer.updatedAt = Date.now();
+      await persistNow();
+    }
+  }
 
   res.status(record.status === 'completed' ? 200 : 502).json({
     sent: record.status === 'completed',
@@ -2323,6 +2715,16 @@ function govMembership(user) {
   return null;
 }
 
+/* A government never approves its own money, even if one of its members is also a platform admin. */
+const SELF_APPROVAL_ERROR =
+  'You are a member of this organisation. Another platform administrator must approve it.';
+
+function isOrgMember(org, user) {
+  return org.members.some(member =>
+    member.uid ? member.uid === user.uid : sameName(member.username, user.username)
+  );
+}
+
 function publicOrg(org) {
   return {
     id: org.id,
@@ -2330,7 +2732,24 @@ function publicOrg(org) {
     country: org.country,
     status: org.status,
     agreement: org.agreement
-      ? { ref: org.agreement.ref, signedOn: org.agreement.signedOn }
+      ? {
+          ref: org.agreement.ref,
+          signedOn: org.agreement.signedOn,
+          acceptedBy: org.agreement.acceptedBy || null,
+          acceptedAt: org.agreement.acceptedUid ? org.agreement.acceptedAt : null,
+          version: org.agreement.version || 1,
+          textReference: org.agreement.textReference || org.agreement.ref,
+          textSha256: org.agreement.textSha256 || null,
+          organizationId: org.agreement.organizationId || org.id,
+          signatoryUsername: org.agreement.signatoryUsername || null,
+          signatoryRole: org.agreement.signatoryRole || null,
+          evidenceReference: org.agreement.evidenceReference || null,
+          verificationStatus: org.agreement.verificationStatus || (org.agreement.status || 'pending_verification'),
+          verifiedBy: org.agreement.verifiedBy || null,
+          verifiedAt: org.agreement.verifiedAt || null,
+          status: org.agreement.status || 'pending_verification',
+          supersededHistory: org.agreementHistory || []
+        }
       : null,
     receiver: publicReceiver(org)
   };
@@ -2354,7 +2773,19 @@ function govProjectView(project) {
     maxLocal: project.maxLocal || null,
     rate: project.rate || null,
     milestones: project.milestones,
-    spending: project.spending,
+    spending: project.spending.map(row => ({
+      id: row.id,
+      date: row.date,
+      amount: row.amount,
+      purpose: row.purpose,
+      evidence: row.evidence,
+      verification: row.verification ? {
+        by: row.verification.by,
+        org: row.verification.org,
+        note: row.verification.note,
+        date: row.verification.date
+      } : null
+    })),
     createdAt: project.createdAt,
     updatedAt: project.updatedAt
   };
@@ -2429,6 +2860,42 @@ function transferView(transfer) {
     createdAt: transfer.createdAt, updatedAt: transfer.updatedAt
   } : null;
 }
+/* Keeps a government transfer in step with the payout that carries it. */
+function syncTransfer(record) {
+  if (!record || record.kind !== 'gov-transfer') return;
+  const transfer = govTransfers.get(record.relatedPaymentId);
+  if (!transfer || transfer.status === 'paid' || transfer.status === 'rejected') return;
+
+  if (record.status === 'completed' && record.txid) {
+    transfer.status = 'paid';
+    transfer.txid = record.txid;
+    transfer.error = null;
+  } else if (record.status === 'failed') {
+    transfer.status = 'failed';
+    transfer.error = record.error || 'The payment failed.';
+  } else {
+    transfer.status = 'needs_review';
+  }
+  transfer.payoutId = record.id;
+  transfer.updatedAt = Date.now();
+}
+
+/* After a restart. A payout is stored before it is submitted, so no payout record means nothing was sent. */
+function reconcileTransfers() {
+  for (const transfer of govTransfers.values()) {
+    if (transfer.status !== 'needs_review' && transfer.status !== 'sending') continue;
+
+    const live = Array.from(payoutRecords.values()).find(record =>
+      record.kind === 'gov-transfer' && record.relatedPaymentId === transfer.id && record.status !== 'failed');
+
+    if (live) syncTransfer(live);
+    else if (transfer.savedFirst) {
+      transfer.status = 'failed';
+      transfer.error = 'The server restarted before anything was sent. It can be approved again.';
+    }
+  }
+}
+
 function transferFor(projectId) {
   let found = null;
   for (const transfer of govTransfers.values()) {
@@ -2538,12 +3005,21 @@ function syncGovCatalog() {
       project.funding === 'open' && project.status === 'approved' && org && org.status === 'active';
     let entry = projectCatalog.get(project.id);
 
-    if (!entry && shouldBeOpen) {
+    if (!entry && project.status === 'approved') {
       entry = normalizeProject({
         id: project.id, target: project.target, raised: 0,
         minStake: project.minStake, maxCap: project.maxCap, status: 'FUNDING'
       });
       if (!entry) continue;
+      let rebuiltRaised = 0;
+      for (const payment of paymentRecords.values()) {
+        if (
+          payment.projectId === project.id &&
+          payment.status === 'completed' &&
+          !payment.pilot
+        ) rebuiltRaised = r7(rebuiltRaised + Number(payment.amount || 0));
+      }
+      entry.raised = Math.min(entry.target, rebuiltRaised);
       entry.gov = true;
       entry.baseRaised = 0;
       projectCatalog.set(entry.id, entry);
@@ -2567,6 +3043,7 @@ function fundingInfo(project) {
   return {
     state,
     raised: entry && entry.gov ? entry.raised : 0,
+    contributors: verifiedTotals(project.id).contributors,
     target: project.target,
     acceptingNow: state === 'open' && CONTRIBUTIONS_ENABLED && paymentsStorageReady()
   };
@@ -2592,6 +3069,52 @@ app.get('/api/tracker', (req, res) => {
 });
 
 /* ---- GOVERNMENT members: who am I, and my organisation's projects ---- */
+app.post('/api/admin/payout/resolve', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const admin = await requirePiUser(req, res);
+  if (!admin) return;
+  if (!isAdminUser(admin)) return res.status(403).json({ resolved: false, error: 'Operator access only.' });
+
+  const id = String(req.body?.id || '').trim();
+  const record = payoutRecords.get(id);
+  if (!record) return res.status(404).json({ resolved: false, error: 'Payout not found.' });
+  if (record.status !== 'needs_review') {
+    return res.status(409).json({ resolved: false, error: 'Only an uncertain payout needs reconciliation.' });
+  }
+  if (Date.now() - Number(record.sentAt || record.createdAt || 0) < 5 * 60 * 1000) {
+    return res.status(409).json({ resolved: false, error: 'Wait for the payout outcome to age before resolving it.' });
+  }
+
+  const outcome = String(req.body?.outcome || '');
+  if (!['sent', 'not_sent'].includes(outcome)) {
+    return res.status(400).json({ resolved: false, error: 'Choose sent or not_sent.' });
+  }
+  if (outcome === 'not_sent') {
+    record.status = 'failed';
+    record.error = 'Reconciliation confirmed that no payout was sent.';
+  } else {
+    if (!record.txid) return res.status(409).json({ resolved: false, error: 'A reconciled sent payout needs a transaction ID.' });
+    record.status = 'completed';
+  }
+  record.resolvedBy = admin.username;
+  record.resolvedAt = Date.now();
+  auditPayout(record.status, record);
+
+  if (record.relatedPaymentId) {
+    const transfer = govTransfers.get(record.relatedPaymentId);
+    if (transfer) {
+      transfer.status = record.status === 'completed' ? 'paid' : 'failed';
+      transfer.txid = record.status === 'completed' ? record.txid : null;
+      transfer.error = record.status === 'completed' ? null : record.error;
+      transfer.updatedAt = Date.now();
+    }
+  }
+  if (!(await persistNow())) {
+    return res.status(503).json({ resolved: false, code: 'STORAGE_UNAVAILABLE', error: 'The reconciliation could not be stored.' });
+  }
+  return res.status(200).json({ resolved: true, payout: adminPayout(record) });
+});
+
 app.post('/api/gov/me', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const user = await requirePiUser(req, res);
@@ -2609,10 +3132,22 @@ app.post('/api/gov/me', async (req, res) => {
       ? Array.from(govProjects.values()).filter(p => p.orgId === found.org.id).map(p => Object.assign(govProjectView(p), { funding: fundingInfo(p), transfer: transferView(transferFor(p.id)), returns: returnsFor(p.id).map(r => returnView(r, false)) }))
       : [],
     rates: Array.from(govRates.values()).map(publicRate),
+    activity: found.active ? orgActivity(found.org.id) : [],
     returnsEnabled: RETURNS_ENABLED,
     transfersEnabled: TRANSFERS_ENABLED
   });
 });
+
+/* The organisation's own history: action, time and role. No Pi user IDs. */
+function orgActivity(orgId) {
+  const ids = new Set([orgId]);
+  for (const project of govProjects.values()) if (project.orgId === orgId) ids.add(project.id);
+  return Array.from(changeLog.values())
+    .filter(change => ids.has(change.entityId) || change.by.orgId === orgId)
+    .sort((a, b) => b.seq - a.seq)
+    .slice(0, 50)
+    .map(change => ({ at: change.at, action: change.action, role: change.by.role, entityId: change.entityId }));
+}
 
 async function requireGovMember(req, res, needAdmin) {
   const user = await requirePiUser(req, res);
@@ -2646,11 +3181,32 @@ function ownProject(ctx, id) {
   return project && project.orgId === ctx.org.id ? project : null;
 }
 
+function govStorageBlocked(res) {
+  if (paymentsStorageReady()) return false;
+  res.status(503).json({
+    code: 'STORAGE_UNAVAILABLE',
+    error: 'The secure database is not ready. Nothing was changed. Please try again later.'
+  });
+  return true;
+}
+
+/* Answers success only after the record is stored. */
+async function sendSaved(res, payload) {
+  if (!(await persistNow())) {
+    return res.status(503).json({
+      code: 'RECORD_NOT_SAVED',
+      error: 'The change could not be saved yet. Refresh and check before repeating it.'
+    });
+  }
+  return res.status(200).json(payload);
+}
+
 /* Create or edit a project. Money terms are frozen once the platform has approved it. */
 app.post('/api/gov/project', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const ctx = await requireGovMember(req, res, false);
   if (!ctx) return;
+  if (govStorageBlocked(res)) return;
 
   const body = req.body || {};
   const title = cleanText(body.title, 120);
@@ -2665,7 +3221,11 @@ app.post('/api/gov/project', async (req, res) => {
     if (project.status === 'submitted') {
       return res.status(409).json({ error: 'A submitted project is waiting for review and cannot be edited.' });
     }
+    if (project.status === 'approved' && ctx.actor.role !== 'admin') {
+      return res.status(403).json({ error: 'Only a government admin can change an approved project.' });
+    }
 
+    const snapshot = captureMutationState();
     const before = govProjectView(project);
 
     if (project.status === 'approved') {
@@ -2682,12 +3242,17 @@ app.post('/api/gov/project', async (req, res) => {
 
     project.updatedAt = Date.now();
     recordChange(ctx.actor, 'project_edited', 'project', project.id, before, govProjectView(project));
+    if (!(await persistMutationOr503(res, 'project_edited'))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', project: null, error: 'The project change could not be stored.' });
+    }
     return res.status(200).json({ project: govProjectView(project) });
   }
 
   const terms = termsFromBody(body);
   if (terms.error) return res.status(400).json({ error: terms.error });
 
+  const snapshot = captureMutationState();
   const project = {
     id: newGovId('gp_'),
     orgId: ctx.org.id,
@@ -2712,6 +3277,10 @@ app.post('/api/gov/project', async (req, res) => {
   };
   govProjects.set(project.id, project);
   recordChange(ctx.actor, 'project_created', 'project', project.id, null, govProjectView(project));
+  if (!(await persistMutationOr503(res, 'project_created'))) {
+    restoreMutationState(snapshot);
+    return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', project: null, error: 'The project could not be stored.' });
+  }
   res.status(200).json({ project: govProjectView(project) });
 });
 
@@ -2721,6 +3290,7 @@ app.post('/api/gov/receiver', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const ctx = await requireGovMember(req, res, true);
   if (!ctx) return;
+  if (govStorageBlocked(res)) return;
 
   const username = String((req.body || {}).username || '').trim().replace(/^@/, '');
   if (!/^[A-Za-z0-9_.-]{1,50}$/.test(username)) return res.status(400).json({ error: 'A valid Pi username is required.' });
@@ -2731,10 +3301,48 @@ app.post('/api/gov/receiver', async (req, res) => {
     }
   }
 
+  if (!ctx.org.agreement || !ctx.org.agreement.acceptedUid) {
+    return res.status(409).json({ error: 'Accept the recorded agreement before submitting a receiving account.' });
+  }
+
+  const snapshot = captureMutationState();
   const before = plainCopy(ctx.org.receiver || null);
   ctx.org.receiver = { username, uid: null, status: 'pending', submittedBy: ctx.actor.username, submittedAt: Date.now(), reviewedBy: null, reviewedAt: null, note: '' };
   recordChange(ctx.actor, 'receiver_submitted', 'org', ctx.org.id, before, ctx.org.receiver);
+  if (!(await persistMutationOr503(res, 'receiver_submitted'))) {
+    restoreMutationState(snapshot);
+    return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', receiver: null, error: 'The receiving account could not be stored.' });
+  }
   res.status(200).json({ receiver: publicReceiver(ctx.org) });
+});
+
+/*
+  The government admin confirms, while signed in, the agreement the platform administrator
+  recorded. A receiving account cannot be submitted or approved before this.
+  Recording a new agreement clears the acceptance.
+*/
+app.post('/api/gov/agreement/accept', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const ctx = await requireGovMember(req, res, true);
+  if (!ctx) return;
+  if (govStorageBlocked(res)) return;
+
+  const agreement = ctx.org.agreement;
+  if (!agreement) return res.status(409).json({ error: 'No agreement is recorded.' });
+  if (agreement.acceptedUid) return res.status(409).json({ error: 'This agreement is already accepted.' });
+  if (cleanText((req.body || {}).agreementRef, 80) !== agreement.ref) {
+    return res.status(409).json({ error: 'The agreement reference does not match. Refresh and read it again.' });
+  }
+
+  const before = plainCopy(agreement);
+  agreement.acceptedBy = ctx.actor.username;
+  agreement.acceptedUid = ctx.actor.uid;
+  agreement.acceptedAt = Date.now();
+  agreement.signatoryUid = ctx.actor.uid;
+  agreement.signatoryUsername = ctx.actor.username;
+  agreement.signatoryRole = 'admin';
+  recordChange(ctx.actor, 'agreement_accepted', 'org', ctx.org.id, before, agreement);
+  return sendSaved(res, { org: publicOrg(ctx.org) });
 });
 
 /* Staff or admin ask for the funded amount of a FULL project to be sent. Nothing is sent until the platform admin approves. */
@@ -2742,6 +3350,7 @@ app.post('/api/gov/transfer', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const ctx = await requireGovMember(req, res, false);
   if (!ctx) return;
+  if (govStorageBlocked(res)) return;
 
   const project = ownProject(ctx, (req.body || {}).projectId);
   if (!project) return res.status(404).json({ error: 'Project not found in your organisation.' });
@@ -2750,6 +3359,7 @@ app.post('/api/gov/transfer', async (req, res) => {
   if (!ctx.org.receiver || ctx.org.receiver.status !== 'approved') return res.status(409).json({ error: 'The receiving account has not been approved yet.' });
   if (transferFor(project.id)) return res.status(409).json({ error: 'A transfer was already requested for this project.' });
 
+  const snapshot = captureMutationState();
   const entry = projectCatalog.get(project.id);
   const transfer = {
     id: newGovId('gt_'), projectId: project.id, orgId: ctx.org.id, amount: r7(entry.raised), status: 'requested',
@@ -2758,6 +3368,10 @@ app.post('/api/gov/transfer', async (req, res) => {
   };
   govTransfers.set(transfer.id, transfer);
   recordChange(ctx.actor, 'transfer_requested', 'project', project.id, null, transferView(transfer));
+  if (!(await persistMutationOr503(res, 'transfer_requested'))) {
+    restoreMutationState(snapshot);
+    return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', transfer: null, error: 'The transfer request could not be stored.' });
+  }
   res.status(200).json({ transfer: transferView(transfer) });
 });
 
@@ -2767,6 +3381,7 @@ app.post('/api/gov/return', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const ctx = await requireGovMember(req, res, true);
   if (!ctx) return;
+  if (govStorageBlocked(res)) return;
 
   const body = req.body || {};
   const project = ownProject(ctx, body.projectId);
@@ -2781,12 +3396,17 @@ app.post('/api/gov/return', async (req, res) => {
   if (!Number.isFinite(amount) || amount < 0 || amount > 1e9) return res.status(400).json({ error: 'The amount must be 0 or more.' });
   if (report.length < 10) return res.status(400).json({ error: 'A written report is required (at least 10 characters), even when the return is 0.' });
 
+  const snapshot = captureMutationState();
   const ret = {
     id: newGovId('gr_'), projectId: project.id, orgId: ctx.org.id, amount: r7(amount), period, report, evidence: cleanText(body.evidence, 200),
     status: amount === 0 ? 'zero' : 'declared', shares: null, createdBy: ctx.actor.username, confirmedBy: null, createdAt: Date.now(), updatedAt: Date.now()
   };
   govReturns.set(ret.id, ret);
   recordChange(ctx.actor, 'return_reported', 'project', project.id, null, returnView(ret, false));
+  if (!(await persistMutationOr503(res, 'return_reported'))) {
+    restoreMutationState(snapshot);
+    return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', return: null, error: 'The return report could not be stored.' });
+  }
   res.status(200).json({ return: returnView(ret, false) });
 });
 
@@ -2795,6 +3415,7 @@ app.post('/api/gov/project/submit', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const ctx = await requireGovMember(req, res, true);
   if (!ctx) return;
+  if (govStorageBlocked(res)) return;
 
   const project = ownProject(ctx, (req.body || {}).id);
   if (!project) return res.status(404).json({ error: 'Project not found in your organisation.' });
@@ -2802,10 +3423,15 @@ app.post('/api/gov/project/submit', async (req, res) => {
     return res.status(409).json({ error: 'Only a draft project can be submitted.' });
   }
 
+  const snapshot = captureMutationState();
   const before = govProjectView(project);
   project.status = 'submitted';
   project.updatedAt = Date.now();
   recordChange(ctx.actor, 'project_submitted', 'project', project.id, before, govProjectView(project));
+  if (!(await persistMutationOr503(res, 'project_submitted'))) {
+    restoreMutationState(snapshot);
+    return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', project: null, error: 'The project submission could not be stored.' });
+  }
   res.status(200).json({ project: govProjectView(project) });
 });
 
@@ -2813,6 +3439,7 @@ app.post('/api/gov/milestone', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const ctx = await requireGovMember(req, res, false);
   if (!ctx) return;
+  if (govStorageBlocked(res)) return;
 
   const body = req.body || {};
   const project = ownProject(ctx, body.projectId);
@@ -2829,6 +3456,7 @@ app.post('/api/gov/milestone', async (req, res) => {
   if (!status) return res.status(400).json({ error: 'Choose a valid milestone status.' });
   if (status === 'Completed' && !actual) return res.status(400).json({ error: 'A completed milestone needs its actual date.' });
 
+  const snapshot = captureMutationState();
   let milestone = body.id ? project.milestones.find(item => item.id === body.id) : null;
   if (body.id && !milestone) return res.status(404).json({ error: 'Milestone not found.' });
 
@@ -2843,6 +3471,10 @@ app.post('/api/gov/milestone', async (req, res) => {
 
   const entry = recordChange(ctx.actor, before ? 'milestone_edited' : 'milestone_added', 'milestone', milestone.id, before, milestone);
   entry.projectId = project.id;
+  if (!(await persistMutationOr503(res, 'milestone_change'))) {
+    restoreMutationState(snapshot);
+    return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', project: null, error: 'The milestone could not be stored.' });
+  }
   res.status(200).json({ project: govProjectView(project) });
 });
 
@@ -2851,6 +3483,7 @@ app.post('/api/gov/spending', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const ctx = await requireGovMember(req, res, false);
   if (!ctx) return;
+  if (govStorageBlocked(res)) return;
 
   const body = req.body || {};
   const project = ownProject(ctx, body.projectId);
@@ -2871,6 +3504,7 @@ app.post('/api/gov/spending', async (req, res) => {
     return res.status(409).json({ error: 'A verified spending row can no longer be changed.' });
   }
 
+  const snapshot = captureMutationState();
   const before = row ? plainCopy(row) : null;
   if (!row) {
     if (project.spending.length >= 500) return res.status(400).json({ error: 'Too many spending rows.' });
@@ -2882,6 +3516,10 @@ app.post('/api/gov/spending', async (req, res) => {
 
   const entry = recordChange(ctx.actor, before ? 'spending_edited' : 'spending_added', 'spending', row.id, before, row);
   entry.projectId = project.id;
+  if (!(await persistMutationOr503(res, 'spending_change'))) {
+    restoreMutationState(snapshot);
+    return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', project: null, error: 'The spending record could not be stored.' });
+  }
   res.status(200).json({ project: govProjectView(project) });
 });
 
@@ -2913,6 +3551,7 @@ app.post('/api/admin/gov', async (req, res) => {
   if (!isAdminUser(user)) {
     return res.status(403).json({ error: 'Only the platform admin can do this.' });
   }
+  if (govStorageBlocked(res)) return;
 
   const actor = { uid: user.uid, username: user.username, role: 'platform_admin' };
   const org = body.orgId ? govOrgs.get(String(body.orgId)) : null;
@@ -2926,10 +3565,24 @@ app.post('/api/admin/gov', async (req, res) => {
     const name = cleanText(body.name, 120);
     const country = cleanText(body.country, 60);
     if (!name || !country) return res.status(400).json({ error: 'Organisation name and country are required.' });
+    const normalizedName = name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const normalizedCountry = country.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    for (const existing of govOrgs.values()) {
+      const existingName = String(existing.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const existingCountry = String(existing.country || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (existingName === normalizedName && existingCountry === normalizedCountry) {
+        return res.status(409).json({ error: 'An organisation with this normalized name and country already exists.' });
+      }
+    }
 
+    const snapshot = captureMutationState();
     const created = { id: newGovId('go_'), name, country, status: 'applied', agreement: null, members: [], createdAt: Date.now() };
     govOrgs.set(created.id, created);
     recordChange(actor, 'org_created', 'org', created.id, null, created);
+    if (!(await persistMutationOr503(res, 'create_org'))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', org: null, error: 'The organisation could not be stored. No registration was created.' });
+    }
     return res.status(200).json({ org: created });
   }
 
@@ -2939,10 +3592,40 @@ app.post('/api/admin/gov', async (req, res) => {
     const signedOn = cleanDate(body.signedOn);
     if (!ref || !signedOn) return res.status(400).json({ error: 'Agreement reference and signing date (2027-01-31) are required.' });
 
+    const snapshot = captureMutationState();
     const before = plainCopy(org);
-    org.agreement = { ref, signedOn, recordedBy: user.username, recordedAt: Date.now() };
+    const previous = org.agreement ? plainCopy(org.agreement) : null;
+    if (previous) {
+      org.agreementHistory = org.agreementHistory || [];
+      org.agreementHistory.push(Object.assign(previous, { supersededAt: Date.now(), supersededBy: user.uid }));
+    }
+    org.agreement = {
+      ref,
+      signedOn,
+      recordedBy: user.username,
+      recordedByUid: user.uid,
+      recordedAt: Date.now(),
+      version: (previous && Number(previous.version) || 0) + 1,
+      textReference: cleanText(body.agreementTextReference || ref, 200),
+      textSha256: cleanText(body.agreementSha256, 64),
+      organizationId: org.id,
+      signatoryUid: cleanText(body.signatoryUid, 100),
+      signatoryUsername: cleanText(body.signatoryUsername, 60),
+      signatoryRole: cleanText(body.signatoryRole, 80),
+      acceptedAt: body.acceptedAt ? cleanDate(body.acceptedAt) : null,
+      evidenceReference: cleanText(body.evidenceReference, 200),
+      verificationStatus: body.verificationStatus === 'verified' ? 'verified' : 'pending_verification',
+      verifiedBy: body.verificationStatus === 'verified' ? cleanText(body.verifiedBy || user.username, 80) : null,
+      verifiedAt: body.verificationStatus === 'verified' ? Date.now() : null,
+      presented: true,
+      status: body.verificationStatus === 'verified' ? 'verified' : 'pending_verification'
+    };
     org.status = 'active';
     recordChange(actor, 'agreement_recorded', 'org', org.id, before, org);
+    if (!(await persistMutationOr503(res, 'record_agreement'))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', agreement: null, error: 'The agreement could not be stored.' });
+    }
     return res.status(200).json({ org });
   }
 
@@ -2954,7 +3637,7 @@ app.post('/api/admin/gov', async (req, res) => {
     org.statusReason = cleanText(body.reason, 200);
     syncGovCatalog();
     recordChange(actor, 'org_' + action, 'org', org.id, before, org);
-    return res.status(200).json({ org });
+    return sendSaved(res, { org });
   }
 
   if (action === 'add_member') {
@@ -2968,7 +3651,7 @@ app.post('/api/admin/gov', async (req, res) => {
     const before = plainCopy(org);
     org.members.push({ username, role, uid: null, addedAt: Date.now() });
     recordChange(actor, 'member_added', 'org', org.id, before, org);
-    return res.status(200).json({ org });
+    return sendSaved(res, { org });
   }
 
   if (action === 'remove_member') {
@@ -2977,7 +3660,7 @@ app.post('/api/admin/gov', async (req, res) => {
     const before = plainCopy(org);
     org.members = org.members.filter(member => !sameName(member.username, username));
     recordChange(actor, 'member_removed', 'org', org.id, before, org);
-    return res.status(200).json({ org });
+    return sendSaved(res, { org });
   }
 
   if (action === 'approve_project' || action === 'reject_project') {
@@ -2988,6 +3671,7 @@ app.post('/api/admin/gov', async (req, res) => {
     if (action === 'approve_project' && (!owner || owner.status !== 'active')) {
       return res.status(409).json({ error: 'The organisation is not active.' });
     }
+    const snapshot = captureMutationState();
     const before = govProjectView(project);
     if (action === 'approve_project' && project.currency) {
       /* The Pi target is fixed NOW from the current indicative rate, then frozen. */
@@ -2999,6 +3683,10 @@ app.post('/api/admin/gov', async (req, res) => {
     project.rejectReason = action === 'reject_project' ? cleanText(body.reason, 300) : '';
     project.updatedAt = Date.now();
     recordChange(actor, action, 'project', project.id, before, govProjectView(project));
+    if (!(await persistMutationOr503(res, action))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', project: null, error: 'The project decision could not be stored.' });
+    }
     return res.status(200).json({ project: govProjectView(project) });
   }
 
@@ -3011,10 +3699,15 @@ app.post('/api/admin/gov', async (req, res) => {
     if (!currency || !Number.isFinite(localPerPi) || localPerPi <= 0 || localPerPi > 1e12 || !asOf) {
       return res.status(400).json({ error: 'Currency (e.g. RWF), a rate above 0 and a date (2027-01-31) are required.' });
     }
+    const snapshot = captureMutationState();
     const before = plainCopy(govRates.get(currency) || null);
     const rate = { currency, localPerPi: r7(localPerPi), asOf, source, setBy: user.username, updatedAt: Date.now() };
     govRates.set(currency, rate);
     recordChange(actor, 'rate_set', 'rate', currency, before, rate);
+    if (!(await persistMutationOr503(res, 'set_rate'))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', rate: null, error: 'The rate could not be stored.' });
+    }
     return res.status(200).json({ rate });
   }
 
@@ -3022,9 +3715,15 @@ app.post('/api/admin/gov', async (req, res) => {
     if (!needOrg()) return;
     const receiver = org.receiver;
     if (!receiver || receiver.status !== 'pending') return res.status(409).json({ error: 'There is no receiving account waiting for review.' });
+    if (action === 'approve_receiver' && sameName(receiver.submittedBy, user.username)) {
+      return res.status(403).json({ error: 'The same administrator cannot submit and approve a receiving account.' });
+    }
+    const snapshot = captureMutationState();
     const before = plainCopy(receiver);
     if (action === 'approve_receiver') {
       if (org.status !== 'active') return res.status(409).json({ error: 'The organisation is not active (agreement not recorded, or suspended).' });
+      if (!org.agreement || !org.agreement.acceptedUid) return res.status(409).json({ error: 'The government admin has not accepted the agreement yet.' });
+      if (isOrgMember(org, user)) return res.status(403).json({ error: SELF_APPROVAL_ERROR });
       const uid = findUidByUsername(receiver.username);
       if (!uid) return res.status(409).json({ error: 'This Pioneer has not signed in to the app yet. Ask them to sign in once, then approve.' });
       receiver.uid = uid;
@@ -3036,12 +3735,19 @@ app.post('/api/admin/gov', async (req, res) => {
     receiver.reviewedBy = user.username;
     receiver.reviewedAt = Date.now();
     recordChange(actor, action, 'org', org.id, before, receiver);
+    if (!(await persistMutationOr503(res, action))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', receiver: null, error: 'The receiving-account decision could not be stored.' });
+    }
     return res.status(200).json({ receiver: publicReceiver(org) });
   }
 
   if (action === 'approve_transfer' || action === 'reject_transfer') {
     const transfer = govTransfers.get(String(body.transferId || ''));
     if (!transfer) return res.status(404).json({ error: 'Transfer not found.' });
+    if (action === 'approve_transfer' && sameName(transfer.requestedBy, user.username)) {
+      return res.status(403).json({ error: 'The transfer requester cannot approve their own operation.' });
+    }
 
     if (action === 'reject_transfer') {
       if (transfer.status !== 'requested') return res.status(409).json({ error: 'Only a requested transfer can be rejected.' });
@@ -3050,7 +3756,7 @@ app.post('/api/admin/gov', async (req, res) => {
       transfer.reason = cleanText(body.reason, 300);
       transfer.updatedAt = Date.now();
       recordChange(actor, action, 'project', transfer.projectId, before, transferView(transfer));
-      return res.status(200).json({ transfer: transferView(transfer) });
+      return sendSaved(res, { transfer: transferView(transfer) });
     }
 
     if (transfer.status !== 'requested' && transfer.status !== 'failed') {
@@ -3068,11 +3774,27 @@ app.post('/api/admin/gov', async (req, res) => {
       return res.status(409).json({ error: 'The funded amount does not match the transfer. Check the project funding first.' });
     }
 
+    if (isOrgMember(owner, user)) return res.status(403).json({ error: SELF_APPROVAL_ERROR });
+
+    const snapshot = captureMutationState();
     const before = transferView(transfer);
     transfer.status = 'sending';
     transfer.approvedBy = user.username;
     transfer.error = null;
     transfer.updatedAt = Date.now();
+    transfer.savedFirst = true;
+
+    /* Stored as "sending" BEFORE any money can move. */
+    if (!(await persistNow())) {
+      transfer.status = before.status;
+      transfer.approvedBy = null;
+      return res.status(503).json({ code: 'RECORD_NOT_SAVED', error: 'The approval could not be saved, so nothing was sent.' });
+    }
+
+    if (!(await persistMutationOr503(res, 'approve_transfer_intent'))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', transfer: null, error: 'The transfer approval could not be stored. No payout was sent.' });
+    }
 
     try {
       const { record, done } = requestPayout({
@@ -3099,6 +3821,13 @@ app.post('/api/admin/gov', async (req, res) => {
     }
 
     recordChange(actor, action, 'project', transfer.projectId, before, transferView(transfer));
+    if (!(await persistNow())) {
+      return res.status(503).json({
+        code: 'RECORD_NOT_SAVED',
+        error: 'The result could not be saved. Check the app wallet before doing anything else.',
+        transfer: transferView(transfer)
+      });
+    }
     return res.status(transfer.status === 'paid' ? 200 : 502).json({ transfer: transferView(transfer) });
   }
 
@@ -3111,14 +3840,14 @@ app.post('/api/admin/gov', async (req, res) => {
       if (ret.status !== 'declared') return res.status(409).json({ error: 'Only a declared return can be rejected.' });
       ret.status = 'rejected'; ret.updatedAt = Date.now();
       recordChange(actor, action, 'project', ret.projectId, before, returnView(ret, false));
-      return res.status(200).json({ return: returnView(ret, false) });
+      return sendSaved(res, { return: returnView(ret, false) });
     }
 
     if (action === 'confirm_return') {
       if (ret.status !== 'declared') return res.status(409).json({ error: 'Only a declared return can be confirmed.' });
       ret.status = 'confirmed'; ret.confirmedBy = user.username; ret.updatedAt = Date.now();
       recordChange(actor, action, 'project', ret.projectId, before, returnView(ret, false));
-      return res.status(200).json({ return: returnView(ret, false) });
+      return sendSaved(res, { return: returnView(ret, false) });
     }
 
     /* distribute_return */
@@ -3138,6 +3867,7 @@ app.post('/api/admin/gov', async (req, res) => {
     if (action === 'open_funding' && (project.status !== 'approved' || !owner || owner.status !== 'active')) {
       return res.status(409).json({ error: 'Only an approved project of an active organisation can open funding.' });
     }
+    const snapshot = captureMutationState();
     const before = govProjectView(project);
     before.funding = project.funding || 'closed';
     project.funding = action === 'open_funding' ? 'open' : 'closed';
@@ -3146,6 +3876,10 @@ app.post('/api/admin/gov', async (req, res) => {
     const after = govProjectView(project);
     after.funding = project.funding;
     recordChange(actor, action, 'project', project.id, before, after);
+    if (!(await persistMutationOr503(res, action))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', project: null, error: 'The funding state could not be stored.' });
+    }
     return res.status(200).json({ project: govProjectView(project), funding: fundingInfo(project) });
   }
 
@@ -3153,16 +3887,598 @@ app.post('/api/admin/gov', async (req, res) => {
     const project = govProjects.get(String(body.projectId || ''));
     const row = project && project.spending.find(item => item.id === body.spendingId);
     if (!row) return res.status(404).json({ error: 'Spending row not found.' });
+    if (row.verification) return res.status(409).json({ error: 'This spending row has already been verified and is immutable.' });
     const by = cleanText(body.by, 80);
     if (!by) return res.status(400).json({ error: 'Name the person or organisation that really checked this row.' });
     const before = plainCopy(row);
     row.verification = { by, org: cleanText(body.org, 80), note: cleanText(body.note, 200), date: utcDay(), recordedBy: user.username };
     const entry = recordChange(actor, 'spending_verified', 'spending', row.id, before, row);
     entry.projectId = project.id;
-    return res.status(200).json({ project: govProjectView(project) });
+    return sendSaved(res, { project: govProjectView(project) });
   }
 
   return res.status(400).json({ error: 'Unknown action.' });
+});
+
+/* Verified contributions for one project, taken from completed payment records. */
+function verifiedTotals(projectId) {
+  let amount = 0;
+  let pilotCount = 0;
+  const contributors = new Set();
+
+  for (const record of paymentRecords.values()) {
+    if (record.projectId !== projectId || record.status !== 'completed') continue;
+    if (record.pilot) { pilotCount += 1; continue; }
+    amount += Number(record.amount) || 0;
+    contributors.add(record.uid);
+  }
+
+  return { amount: r7(amount), contributors: contributors.size, pilotCount };
+}
+
+/* ======================================================================
+   FIX 3 - CIVIC RECORDS ON THE SERVER (votes, daily check-ins, heirs)
+   ----------------------------------------------------------------------
+   Every route below needs a Pi access token that the Pi Platform confirms
+   (requirePiUser), so a record always belongs to a real, signed-in Pioneer.
+     - votes      one Pioneer = one vote per budget line
+     - check-ins  one per Pioneer, per project, per UTC day
+     - heirs      readable ONLY by the Pioneer who registered them; the name,
+                  skills and receiving-account text are encrypted at rest
+   With DATABASE_URL the records are saved in PostgreSQL; without it they are
+   kept in memory and the API says so ("storage": "memory").
+   ====================================================================== */
+const HEIR_ENCRYPTION_KEY = process.env.HEIR_ENCRYPTION_KEY || '';
+const MAX_HEIRS_PER_PIONEER = 10;
+const HEIR_ACCOUNT_TYPES = ['pi_wallet', 'bank', 'card', 'digital', 'other'];
+
+/*
+  Budget lines that accept votes. Override without editing code:
+    BALLOT_CATALOG_JSON=[{"id":"b1","closesAt":"2027-01-05T00:00:00Z"},{"id":"b3","open":false}]
+*/
+const DEFAULT_BALLOTS = [
+  { id: 'b1', open: true },
+  { id: 'b2', open: true },
+  { id: 'b3', open: false },
+  { id: 'b4', open: false },
+  { id: 'b5', open: false }
+];
+
+function loadBallotCatalog() {
+  const raw = process.env.BALLOT_CATALOG_JSON;
+  let source = DEFAULT_BALLOTS;
+
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw new Error('Expected a JSON array.');
+      source = parsed;
+    } catch (error) {
+      console.error('[BALLOT_CATALOG_JSON] Invalid catalog; using built-in fallback:', error.message);
+    }
+  }
+
+  const catalog = new Map();
+
+  for (const item of source) {
+    const id = String((item && item.id) || '').trim();
+    if (!/^[A-Za-z0-9_.-]{1,60}$/.test(id)) continue;
+
+    const closesAt = item.closesAt == null
+      ? null
+      : (Number.isFinite(Number(item.closesAt)) ? Number(item.closesAt) : Date.parse(item.closesAt));
+
+    catalog.set(id, {
+      id,
+      open: item.open !== false,
+      closesAt: Number.isFinite(closesAt) ? closesAt : null
+    });
+  }
+
+  return catalog;
+}
+
+const ballotCatalog = loadBallotCatalog();
+const civic = {
+  votes: new Map(),      /* ballotId -> Map(uid -> { choice, at }) */
+  checkins: new Map(),   /* projectId|day -> Set(uid) */
+  heirs: new Map(),      /* uid -> [ stored heir ] */
+  ballotCatalog
+};
+
+function civicStorageMode() {
+  return dbState.loaded ? 'postgres' : 'memory';
+}
+
+/* A record is only reported as saved when the database holds it. */
+function civicWritable(res) {
+  if (!paymentsStorageReady()) {
+    res.status(503).json({
+      saved: false,
+      error: 'The secure database is not ready. Nothing was saved. Please try again later.'
+    });
+    return false;
+  }
+  return true;
+}
+
+/* Family records are a Testnet research demo: the website hides them on Mainnet. */
+function heirStorageEnabled() {
+  return NETWORK === 'testnet' && Boolean(HEIR_ENCRYPTION_KEY);
+}
+
+function heirKey() {
+  return crypto.createHash('sha256').update(HEIR_ENCRYPTION_KEY).digest();
+}
+
+function sealHeir(fields) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', heirKey(), iv);
+  const body = Buffer.concat([
+    cipher.update(JSON.stringify(fields), 'utf8'),
+    cipher.final()
+  ]);
+
+  return [iv, cipher.getAuthTag(), body]
+    .map(part => part.toString('base64'))
+    .join('.');
+}
+
+function openHeir(sealed) {
+  try {
+    const [iv, tag, body] = String(sealed).split('.').map(part => Buffer.from(part, 'base64'));
+    const decipher = crypto.createDecipheriv('aes-256-gcm', heirKey(), iv);
+    decipher.setAuthTag(tag);
+
+    return JSON.parse(
+      Buffer.concat([decipher.update(body), decipher.final()]).toString('utf8')
+    );
+  } catch (error) {
+    return null;
+  }
+}
+
+function publicHeir(stored) {
+  const fields = openHeir(stored.sealed) || {};
+
+  return {
+    id: stored.id,
+    rel: stored.rel,
+    share: stored.share,
+    accType: stored.accType,
+    name: fields.name || '',
+    qual: fields.qual || '',
+    accAddr: fields.accAddr || '',
+    at: stored.at
+  };
+}
+
+function ballotCounts(ballotId) {
+  let citizen = 0;
+  let state = 0;
+
+  for (const vote of (civic.votes.get(ballotId) || new Map()).values()) {
+    if (vote.choice === 'CITIZEN') citizen += 1;
+    else state += 1;
+  }
+
+  return { citizen, state };
+}
+
+function ballotOpen(ballot) {
+  return Boolean(
+    ballot &&
+    ballot.open &&
+    (ballot.closesAt == null || Date.now() < ballot.closesAt)
+  );
+}
+
+function checkinSet(projectId, day) {
+  const key = projectId + '|' + day;
+  if (!civic.checkins.has(key)) civic.checkins.set(key, new Set());
+  return civic.checkins.get(key);
+}
+
+function civicAdminSummary() {
+  let votes = 0;
+  let heirRecords = 0;
+  let checkinsToday = 0;
+  const today = utcDay();
+
+  for (const map of civic.votes.values()) votes += map.size;
+  for (const list of civic.heirs.values()) heirRecords += list.length;
+  for (const [key, set] of civic.checkins) {
+    if (key.endsWith('|' + today)) checkinsToday += set.size;
+  }
+
+  return {
+    storage: civicStorageMode(),
+    votes,
+    checkinsToday,
+    heirRecords,
+    heirStorageEnabled: heirStorageEnabled()
+  };
+}
+
+async function civicLoad() {
+  const votes = await dbPool.query(
+    'SELECT ballot_id, uid, choice, at FROM picivic_votes WHERE network = $1',
+    [NETWORK]
+  );
+  for (const row of votes.rows) {
+    if (!civic.votes.has(row.ballot_id)) civic.votes.set(row.ballot_id, new Map());
+    civic.votes.get(row.ballot_id).set(row.uid, { choice: row.choice, at: Number(row.at) });
+  }
+
+  /* Only recent days are needed in memory; older check-ins stay in the database. */
+  const since = utcDay(Date.now() - 2 * 24 * 60 * 60 * 1000);
+  const checkins = await dbPool.query(
+    'SELECT project_id, uid, day FROM picivic_checkins WHERE network = $1 AND day >= $2',
+    [NETWORK, since]
+  );
+  for (const row of checkins.rows) checkinSet(row.project_id, row.day).add(row.uid);
+
+  const heirs = await dbPool.query(
+    'SELECT uid, data FROM picivic_heirs WHERE network = $1 ORDER BY at ASC',
+    [NETWORK]
+  );
+  for (const row of heirs.rows) {
+    const data = parseJsonb(row.data);
+    if (!data || !data.id) continue;
+    if (!civic.heirs.has(row.uid)) civic.heirs.set(row.uid, []);
+    civic.heirs.get(row.uid).push(data);
+  }
+}
+
+/* Public, read-only: what the server can actually vouch for. No personal data. */
+app.get('/api/civic/state', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const today = utcDay();
+
+  res.status(200).json({
+    network: NETWORK,
+    storage: civicStorageMode(),
+    pilotAutoRefund: PILOT_AUTO_REFUND,
+    projects: Array.from(projectCatalog.values()).map(project => {
+      const verified = verifiedTotals(project.id);
+
+      return {
+        id: project.id,
+        target: project.target,
+        minStake: project.minStake,
+        maxCap: project.maxCap,
+        status: project.status,
+        raised: project.raised,
+        baselineRaised: project.baseRaised,
+        verifiedRaised: verified.amount,
+        verifiedContributors: verified.contributors,
+        pilotParticipations: verified.pilotCount,
+        checkinsToday: checkinSet(project.id, today).size
+      };
+    }),
+    ballots: Array.from(ballotCatalog.values()).map(ballot =>
+      Object.assign(
+        { id: ballot.id, open: ballotOpen(ballot), closesAt: ballot.closesAt },
+        ballotCounts(ballot.id)
+      )
+    )
+  });
+});
+
+/* The signed-in Pioneer's own civic records. */
+app.get('/api/civic/me', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+
+  const votes = {};
+  for (const [ballotId, map] of civic.votes) {
+    const vote = map.get(user.uid);
+    if (vote) votes[ballotId] = vote.choice;
+  }
+
+  const today = utcDay();
+  const checkins = {};
+  for (const project of projectCatalog.values()) {
+    if (checkinSet(project.id, today).has(user.uid)) checkins[project.id] = today;
+  }
+
+  res.status(200).json({
+    storage: civicStorageMode(),
+    votes,
+    checkins,
+    heirStorageEnabled: heirStorageEnabled(),
+    heirs: heirStorageEnabled()
+      ? (civic.heirs.get(user.uid) || []).map(publicHeir)
+      : []
+  });
+});
+
+app.post('/api/civic/vote', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+
+  const ballotId =
+    typeof req.body?.ballotId === 'string' ? req.body.ballotId.trim() : '';
+  const choice = req.body?.choice;
+  const ballot = ballotCatalog.get(ballotId);
+
+  if (!ballot) {
+    return res.status(404).json({ saved: false, error: 'This budget line is not in the server ballot catalog.' });
+  }
+  if (choice !== 'CITIZEN' && choice !== 'STATE') {
+    return res.status(400).json({ saved: false, error: 'Choice must be CITIZEN or STATE.' });
+  }
+  if (!ballotOpen(ballot)) {
+    return res.status(409).json({ saved: false, closed: true, error: 'Voting on this budget line is closed.' });
+  }
+  if (!civicWritable(res)) return;
+
+  if (!civic.votes.has(ballotId)) civic.votes.set(ballotId, new Map());
+  const votes = civic.votes.get(ballotId);
+  const previous = votes.get(user.uid);
+
+  if (previous) {
+    return res.status(409).json({
+      saved: false,
+      alreadyVoted: true,
+      choice: previous.choice,
+      counts: ballotCounts(ballotId),
+      error: 'You have already voted on this budget line.'
+    });
+  }
+
+  const vote = { choice, at: Date.now() };
+  /* Reserved in memory first, so two simultaneous requests cannot both pass. */
+  votes.set(user.uid, vote);
+
+  if (dbState.loaded) {
+    try {
+      const inserted = await dbPool.query(
+        'INSERT INTO picivic_votes (network, ballot_id, uid, choice, at) VALUES ($1, $2, $3, $4, $5) ' +
+        'ON CONFLICT (network, ballot_id, uid) DO NOTHING RETURNING uid',
+        [NETWORK, ballotId, user.uid, choice, vote.at]
+      );
+
+      if (inserted.rows.length !== 1) {
+        return res.status(409).json({
+          saved: false,
+          alreadyVoted: true,
+          counts: ballotCounts(ballotId),
+          error: 'You have already voted on this budget line.'
+        });
+      }
+    } catch (error) {
+      votes.delete(user.uid);
+      console.error('[CIVIC] vote save failed:', dbShortError(error));
+      return res.status(503).json({ saved: false, error: 'The vote could not be saved. Please try again.' });
+    }
+  }
+
+  logActivity('vote', user.uid, user.username, ballotId);
+
+  return res.status(200).json({
+    saved: true,
+    storage: civicStorageMode(),
+    ballotId,
+    choice,
+    counts: ballotCounts(ballotId)
+  });
+});
+
+app.post('/api/civic/checkin', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+
+  const projectId =
+    typeof req.body?.projectId === 'string' ? req.body.projectId.trim() : '';
+  const project = projectCatalog.get(projectId);
+
+  if (!project) {
+    return res.status(404).json({ saved: false, error: 'This project is not in the server catalog.' });
+  }
+  if (project.status !== 'FUNDING') {
+    return res.status(409).json({ saved: false, closed: true, error: 'This project is not open for funding; its broadcast is not active.' });
+  }
+  if (!civicWritable(res)) return;
+
+  const day = utcDay();
+  const set = checkinSet(projectId, day);
+
+  if (set.has(user.uid)) {
+    return res.status(409).json({
+      saved: false,
+      alreadyCheckedIn: true,
+      day,
+      checkinsToday: set.size,
+      error: 'You already checked in on this project today.'
+    });
+  }
+
+  set.add(user.uid);
+
+  if (dbState.loaded) {
+    try {
+      const inserted = await dbPool.query(
+        'INSERT INTO picivic_checkins (network, project_id, uid, day, at) VALUES ($1, $2, $3, $4, $5) ' +
+        'ON CONFLICT (network, project_id, uid, day) DO NOTHING RETURNING uid',
+        [NETWORK, projectId, user.uid, day, Date.now()]
+      );
+
+      if (inserted.rows.length !== 1) {
+        return res.status(409).json({
+          saved: false,
+          alreadyCheckedIn: true,
+          day,
+          checkinsToday: set.size,
+          error: 'You already checked in on this project today.'
+        });
+      }
+    } catch (error) {
+      set.delete(user.uid);
+      console.error('[CIVIC] check-in save failed:', dbShortError(error));
+      return res.status(503).json({ saved: false, error: 'The check-in could not be saved. Please try again.' });
+    }
+  }
+
+  logActivity('checkin', user.uid, user.username, projectId);
+
+  /* A check-in is a participation record only: it never creates a payout or a balance. */
+  return res.status(200).json({
+    saved: true,
+    storage: civicStorageMode(),
+    projectId,
+    day,
+    checkinsToday: set.size,
+    rewardPaid: false
+  });
+});
+
+function heirInput(body) {
+  const text = (value, max) =>
+    typeof value === 'string' ? value.trim().slice(0, max + 1) : '';
+
+  const heir = {
+    id: text(body && body.id, 60),
+    name: text(body && body.name, 80),
+    rel: text(body && body.rel, 40),
+    qual: text(body && body.qual, 120),
+    share: Math.round(Number(body && body.share) * 100) / 100,
+    accType: HEIR_ACCOUNT_TYPES.includes(body && body.accType) ? body.accType : 'pi_wallet',
+    accAddr: text(body && body.accAddr, 120)
+  };
+
+  if (!/^h_[A-Za-z0-9_]{3,56}$/.test(heir.id)) return { error: 'A valid heir id is required.' };
+  if (!heir.name || heir.name.length > 80) return { error: 'Enter a beneficiary name (up to 80 characters).' };
+  if (heir.qual.length > 120) return { error: 'Skills / qualification is too long (up to 120 characters).' };
+  if (!heir.rel || heir.rel.length > 40) return { error: 'Enter the relationship.' };
+  if (!Number.isFinite(heir.share) || heir.share <= 0 || heir.share > 100) {
+    return { error: 'Inheritance share must be between 0 and 100%.' };
+  }
+  if (heir.accAddr.length > 120) return { error: 'The account text is too long.' };
+
+  const flat = heir.accAddr.replace(/[\s-]/g, '');
+  if (heir.accAddr) {
+    if (heir.accType === 'pi_wallet' && !/^G[A-Z2-7]{55}$/.test(flat)) {
+      return { error: 'A Pi wallet address starts with G and has 56 characters.' };
+    }
+    if (heir.accType === 'card' && !/^\d{4}$/.test(flat)) {
+      return { error: 'For a card enter only the last 4 digits. Never enter a full card number.' };
+    }
+    if (heir.accType !== 'pi_wallet' && /\d{13,19}/.test(flat)) {
+      return { error: 'This looks like a full card number and is not accepted.' };
+    }
+  }
+
+  return { heir };
+}
+
+app.post('/api/civic/heirs', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+
+  if (!heirStorageEnabled()) {
+    return res.status(503).json({
+      saved: false,
+      heirStorageEnabled: false,
+      error: 'Protected heir storage is not switched on for this server (HEIR_ENCRYPTION_KEY). The record stays on your device only.'
+    });
+  }
+
+  const { heir, error } = heirInput(req.body);
+  if (error) return res.status(400).json({ saved: false, error });
+  if (!civicWritable(res)) return;
+
+  const list = civic.heirs.get(user.uid) || [];
+  const existing = list.find(item => item.id === heir.id);
+  const others = list.filter(item => item.id !== heir.id);
+
+  if (!existing && list.length >= MAX_HEIRS_PER_PIONEER) {
+    return res.status(409).json({ saved: false, error: `At most ${MAX_HEIRS_PER_PIONEER} beneficiaries can be registered.` });
+  }
+
+  const allocated = others.reduce((sum, item) => sum + item.share, 0);
+  if (r7(allocated + heir.share) > 100) {
+    return res.status(409).json({
+      saved: false,
+      error: `Total inheritance cannot exceed 100%. Already allocated ${r7(allocated)}%.`
+    });
+  }
+
+  const stored = {
+    id: heir.id,
+    rel: heir.rel,
+    share: heir.share,
+    accType: heir.accType,
+    sealed: sealHeir({ name: heir.name, qual: heir.qual, accAddr: heir.accAddr }),
+    at: (existing && existing.at) || Date.now()
+  };
+
+  if (dbState.loaded) {
+    try {
+      await dbPool.query(
+        'INSERT INTO picivic_heirs (network, uid, id, data, at) VALUES ($1, $2, $3, $4::jsonb, $5) ' +
+        'ON CONFLICT (network, uid, id) DO UPDATE SET data = EXCLUDED.data',
+        [NETWORK, user.uid, stored.id, JSON.stringify(stored), stored.at]
+      );
+    } catch (dbError) {
+      console.error('[CIVIC] heir save failed:', dbShortError(dbError));
+      return res.status(503).json({ saved: false, error: 'The beneficiary could not be saved. Please try again.' });
+    }
+  }
+
+  civic.heirs.set(user.uid, others.concat(stored));
+  /* The activity log records only THAT a record changed - never the heir's name or account. */
+  logActivity('heir_saved', user.uid, user.username, `${stored.share}% share`);
+
+  return res.status(200).json({
+    saved: true,
+    storage: civicStorageMode(),
+    heirs: civic.heirs.get(user.uid).map(publicHeir)
+  });
+});
+
+app.post('/api/civic/heirs/remove', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const user = await requirePiUser(req, res);
+  if (!user) return;
+
+  const id = typeof req.body?.id === 'string' ? req.body.id.trim() : '';
+  const list = civic.heirs.get(user.uid) || [];
+
+  if (!id || !list.some(item => item.id === id)) {
+    return res.status(404).json({ removed: false, error: 'Beneficiary not found.' });
+  }
+  if (!civicWritable(res)) return;
+
+  if (dbState.loaded) {
+    try {
+      await dbPool.query(
+        'DELETE FROM picivic_heirs WHERE network = $1 AND uid = $2 AND id = $3',
+        [NETWORK, user.uid, id]
+      );
+    } catch (dbError) {
+      console.error('[CIVIC] heir delete failed:', dbShortError(dbError));
+      return res.status(503).json({ removed: false, error: 'The beneficiary could not be removed. Please try again.' });
+    }
+  }
+
+  civic.heirs.set(user.uid, list.filter(item => item.id !== id));
+  logActivity('heir_removed', user.uid, user.username, '');
+
+  return res.status(200).json({
+    removed: true,
+    heirs: civic.heirs.get(user.uid).map(publicHeir)
+  });
 });
 
 /*
@@ -3278,6 +4594,34 @@ async function persistNow() {
   return dbFlush();
 }
 
+async function persistMutationOr503(res, action) {
+  if (!(await persistNow())) {
+    return false;
+  }
+  return true;
+}
+
+function captureMutationState() {
+  const maps = [govOrgs, govProjects, govTransfers, govRates, govReturns, changeLog];
+  return {
+    maps: maps.map(map => Array.from(map.entries()).map(([id, value]) => [id, plainCopy(value)])),
+    changeSeq,
+    activityLength: activityLog.length,
+    activityPendingLength: activityPending.length
+  };
+}
+
+function restoreMutationState(snapshot) {
+  const maps = [govOrgs, govProjects, govTransfers, govRates, govReturns, changeLog];
+  snapshot.maps.forEach((entries, index) => {
+    maps[index].clear();
+    entries.forEach(([id, value]) => maps[index].set(id, value));
+  });
+  changeSeq = snapshot.changeSeq;
+  activityLog.splice(snapshot.activityLength);
+  activityPending.splice(snapshot.activityPendingLength);
+}
+
 /*
   Rebuilds project.raised and status from the stored COMPLETED, NON-pilot payments.
   Pilot (refunded) payments never count. Safe to call more than once: it always
@@ -3355,6 +4699,23 @@ async function dbInit() {
     await dbPool.query(
       'CREATE INDEX IF NOT EXISTS picivic_activity_idx ON picivic_activity (network, at DESC)'
     );
+    await dbPool.query(
+      'CREATE TABLE IF NOT EXISTS picivic_votes (' +
+      'network text NOT NULL, ballot_id text NOT NULL, uid text NOT NULL, ' +
+      'choice text NOT NULL, at bigint NOT NULL, PRIMARY KEY (network, ballot_id, uid))'
+    );
+    /* One check-in per Pioneer, per project, per UTC day (enforced by the primary key). */
+    await dbPool.query(
+      'CREATE TABLE IF NOT EXISTS picivic_checkins (' +
+      'network text NOT NULL, project_id text NOT NULL, uid text NOT NULL, ' +
+      'day text NOT NULL, at bigint NOT NULL, PRIMARY KEY (network, project_id, uid, day))'
+    );
+    /* Heir records: personal fields are stored encrypted (see HEIR_ENCRYPTION_KEY). */
+    await dbPool.query(
+      'CREATE TABLE IF NOT EXISTS picivic_heirs (' +
+      'network text NOT NULL, uid text NOT NULL, id text NOT NULL, ' +
+      'data jsonb NOT NULL, at bigint NOT NULL, PRIMARY KEY (network, uid, id))'
+    );
 
     dbState.connected = true;
     dbState.error = null;
@@ -3400,10 +4761,6 @@ async function dbLoad() {
       govReturns.set(row.id, data);
     }
     else if (row.kind === 'transfer') {
-      if (data.status === 'sending') {
-        data.status = 'needs_review';
-        data.error = 'The server restarted while this transfer was in progress. Check the app wallet before doing anything else.';
-      }
       govTransfers.set(row.id, data);
     }
     else if (row.kind === 'change') {
@@ -3414,6 +4771,32 @@ async function dbLoad() {
 
     if (dbSaved[row.kind]) {
       dbSaved[row.kind].set(row.id, JSON.stringify(data));
+    }
+  }
+
+  for (const transfer of govTransfers.values()) {
+    if (transfer.status !== 'sending') continue;
+    const payout = Array.from(payoutRecords.values())
+      .find(item => item.kind === 'gov-transfer' && item.relatedPaymentId === transfer.id);
+    if (payout && payout.status === 'completed' && payout.txid) {
+      transfer.status = 'paid';
+      transfer.txid = payout.txid;
+      transfer.payoutId = payout.id;
+      transfer.error = null;
+    } else if (payout) {
+      if (payout.status === 'failed') {
+        transfer.status = 'failed';
+        transfer.error = payout.error || 'The payout failed.';
+      } else {
+        transfer.status = 'needs_review';
+        transfer.error = 'The payout outcome is uncertain after restart.';
+      }
+    } else if (transfer.savedFirst) {
+      transfer.status = 'failed';
+      transfer.error = 'The server restarted before the payout completed. A safe retry is available.';
+    } else {
+      transfer.status = 'needs_review';
+      transfer.error = 'The server restarted before the payout outcome was known.';
     }
   }
 
@@ -3432,6 +4815,10 @@ async function dbLoad() {
       detail: row.detail || ''
     });
   }
+
+  reconcileTransfers();
+
+  await civicLoad();
 
   console.log(
     `[DB] loaded ${paymentRecords.size} payments, ${payoutRecords.size} payouts, ` +
