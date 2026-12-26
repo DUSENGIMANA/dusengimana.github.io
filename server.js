@@ -55,6 +55,7 @@ const API_TIMEOUT_MS = 15000;
     ADMIN_PI_USERNAMES     comma-separated Pi usernames allowed to send payouts (default: duseismael)
     PILOT_AUTO_REFUND      "true" = pilot phase: every verified contribution is returned automatically
     MAX_PAYOUT_PI          largest single manual payout (default 10). Government transfers are NOT limited by it.
+    MAINNET_RETURNS_ENABLED  'true' lets the platform admin share government-reported returns with contributors on Mainnet (default off; needs Pi review of revenue sharing first)
     MAINNET_TRANSFERS_ENABLED  'true' lets the platform admin send funded amounts to governments on Mainnet (default off)
     DAILY_PAYOUT_CAP_PI    largest total of manual bonus payouts per UTC day (default 50)
 */
@@ -107,6 +108,7 @@ if (!CONTRIBUTIONS_ENABLED) {
 }
 const MAINNET_TRANSFERS_ENABLED = process.env.MAINNET_TRANSFERS_ENABLED === 'true';
 const TRANSFERS_ENABLED = NETWORK === 'testnet' || MAINNET_TRANSFERS_ENABLED;
+const RETURNS_ENABLED = NETWORK === 'testnet' || process.env.MAINNET_RETURNS_ENABLED === 'true';
 const testHooks = { runPayout: null, payoutsEnabled: null };
 const MAX_PAYOUT_PI = Number(process.env.MAX_PAYOUT_PI) > 0
   ? Number(process.env.MAX_PAYOUT_PI)
@@ -1462,7 +1464,8 @@ app.post('/api/payments/incomplete', async (req, res) => {
    ====================================================================== */
 const payoutRecords = new Map();
 const govTransfers = new Map();   /* 3D: funded project -> government representative */
-const govRates = new Map();       /* 3D: currency -> indicative Pi rate, set by the platform admin */
+const govRates = new Map();
+const govReturns = new Map();     /* 3E: returns reported by a government, shared by stake; may be zero */       /* 3D: currency -> indicative Pi rate, set by the platform admin */
 const knownUsers = new Map();
 const activityLog = [];          /* newest first, in memory (last 300) */
 const activityPending = [];      /* waiting to be written to the database */
@@ -1838,7 +1841,7 @@ async function runPayout(record) {
 function requestPayout(options) {
   const uid = String(options.uid || '').trim();
   const amount = r7(Number(options.amount));
-  const kind = options.kind === 'pilot-refund' ? 'pilot-refund' : (options.kind === 'gov-transfer' ? 'gov-transfer' : 'bonus');
+  const kind = options.kind === 'pilot-refund' ? 'pilot-refund' : (options.kind === 'gov-transfer' ? 'gov-transfer' : (options.kind === 'gov-return' ? 'gov-return' : 'bonus'));
 
   if (kind === 'pilot-refund' && NETWORK !== 'testnet') {
     const error = new Error('Automatic refunds are available on Testnet only.');
@@ -1891,14 +1894,14 @@ function requestPayout(options) {
     }
   }
 
-  if (kind === 'gov-transfer') {
+  if (kind === 'gov-transfer' || kind === 'gov-return') {
     if (!options.relatedPaymentId) {
       const error = new Error('A government transfer needs its transfer id.');
       error.status = 400;
       throw error;
     }
     for (const record of payoutRecords.values()) {
-      if (record.kind === 'gov-transfer' && record.relatedPaymentId === options.relatedPaymentId && record.status !== 'failed') {
+      if (record.kind === kind && record.relatedPaymentId === options.relatedPaymentId && record.status !== 'failed') {
         return { record, done: Promise.resolve(record) };
       }
     }
@@ -2370,6 +2373,7 @@ function trackerProject(project) {
   return Object.assign(govProjectView(project), {
     rejectReason: undefined,
     funding: fundingInfo(project),
+    returns: returnsFor(project.id).map(r => returnView(r, false)),
     settlement: (() => { const t = transferFor(project.id); return t ? { state: t.status, amount: t.amount, txid: t.status === 'paid' ? t.txid : null } : { state: 'none', amount: 0, txid: null }; })(),
     org: org
       ? {
@@ -2444,6 +2448,67 @@ function findUidByUsername(username) {
 function publicReceiver(org) {
   const r = org && org.receiver;
   return r ? { username: r.username, status: r.status, note: r.note || '', submittedAt: r.submittedAt, reviewedAt: r.reviewedAt || null } : null;
+}
+
+/* ---- 3E: returns. The government REPORTS a return (it may be zero). Nothing is promised or guaranteed. ---- */
+function returnView(ret, withShares) {
+  if (!ret) return null;
+  const shares = ret.shares || [];
+  const sent = shares.filter(x => x.status === 'sent');
+  const view = {
+    id: ret.id, projectId: ret.projectId, amount: ret.amount, period: ret.period, report: ret.report, evidence: ret.evidence || '',
+    status: ret.status, createdBy: ret.createdBy, confirmedBy: ret.confirmedBy || null, createdAt: ret.createdAt, updatedAt: ret.updatedAt,
+    shareCount: shares.length, sentCount: sent.length, sentTotal: r7(sent.reduce((a, x) => a + x.amount, 0)),
+    pendingCount: shares.filter(x => x.status !== 'sent').length
+  };
+  if (withShares) view.shares = shares.map(x => ({ username: x.username, stake: x.stake, amount: x.amount, status: x.status, txid: x.status === 'sent' ? x.txid : null, error: x.error || null }));
+  return view;
+}
+function returnsFor(projectId) {
+  return Array.from(govReturns.values()).filter(r => r.projectId === projectId && r.status !== 'rejected').sort((a, b) => b.createdAt - a.createdAt);
+}
+/* Stake = verified, non-pilot, completed contributions to the project (the same records that built "raised"). */
+function stakesFor(projectId) {
+  const stakes = new Map();
+  for (const p of paymentRecords.values()) {
+    if (p.projectId === projectId && p.status === 'completed' && !p.pilot) stakes.set(p.uid, r7((stakes.get(p.uid) || 0) + p.amount));
+  }
+  return stakes;
+}
+function buildShares(ret) {
+  const stakes = stakesFor(ret.projectId);
+  let total = 0;
+  stakes.forEach(v => { total += v; });
+  const shares = [];
+  stakes.forEach((stake, uid) => {
+    const amount = total > 0 ? Math.floor((ret.amount * stake / total) * 1e7) / 1e7 : 0;
+    shares.push({ uid, username: usernameOf(uid) || null, stake, amount, status: amount < MIN_PAYOUT_PI ? 'below_min' : 'pending', payoutId: null, txid: null, error: null });
+  });
+  return shares;
+}
+async function distributeReturn(ret, actorName) {
+  if (!ret.shares) ret.shares = buildShares(ret);
+  ret.status = 'distributing';
+  for (const share of ret.shares) {
+    if (share.status !== 'pending' && share.status !== 'failed') continue;
+    share.status = 'sending';
+    try {
+      const { record, done } = requestPayout({
+        uid: share.uid, username: share.username, amount: share.amount, kind: 'gov-return',
+        memo: 'Civic Legacy reported return', relatedPaymentId: ret.id + ':' + share.uid, requestedBy: actorName
+      });
+      share.payoutId = record.id;
+      await done;
+      if (record.status === 'completed' && record.txid) { share.status = 'sent'; share.txid = record.txid; share.error = null; }
+      else { share.status = 'failed'; share.error = String(record.error || 'Not sent yet.').slice(0, 200); }
+    } catch (error) {
+      share.status = 'failed';
+      share.error = String(error.message || 'Not sent.').slice(0, 200);
+    }
+  }
+  const open = ret.shares.filter(x => x.status === 'pending' || x.status === 'failed' || x.status === 'below_min');
+  ret.status = open.length ? 'partial' : 'distributed';
+  ret.updatedAt = Date.now();
 }
 
 function readProjectTerms(body) {
@@ -2541,9 +2606,10 @@ app.post('/api/gov/me', async (req, res) => {
     active: found.active,
     org: publicOrg(found.org),
     projects: found.active
-      ? Array.from(govProjects.values()).filter(p => p.orgId === found.org.id).map(p => Object.assign(govProjectView(p), { funding: fundingInfo(p), transfer: transferView(transferFor(p.id)) }))
+      ? Array.from(govProjects.values()).filter(p => p.orgId === found.org.id).map(p => Object.assign(govProjectView(p), { funding: fundingInfo(p), transfer: transferView(transferFor(p.id)), returns: returnsFor(p.id).map(r => returnView(r, false)) }))
       : [],
     rates: Array.from(govRates.values()).map(publicRate),
+    returnsEnabled: RETURNS_ENABLED,
     transfersEnabled: TRANSFERS_ENABLED
   });
 });
@@ -2695,6 +2761,35 @@ app.post('/api/gov/transfer', async (req, res) => {
   res.status(200).json({ transfer: transferView(transfer) });
 });
 
+
+/* 3E: a government ADMIN reports a return with a written report. An amount of 0 is allowed and is shown publicly as 0. */
+app.post('/api/gov/return', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const ctx = await requireGovMember(req, res, true);
+  if (!ctx) return;
+
+  const body = req.body || {};
+  const project = ownProject(ctx, body.projectId);
+  if (!project) return res.status(404).json({ error: 'Project not found in your organisation.' });
+  if (project.status !== 'approved' || fundingInfo(project).state !== 'full') return res.status(409).json({ error: 'Returns can be reported only for a fully funded, approved project.' });
+  const t = transferFor(project.id);
+  if (!t || t.status !== 'paid') return res.status(409).json({ error: 'The project funds must be paid to the government first.' });
+
+  const amount = Number(body.amount);
+  const report = cleanText(body.report, 1500);
+  const period = cleanText(body.period, 60);
+  if (!Number.isFinite(amount) || amount < 0 || amount > 1e9) return res.status(400).json({ error: 'The amount must be 0 or more.' });
+  if (report.length < 10) return res.status(400).json({ error: 'A written report is required (at least 10 characters), even when the return is 0.' });
+
+  const ret = {
+    id: newGovId('gr_'), projectId: project.id, orgId: ctx.org.id, amount: r7(amount), period, report, evidence: cleanText(body.evidence, 200),
+    status: amount === 0 ? 'zero' : 'declared', shares: null, createdBy: ctx.actor.username, confirmedBy: null, createdAt: Date.now(), updatedAt: Date.now()
+  };
+  govReturns.set(ret.id, ret);
+  recordChange(ctx.actor, 'return_reported', 'project', project.id, null, returnView(ret, false));
+  res.status(200).json({ return: returnView(ret, false) });
+});
+
 /* Two-person rule: staff prepare a project, only a government ADMIN submits it for review. */
 app.post('/api/gov/project/submit', async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -2798,6 +2893,8 @@ function adminGovList() {
     changes: Array.from(changeLog.values()).sort((a, b) => b.seq - a.seq).slice(0, 100),
     transfers: Array.from(govTransfers.values()).sort((a, b) => b.createdAt - a.createdAt).map(transferView),
     rates: Array.from(govRates.values()),
+    returns: Array.from(govReturns.values()).sort((a, b) => b.createdAt - a.createdAt).map(r => returnView(r, true)),
+    returnsEnabled: RETURNS_ENABLED,
     transfersEnabled: TRANSFERS_ENABLED
   };
 }
@@ -3005,6 +3102,35 @@ app.post('/api/admin/gov', async (req, res) => {
     return res.status(transfer.status === 'paid' ? 200 : 502).json({ transfer: transferView(transfer) });
   }
 
+  if (action === 'confirm_return' || action === 'reject_return' || action === 'distribute_return') {
+    const ret = govReturns.get(String(body.returnId || ''));
+    if (!ret) return res.status(404).json({ error: 'Return not found.' });
+    const before = returnView(ret, false);
+
+    if (action === 'reject_return') {
+      if (ret.status !== 'declared') return res.status(409).json({ error: 'Only a declared return can be rejected.' });
+      ret.status = 'rejected'; ret.updatedAt = Date.now();
+      recordChange(actor, action, 'project', ret.projectId, before, returnView(ret, false));
+      return res.status(200).json({ return: returnView(ret, false) });
+    }
+
+    if (action === 'confirm_return') {
+      if (ret.status !== 'declared') return res.status(409).json({ error: 'Only a declared return can be confirmed.' });
+      ret.status = 'confirmed'; ret.confirmedBy = user.username; ret.updatedAt = Date.now();
+      recordChange(actor, action, 'project', ret.projectId, before, returnView(ret, false));
+      return res.status(200).json({ return: returnView(ret, false) });
+    }
+
+    /* distribute_return */
+    if (!['confirmed', 'partial'].includes(ret.status)) return res.status(409).json({ error: 'Only a confirmed return (or one with unsent shares) can be shared.' });
+    if (!RETURNS_ENABLED) return res.status(403).json({ error: 'Sharing returns is switched off on Mainnet (MAINNET_RETURNS_ENABLED).' });
+    if (!payoutsEnabled()) return res.status(503).json({ error: 'Outgoing wallet is not ready: set PI_API_KEY and PI_WALLET_SEED on the server and install the Stellar package.' });
+    if (ret.status === 'distributing') return res.status(409).json({ error: 'Already being shared.' });
+    await distributeReturn(ret, user.username);
+    recordChange(actor, action, 'project', ret.projectId, before, returnView(ret, false));
+    return res.status(200).json({ return: returnView(ret, true) });
+  }
+
   if (action === 'open_funding' || action === 'close_funding') {
     const project = govProjects.get(String(body.projectId || ''));
     if (!project) return res.status(404).json({ error: 'Project not found.' });
@@ -3114,7 +3240,7 @@ const dbState = {
 let dbPool = null;
 let dbFlushing = false;
 let dbStarting = false;
-const dbSaved = { payment: new Map(), payout: new Map(), user: new Map(), gov: new Map(), govproject: new Map(), change: new Map(), transfer: new Map(), rate: new Map() };
+const dbSaved = { payment: new Map(), payout: new Map(), user: new Map(), gov: new Map(), govproject: new Map(), change: new Map(), transfer: new Map(), rate: new Map(), ret: new Map() };
 
 function databaseStatus() {
   return {
@@ -3268,6 +3394,11 @@ async function dbLoad() {
     else if (row.kind === 'gov') govOrgs.set(row.id, data);
     else if (row.kind === 'govproject') govProjects.set(row.id, data);
     else if (row.kind === 'rate') govRates.set(row.id, data);
+    else if (row.kind === 'ret') {
+      if (data.status === 'distributing') data.status = 'needs_review';
+      (data.shares || []).forEach(sh => { if (sh.status === 'sending') sh.status = 'failed'; });
+      govReturns.set(row.id, data);
+    }
     else if (row.kind === 'transfer') {
       if (data.status === 'sending') {
         data.status = 'needs_review';
@@ -3321,7 +3452,8 @@ async function dbFlush() {
       ['govproject', govProjects],
       ['change', changeLog],
       ['transfer', govTransfers],
-      ['rate', govRates]
+      ['rate', govRates],
+      ['ret', govReturns]
     ];
 
     for (const [kind, map] of groups) {
@@ -3453,6 +3585,7 @@ module.exports = {
   payoutRecords,
   govTransfers,
   govRates,
+  govReturns,
   testHooks,
   knownUsers,
   activityLog,
