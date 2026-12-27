@@ -95,3 +95,35 @@ test('an organisation with its own Pi account can represent itself', async () =>
 test('documents are public on Testnet; the flag is reported by /api/config', async () => {
   assert.strictEqual((await t.call('GET', '/api/config', {})).body.documentsPublic, true);
 });
+
+/* ---- v4: identity of the organisation, signatures ---- */
+const PNG = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40, 1)]).toString('base64');
+test('organisation identity and logo are validated', async () => {
+  const bad = await admin({ action: 'create_org', name: 'Bad Logo Org', country: 'Kenya', logo: 'data:image/png;base64,AAAA' });
+  assert.strictEqual(bad.statusCode, 400, 'a logo that is not a real PNG is refused');
+  assert.strictEqual((await admin({ action: 'create_org', name: 'Bad Logo Org', country: 'Kenya', logo: 'https://evil.example/x.png' })).statusCode, 400, 'no external image links');
+  assert.strictEqual((await admin({ action: 'create_org', name: 'Huge', country: 'Kenya', logo: 'data:image/png;base64,' + 'A'.repeat(170000) })).statusCode, 400);
+  const ok = await admin({ action: 'create_org', name: 'Good Org', country: 'Kenya', address: 'Nairobi', email: 'x@y.ke', phone: '+254', logo: PNG });
+  assert.strictEqual(ok.statusCode, 200, JSON.stringify(ok.body));
+  assert.strictEqual(ok.body.org.profile.address, 'Nairobi');
+  assert.strictEqual(ok.body.org.profile.logo, PNG);
+  const upd = await admin({ action: 'update_org_profile', orgId: ok.body.org.id, address: 'Mombasa' });
+  assert.strictEqual(upd.body.org.profile.address, 'Mombasa');
+  assert.strictEqual(upd.body.org.profile.logo, PNG, 'the logo stays when only the address changes');
+  assert.strictEqual((await post('/api/admin/gov', 'g2', { action: 'update_org_profile', orgId: ok.body.org.id, address: 'x' })).statusCode, 403);
+});
+
+test('Civic Legacy signs first, section 12 exists, the government sees the profile and its last login', async () => {
+  const org = (await admin({ action: 'create_org', name: 'Signing Org', country: 'Ghana', address: 'Accra' })).body.org.id;
+  await admin({ action: 'add_member', orgId: org, username: 'user_s1', role: 'admin' });
+  const sent = await admin(Object.assign({ action: 'contract_send', orgId: org }, terms));
+  assert.strictEqual(sent.statusCode, 200);
+  const c = sent.body.contract;
+  assert.ok(c.platformSigned && c.platformSigned.name === 'Founder' && c.platformSigned.at, 'Civic Legacy signs when it sends');
+  assert.match(c.sections[c.sections.length - 1].title, /^1[12]\. Signatures$/);
+  const me1 = (await post('/api/gov/me', 's1', {})).body;
+  assert.strictEqual(me1.org.profile.address, 'Accra');
+  assert.strictEqual(me1.lastLogin, null, 'first sign-in has no earlier login');
+  const me2 = (await post('/api/gov/me', 's1', {})).body;
+  assert.ok(me2.lastLogin > 0, 'the next sign-in shows the previous one');
+});

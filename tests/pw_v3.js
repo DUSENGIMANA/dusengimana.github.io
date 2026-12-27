@@ -90,14 +90,14 @@ const tab = async (p, n) => { await p.evaluate(n => openTab(n), "t" + n); await 
   ok(/Replace the representative/.test(await t.page.textContent("#root22")) && /organisation has its own Pi account/.test(await t.page.textContent("#root22")), "D4 admin can replace a representative and record an organisation account");
   ok(t.errs.length === 0, "D5 no page errors " + t.errs.join("|"));
   // 5 documents on Testnet: design restored
-  const cArg = contract("approved", { approvedAt: Date.now(), docNo: "CL-AGR-X", submittedAt: Date.now(), form: { signatoryName: "A B", signatoryTitle: "Minister" } });
+  const cArg = contract("approved", { platformSigned: { name: "Founder", at: Date.now() }, approvedAt: Date.now(), docNo: "CL-AGR-X", submittedAt: Date.now(), form: { signatoryName: "A B", signatoryTitle: "Minister" } });
   const docs = await t.page.evaluate((c) => {
     const org = { name: "Ministry of Water", country: "Rwanda" };
     return { contract: contractDocHtml(org, c), coop: govCoopDocHtml({ no: "CL-COOP-1", title: "Well", sector: "Water", orgName: "Ministry of Water", country: "Rwanda", completedAt: Date.now(), representative: "rep1", since: Date.now(), funded: 100 }), letter: govLetterDocHtml({ no: "CL-REC-1", username: "rep1", role: "admin", purpose: "Bank visit", orgName: "Ministry of Water", country: "Rwanda", decidedAt: Date.now(), since: Date.now() }) };
   }, cArg);
   for (const [k, v] of Object.entries(docs)) {
     const plain = v.replace(/data:image[^"')]+/g, "");
-    ok(/class="stampwrap"/.test(plain) && /Approved by: Ismaël Dusengimana/.test(plain) && /NOT AN OFFICIAL DOCUMENT/.test(plain), "E " + k + ": stamp, signature, approver, date and the 'not official' banner on Testnet");
+    ok(/class="stampimg"/.test(plain) && (k === "contract" ? /Signed and stamped on/.test(plain) : /Approved by: Ismaël Dusengimana/.test(plain)) && /NOT AN OFFICIAL DOCUMENT/.test(plain), "E " + k + ": stamp and signature image, signer, date and the 'not official' banner on Testnet");
     ok(/Pi Network Core Team/.test(plain) && !/yield|lifelong|guarantee(d)? (income|return)/i.test(plain.replace(/not an offer, a guarantee/g, "")), "E " + k + ": proposal wording, no promise of income");
   }
   ok(/CERTIFICATE OF COOPERATION/.test(docs.coop) && /RECOMMENDATION LETTER/.test(docs.letter) && /CL-AGR-X/.test(docs.contract), "E titles and numbers");
@@ -112,5 +112,29 @@ const tab = async (p, n) => { await p.evaluate(n => openTab(n), "t" + n); await 
   ok(adm === "flex", "F3 Mainnet: the platform admin can open every document");
   t = await mk(browser, "main", { me: { member: false }, docsPublic: true });
   ok(await t.page.evaluate(() => { docShow("<p>x</p>", "x.html", "x"); return document.getElementById("stmtModal").style.display === "flex"; }), "F4 Mainnet: documents open for everyone once the operator switches them on");
+  // 7 v4: two parties, signatures, welcome, preview, dashboard
+  const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+  const ORG4 = Object.assign({}, ORG, { profile: { address: "KN 3 Ave, Kigali", email: "info@water.gov.rw", phone: "+250 788 000 000", logo: LOGO } });
+  const approvedC = contract("approved", { sentAt: Date.now() - 9e6, platformSigned: { name: "Ismaël Dusengimana, Founder", at: Date.now() - 9e6 }, receivedAt: Date.now(), submittedAt: Date.now(), approvedAt: Date.now(), docNo: "CL-AGR-ABC123-V1", form: { signatoryName: "Jane Doe", signatoryTitle: "Minister" }, terms: { platformRep: "Ismaël Dusengimana, Founder" } });
+  t = await mk(browser, "test", { me: { member: true, role: "admin", active: true, org: Object.assign({}, ORG4, { contract: approvedC }), projects: [{ id: "gp_1", title: "Village water", status: "approved", country: "Rwanda", funding: { state: "open", raised: 5, target: 100, contributors: 2 }, milestones: [], createdAt: Date.now(), updatedAt: Date.now() }], lastLogin: Date.now() - 86400000 } });
+  await tab(t.page, 13);
+  await t.page.evaluate(() => { subSel["t13"] = "Status"; subApply(); });
+  let st = await t.page.textContent("#root13");
+  ok(/Welcome\. Your organisation is approved/.test(st) && /CL-AGR-ABC123-V1/.test(st) && /Open the project guide/.test(st), "G1 approved government sees the welcome message, the approval number and the project guide");
+  await t.page.evaluate(() => { subSel["t13"] = "Read the agreement"; subApply(); });
+  ok((await t.page.$$("#root13 .party")).length === 2 && !!(await t.page.$("#root13 .party.r img.plogo[src^='data:image/png']")) && /Civic Legacy/.test(await t.page.textContent("#root13 .party.l")) && /KN 3 Ave/.test(await t.page.textContent("#root13 .party.r")), "G2 two parties: Civic Legacy and its logo on the left, the government identity and logo on the right");
+  ok(!!(await t.page.$("#root13 .sigcell .stampimg")) && /Signed and stamped on/.test(await t.page.textContent("#root13 .sigs")) && /Accepted by Civic Legacy/.test(await t.page.textContent("#root13 .sigs")), "G3 Civic Legacy side is signed and stamped; the government side is accepted");
+  await t.page.evaluate(() => { setPortal("gov", true); openTab("t0"); }); await t.page.waitForTimeout(300);
+  ok((await t.page.$$("#govWelcome .gov-card")).length === 6 && !!(await t.page.$("#govWelcome .gov-dash .gov-sidecol")) && (await t.page.$$("#govWelcome .gov-stats .gov-stat")).length === 4, "G4 dashboard: six section cards, four statistic cards, wallet and key statistics column");
+  ok(/Approval notification no\. CL-AGR-ABC123-V1/.test(await t.page.textContent("#govWelcome")) && !!(await t.page.$("#govWelcome .gov-emblem")), "G5 dashboard banner shows the emblem and the approval number");
+  t = await mk(browser, "test", { me: { member: true, role: "admin", active: false, org: Object.assign({}, ORG4, { status: "pending", contract: contract("sent", { platformSigned: { name: "Founder", at: Date.now() } }) }), projects: [] } });
+  await tab(t.page, 13);
+  await t.page.evaluate(() => { subSel["t13"] = "Read the agreement"; subApply(); });
+  ok(/Signature: …/.test(await t.page.textContent("#root13 .sigs")) && !!(await t.page.$("#root13 .sigcell .stampimg")), "G6 before the government signs: its side is blank, Civic Legacy's is already signed");
+  t = await mk(browser, "test", { me: { member: false }, adminStatus: { admin: true, network: "testnet", database: { loaded: true } }, adminList: { orgs: [Object.assign({}, ORG4, { members: [], contract: contract("sent", { platformSigned: { name: "Founder", at: Date.now() } }) })], projects: [], changes: [], transfers: [], rates: [], tickets: [], notices: [] } });
+  await t.page.evaluate(() => setPortal("gov", true)); await tab(t.page, 13);
+  ok(/Admin preview/.test(await t.page.textContent("#root13")) && (await t.page.$$("#root13 .party")).length === 2, "G7 the platform admin can preview the government agreement screen");
+  await tab(t.page, 22);
+  ok(!!(await t.page.$("#root22 input[data-logo]")) && /Official address/.test(await t.page.textContent("#root22")), "G8 admin registers a government with address, email, phone and logo");
   console.log(fails ? "FAILURES: " + fails : "ALL PASS"); await browser.close(); process.exit(fails ? 1 : 0);
 })();
