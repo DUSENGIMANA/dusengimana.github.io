@@ -2768,6 +2768,7 @@ function publicOrg(org) {
     receiver: publicReceiver(org),
     contract: publicContract(org),
     orgAccount: org.orgAccount || null,
+    profile: org.profile || { address: '', email: '', phone: '', logo: '' },
     pastMembers: (org.pastMembers || []).map(m => ({ username: m.username, role: m.role, since: m.since || null, until: m.until || null, reason: m.reason || '' })),
     letters: (org.letters || []).map(publicLetter)
   };
@@ -3105,9 +3106,12 @@ app.post('/api/gov/me', async (req, res) => {
 
   const found = govMembership(user);
   if (!found) return res.status(200).json({ member: false });
+  const lastLogin = found.member.lastSeenAt || null;
+  found.member.lastSeenAt = Date.now();
 
   res.status(200).json({
     member: true,
+    lastLogin,
     role: found.member.role,
     active: found.active,
     org: publicOrg(found.org),
@@ -3513,6 +3517,32 @@ app.post('/api/gov/spending', async (req, res) => {
    the government, uploaded as a scan, then approved by the platform admin.
    Only that approval activates a new organisation.
 ------------------------------------------------------------------- */
+/* Identity of an organisation, given when it is registered: address, contact, and a small logo (PNG or JPEG). */
+const MAX_LOGO_CHARS = 160000;
+function cleanLogo(value) {
+  const text = String(value || '');
+  if (!text) return { logo: '' };
+  const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(text);
+  if (!m || text.length > MAX_LOGO_CHARS) return { error: 'The logo must be a PNG or JPEG image of at most about 120 KB.' };
+  const bytes = Buffer.from(m[2], 'base64');
+  const png = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  const jpg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if ((m[1] === 'png' && !png) || (m[1] === 'jpeg' && !jpg)) return { error: 'The logo file is not a valid image.' };
+  return { logo: text };
+}
+function cleanProfile(body, previous) {
+  const profile = Object.assign({ address: '', email: '', phone: '', logo: '' }, previous || {});
+  if (body.address !== undefined) profile.address = cleanText(body.address, 200);
+  if (body.email !== undefined) profile.email = cleanText(body.email, 120);
+  if (body.phone !== undefined) profile.phone = cleanText(body.phone, 40);
+  if (body.logo !== undefined) {
+    const l = cleanLogo(body.logo);
+    if (l.error) return { error: l.error };
+    profile.logo = l.logo;
+  }
+  return { profile };
+}
+
 function contractSections(org, terms) {
   const gov = org.name + ' (' + org.country + ')';
   const list = [
@@ -3528,6 +3558,7 @@ function contractSections(org, terms) {
     ['10. Governing law and disputes', 'This agreement is governed by ' + terms.governingLaw + '. The parties first try to settle a dispute by good-faith discussion.']
   ];
   if (terms.extra) list.push(['11. Additional terms', terms.extra]);
+  list.push([(terms.extra ? '12' : '11') + '. Signatures', 'The parties sign at the end of this agreement. Civic Legacy signs first, when it sends the agreement. The Government signs last, after it has read the agreement, and sends back the signed and stamped copy with the form. The agreement is in force from the date Civic Legacy approves that copy.']);
   return list.map(item => ({ title: item[0], text: item[1] }));
 }
 
@@ -3554,7 +3585,8 @@ function publicContract(org) {
     submittedBy: c.submittedBy || null, submittedAt: c.submittedAt || null,
     reviewedBy: c.reviewedBy || null, reviewedAt: c.reviewedAt || null, note: c.note || '',
     receivedBy: c.receivedBy || null, receivedAt: c.receivedAt || null,
-    approvedAt: c.approvedAt || null, docNo: c.docNo || null
+    approvedAt: c.approvedAt || null, docNo: c.docNo || null,
+    platformSigned: c.platformSigned || (c.sentAt ? { name: (c.terms || {}).platformRep || '', at: c.sentAt } : null)
   };
 }
 
@@ -3829,8 +3861,10 @@ app.post('/api/admin/gov', async (req, res) => {
       }
     }
 
+    const built = cleanProfile(body, null);
+    if (built.error) return res.status(400).json({ error: built.error });
     const snapshot = captureMutationState();
-    const created = { id: newGovId('go_'), name, country, status: 'applied', agreement: null, members: [], createdAt: Date.now() };
+    const created = { id: newGovId('go_'), name, country, status: 'applied', agreement: null, members: [], profile: built.profile, createdAt: Date.now() };
     govOrgs.set(created.id, created);
     recordChange(actor, 'org_created', 'org', created.id, null, created);
     if (!(await persistMutationOr503(res, 'create_org'))) {
@@ -3838,6 +3872,20 @@ app.post('/api/admin/gov', async (req, res) => {
       return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', org: null, error: 'The organisation could not be stored. No registration was created.' });
     }
     return res.status(200).json({ org: created });
+  }
+
+  if (action === 'update_org_profile') {
+    if (!needOrg()) return;
+    const built = cleanProfile(body, org.profile);
+    if (built.error) return res.status(400).json({ error: built.error });
+    const snapshot = captureMutationState();
+    org.profile = built.profile;
+    recordChange(actor, 'org_profile_updated', 'org', org.id, null, { address: built.profile.address, hasLogo: !!built.profile.logo });
+    if (!(await persistMutationOr503(res, action))) {
+      restoreMutationState(snapshot);
+      return res.status(503).json({ code: 'STORAGE_UNAVAILABLE', error: 'The change could not be stored.' });
+    }
+    return res.status(200).json({ org: govOrgs.get(org.id) });
   }
 
   if (action === 'contract_preview' || action === 'contract_send') {
@@ -3858,6 +3906,7 @@ app.post('/api/admin/gov', async (req, res) => {
       textSha256: crypto.createHash('sha256').update(JSON.stringify(sections)).digest('hex'),
       sentBy: user.username, sentAt: Date.now()
     };
+    org.contract.platformSigned = { name: built.terms.platformRep, at: org.contract.sentAt };
     recordChange(actor, 'agreement_sent', 'org', org.id, null, { ref: org.contract.ref });
     if (!(await persistMutationOr503(res, action))) {
       restoreMutationState(snapshot);
