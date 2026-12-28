@@ -229,6 +229,14 @@
   @media (max-width:640px) { .parties, .sigs { flex-direction:column; } .party.r { text-align:left; align-items:flex-start; } }
 
     /* Government dashboard */
+    /* Same Civic Legacy design for every portal (Pioneer, Government, Admin) */
+    body.portal-pioneer header, body.portal-admin header { background:linear-gradient(90deg,#2a0f63,#3d1a8c); }
+    body.portal-pioneer nav.tabs, body.portal-admin nav.tabs { background:linear-gradient(180deg,#2b1070,#4a1fa6 70%,#5a2bc0); border:0; }
+    body.portal-pioneer nav.tabs .tab, body.portal-admin nav.tabs .tab, body.portal-pioneer nav.tabs .gov-link, body.portal-admin nav.tabs .gov-link { color:#e8defa; }
+    body.portal-pioneer nav.tabs .tab:hover, body.portal-admin nav.tabs .tab:hover { background:rgba(255,255,255,.14); }
+    body.portal-pioneer nav.tabs .tab.active, body.portal-admin nav.tabs .tab.active { background:#6d3df2; color:#fff; border-left-color:#f1d58a; }
+    body.portal-pioneer .card h2, body.portal-admin .card h2 { color:#2a1065; }
+    body.portal-pioneer, body.portal-admin { --primary:#4a1fa6; }
     body.portal-gov header { background:linear-gradient(90deg,#2a0f63,#3d1a8c); }
     body.portal-gov nav.tabs { background:linear-gradient(180deg,#2b1070,#4a1fa6 70%,#5a2bc0); border:0; }
     body.portal-gov nav.tabs .tab, body.portal-gov nav.tabs .gov-link { color:#e8defa; }
